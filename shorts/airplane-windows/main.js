@@ -33,6 +33,12 @@ const mixMat = new THREE.ShaderMaterial({
       gl_FragColor = mix(texture2D(a, vUv), texture2D(b, vUv), k);
       gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.), flash);
       #include <colorspace_fragment>
+      vec3 c = gl_FragColor.rgb;
+      c = mix(vec3(dot(c, vec3(.2126, .7152, .0722))), c, 1.12);
+      c = (c - .5) * 1.22 + .5 - .04;
+      vec2 v = (vUv - .5) * vec2(1., .8);
+      c *= 1. - 1.25 * dot(v, v);
+      gl_FragColor.rgb = clamp(c, 0., 1.);
     }`,
   depthTest: false, depthWrite: false,
 });
@@ -49,7 +55,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const clamp01 = x => Math.min(1, Math.max(0, x));
 const smooth = x => { x = clamp01(x); return x * x * (3 - 2 * x); };
 
-const grad = new THREE.DataTexture(new Uint8Array([95, 95, 95, 255, 180, 180, 180, 255, 255, 255, 255, 255]), 3, 1);
+const grad = new THREE.DataTexture(new Uint8Array([45, 45, 45, 255, 150, 150, 150, 255, 255, 255, 255, 255]), 3, 1);
 grad.minFilter = grad.magFilter = THREE.NearestFilter;
 grad.needsUpdate = true;
 const toon = (color, extra = {}) => new THREE.MeshToonMaterial({ color, gradientMap: grad, ...extra });
@@ -278,17 +284,34 @@ function gradientDome(top, bottom) {
 }
 
 function lights(scene, warm = '#fff3e0', k = 1) {
-  scene.add(new THREE.HemisphereLight('#ffffff', '#8a90a8', 1.5 * k));
-  const d = new THREE.DirectionalLight(warm, 2.3 * k); d.position.set(4, 8, 6); scene.add(d);
+  const h = new THREE.HemisphereLight('#ffffff', '#5a6078', 0.9 * k);
+  const d = new THREE.DirectionalLight(warm, 2.6 * k); d.position.set(4, 8, 6);
+  scene.add(h, d);
+  return { h, d, base: [h.color.clone(), h.intensity, d.color.clone(), d.intensity] };
 }
+const restore = L => { L.h.color.copy(L.base[0]); L.h.intensity = L.base[1]; L.d.color.copy(L.base[2]); L.d.intensity = L.base[3]; };
+
+// Flat surfaces get panel seams and rivets, so they are not empty.
+const panelTex = (base, line, rx = 1, ry = 1) => {
+  const t = canvasTex(256, 256, (c, w, h) => {
+    c.fillStyle = base; c.fillRect(0, 0, w, h);
+    c.strokeStyle = line; c.lineWidth = 4; c.strokeRect(2, 2, w - 4, h - 4);
+    c.fillStyle = line;
+    for (let i = 16; i < w; i += 32) for (const y of [12, h - 12]) { c.beginPath(); c.arc(i, y, 3.5, 0, 7); c.fill(); }
+    c.globalAlpha = 0.25; c.lineWidth = 2;
+    for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(30 + i * 37, 60 + (i * 53) % 120); c.lineTo(60 + i * 37, 70 + (i * 53) % 120); c.stroke(); }
+  });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry);
+  return t;
+};
 
 // ---------------------------------------------------------------- sets
 const SETS = {};
 
 SETS.sky = (() => {
   const scene = new THREE.Scene();
-  scene.add(gradientDome('#2f7fe0', '#c9ecff'));
-  lights(scene, '#fff1d6', 1.05);
+  scene.add(gradientDome('#0a1f5c', '#4f95dc'));
+  lights(scene, '#ffe6c8', 1.0);
   const plane = makePlane(); scene.add(plane);
   const clouds = [];
   seed = 11;
@@ -320,10 +343,11 @@ SETS.sky = (() => {
 
 SETS.cabin = (() => {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#e9e1cf');
-  lights(scene, '#fff4e2', 1.0);
-  const tube = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 18, 48, 1, true), toon('#eee7d8', { side: THREE.BackSide, emissive: '#6b6352' }));
+  scene.background = new THREE.Color('#1c1915');
+  const L = lights(scene, '#ffd9a8', 0.85);
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 18, 48, 1, true), toon('#ffffff', { side: THREE.BackSide, emissive: '#2a251c', map: panelTex('#e6dcc6', '#a99d84', 12, 3) }));
   tube.rotation.x = Math.PI / 2; scene.add(tube);
+  for (const z of [-9, 9]) mesh(new THREE.CircleGeometry(2.3, 48), null, { o: null, parent: scene, p: [0, 0, z], r: [0, z > 0 ? Math.PI : 0, 0], mat: toon('#ffffff', { map: panelTex('#d8cdb4', '#a99d84', 3, 3) }) });
   mesh(box(3.6, 0.1, 18, 0.02), '#34477e', { o: null, parent: scene, p: [0, -1.33, 0] });
   mesh(box(0.55, 0.02, 18, 0.01), '#c34a4a', { o: null, parent: scene, p: [0, -1.27, 0] });
   for (const s of [1, -1]) {
@@ -366,7 +390,9 @@ SETS.cabin = (() => {
   scene.add(hero);
   return {
     scene, hero, passengers,
+    emergency(k) { L.h.color.set('#ff5a4a'); L.d.color.set('#ff3b30'); L.h.intensity *= 1 - 0.75 * k; L.d.intensity *= 1 - 0.6 * k; },
     reset() {
+      restore(L);
       windows.forEach(w => w.setRadius(0.035));
       for (const pp of [...passengers, hero]) { pp.userData.rest(); pp.userData.sit(); }
       hero.rotation.set(0, Math.PI, 0);
@@ -376,9 +402,10 @@ SETS.cabin = (() => {
       for (const pp of passengers) {
         const ph = pp.userData.phase;
         pp.userData.face(typeof mood === 'function' ? mood(pp) : mood);
-        pp.userData.head.rotation.set(Math.sin(t * 1.3 + ph) * 0.08, Math.sin(t * 0.9 + ph) * 0.2, 0);
-        pp.userData.arms[0].rotation.x = -0.9 + Math.sin(t * 2 + ph) * 0.15;
-        pp.userData.arms[1].rotation.x = -0.9 + Math.sin(t * 2.3 + ph) * 0.15;
+        pp.userData.head.rotation.set(Math.sin(t * 2.1 + ph) * 0.15, Math.sin(t * 1.6 + ph) * 0.4, Math.sin(t * 1.2 + ph) * 0.1);
+        pp.userData.arms[0].rotation.x = -0.9 + Math.sin(t * 3 + ph) * 0.35;
+        pp.userData.arms[1].rotation.x = -0.9 + Math.sin(t * 3.4 + ph) * 0.35;
+        pp.userData.torso.rotation.z = Math.sin(t * 1.7 + ph) * 0.08;
       }
     },
   };
@@ -386,9 +413,9 @@ SETS.cabin = (() => {
 
 SETS.panel = (() => {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#25345a');
+  scene.background = new THREE.Color('#0d1428');
   lights(scene, '#ffffff', 1.0);
-  const grid = new THREE.GridHelper(80, 80, '#3b5287', '#3b5287'); grid.rotation.x = Math.PI / 2; grid.position.z = -1.2; scene.add(grid);
+  const grid = new THREE.GridHelper(80, 80, '#24365f', '#24365f'); grid.rotation.x = Math.PI / 2; grid.position.z = -1.2; scene.add(grid);
   const uniforms = { uR: { value: 0.04 }, uK: { value: 1 }, uT: { value: 0 }, uHeat: { value: 0 } };
   const panel = new THREE.Mesh(new THREE.PlaneGeometry(6, 8), new THREE.ShaderMaterial({
     uniforms,
@@ -400,7 +427,9 @@ SETS.panel = (() => {
       void main(){
         vec2 p = (vUv - .5) * vec2(6., 8.), b = vec2(1., 1.35);
         float d = sdRR(p, b, uR);
-        vec3 col = vec3(.80, .83, .87);
+        vec3 col = vec3(.64, .68, .74) - .05 * (vUv.y - .5);
+        vec2 sm = abs(fract(p / vec2(1.5, 2.) + .5) - .5) * vec2(1.5, 2.);
+        col *= 1. - .45 * smoothstep(.03, .0, min(sm.x, sm.y)) * step(.3, d);
         vec2 g = fract(p * 1.25) - .5;
         col = mix(col, vec3(.6, .64, .7), smoothstep(.09, .06, length(g)) * step(.3, d));
         float corner = exp(-length(abs(p) - b) * 3.2);
@@ -449,16 +478,16 @@ SETS.panel = (() => {
 
 SETS.tank = (() => {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#dfe7ee');
-  lights(scene, '#fff7ea', 1.0);
-  mesh(box(60, 0.4, 40, 0.05), '#9aa3ae', { o: null, parent: scene, p: [0, -0.2, 0] });
+  scene.background = new THREE.Color('#1d2130');
+  lights(scene, '#fff1d8', 0.85);
+  mesh(box(60, 0.4, 40, 0.05), '#555b6a', { o: null, parent: scene, p: [0, -0.2, 0] });
   const sign = canvasTex(1024, 256, (c, w, h) => {
     c.fillStyle = '#f3c63c'; c.fillRect(0, 0, w, h);
     c.fillStyle = '#1b1b22'; c.fillRect(0, 0, w, 18); c.fillRect(0, h - 18, w, 18);
     c.font = 'bold 120px Arial, Helvetica, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText('WATER TANK 1954', w / 2, h / 2 + 6);
   });
-  mesh(box(60, 20, 0.4, 0.05), '#e8e1d0', { o: null, parent: scene, p: [0, 10, -9] });
+  mesh(box(60, 20, 0.4, 0.05), null, { o: null, parent: scene, p: [0, 10, -9], mat: toon('#ffffff', { map: panelTex('#4b5266', '#2c3140', 14, 5) }) });
   mesh(new THREE.PlaneGeometry(10, 2.5), null, { o: null, parent: scene, p: [0, 8.6, -8.75], mat: new THREE.MeshBasicMaterial({ map: sign }) });
   const water = new THREE.Mesh(box(15, 5, 5.4, 0.1), toon('#3fa3ff', { transparent: true, opacity: 0.42, depthWrite: false }));
   water.position.set(0, 2.7, 0); water.renderOrder = 2; scene.add(water);
@@ -506,7 +535,7 @@ SETS.tank = (() => {
       if (n !== shown) { shown = n; counter.redraw(n); }
       needle.rotation.z = Math.sin(t * 6) * 1.1;
       bubbles.forEach(b => { const a = (t * 0.25 + b.userData.ph) % 1; b.position.set(b.userData.x + Math.sin(t * 3 + b.userData.ph * 9) * 0.1, 0.4 + a * 4.6, b.userData.z); });
-      engs.forEach((e, i) => { e.userData.head.rotation.y = Math.sin(t * 0.8 + i) * 0.15; e.position.y = Math.abs(Math.sin(t * 2 + i)) * 0.03; });
+      engs.forEach((e, i) => { e.userData.head.rotation.set(Math.sin(t * 2.2 + i) * 0.12, Math.sin(t * 1.4 + i) * 0.35, 0); e.position.y = Math.abs(Math.sin(t * 3 + i)) * 0.06; e.userData.torso.rotation.z = Math.sin(t * 1.8 + i) * 0.1; });
     },
   };
 })();
@@ -525,9 +554,10 @@ const SHOTS = [
       s.smokeTrail(t, fall);
     } },
   { set: 'cabin', text: 'It was fast, quiet, and it had big, almost square windows.',
-    cam: [[0, 0.12, -10.4], [0, 0.02, -8.8], [0, -0.3, 0], [-0.2, -0.3, 0], 50],
+    cam: [[0, 0.12, -8.6], [0, 0.02, -7.6], [0, -0.3, 0], [-0.2, -0.3, 0], 50],
     update(s, p, t) { s.animate(t, 'smile'); s.hero.userData.face('happy'); } },
   { set: 'cabin', text: 'Passengers loved the view.',
+    move: 1.6,
     cam: [[-0.3, 0.05, -3.4], [-0.5, -0.02, -3.05], [-1.4, -0.2, -2.2], [-1.6, -0.12, -2.1], 46],
     update(s, p, t) {
       s.animate(t, 'smile');
@@ -565,6 +595,7 @@ const SHOTS = [
     shake: p => p < 0.45 ? 0 : 0.12 * (1 - (p - 0.45) * 0.6),
     flash: p => p < 0.62 ? 0 : 1 - (p - 0.62) / 0.38 * 0.35,
     update(s, p, t) {
+      s.emergency(smooth((p - 0.4) / 0.15));
       s.animate(t, p < 0.45 ? 'neutral' : 'shock');
       s.hero.userData.face(p < 0.45 ? 'worried' : 'shock');
       if (p > 0.45) s.passengers.forEach(pp => { pp.userData.arms.forEach((a, i) => a.rotation.set(0, 0, (i ? 1 : -1) * 2.4)); });
@@ -601,6 +632,7 @@ const SHOTS = [
       s.uniforms.uHeat.value = 0.9;
     } },
   { set: 'cabin', text: 'That’s why every plane window you’ve ever looked out of is round.',
+    move: 1.6,
     cam: [[-0.25, 0.1, -3.45], [-0.55, 0.0, -3.0], [-1.45, -0.15, -2.2], [-1.75, -0.05, -2.05], 48],
     update(s, p, t) {
       s.setWindows(0.2); s.animate(t, 'smile');
@@ -609,7 +641,8 @@ const SHOTS = [
       h.head.rotation.y = Math.sin(t * 0.8) * 0.12 - 0.15;
     } },
   { set: 'panel', text: 'Well… rounded. Please don’t tell the engineers.',
-    cam: [[1.9, -0.6, 6.4], [2.4, -0.5, 5.4], [3.3, -0.9, 1.4], [3.5, -0.8, 1.4], 42],
+    settle: true,
+    cam: [[1.4, -0.8, 7.6], [2.4, -0.5, 5.4], [3.0, -1.0, 1.4], [3.5, -0.8, 1.4], 42],
     update(s, p, t) {
       s.uniforms.uR.value = 0.95; s.uniforms.uHeat.value = 0.5; s.uniforms.uT.value = t;
       const e = s.eng; e.visible = true; e.rotation.y = -0.5;
@@ -634,7 +667,9 @@ for (const s of SHOTS) {
 const DURATION = t0;
 
 // ---------------------------------------------------------------- drawing
-const ease = p => 0.35 * p + 0.65 * (0.5 - 0.5 * Math.cos(Math.PI * clamp01(p)));   // never comes to rest
+const ease = p => 0.7 * p + 0.3 * (0.5 - 0.5 * Math.cos(Math.PI * clamp01(p)));   // near-constant speed, never at rest
+const settle = p => 1 - (1 - clamp01(p)) ** 3;
+const MOVE = 2.6;   // camera travel, x the from->to path (the references move about twice as fast)
 const v3 = (a, b, k) => new THREE.Vector3(lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k));
 
 function drawShot(i, T, target) {
@@ -642,12 +677,15 @@ function drawShot(i, T, target) {
   const t = T - s.start, p = t / s.dur;
   set.reset();
   s.update(set, p, t);
-  const [from, to, lf, lt, fov] = s.cam, k = ease(p);
-  camera.position.copy(v3(from, to, k));
-  camera.position.x += Math.sin(T * 0.9) * 0.04; camera.position.y += Math.sin(T * 1.3) * 0.03;
+  const [from, to, lf, lt, fov] = s.cam, k = s.settle ? settle(p) : ease(p);
+  const m = s.settle ? 1 : s.move ?? MOVE;
+  camera.position.copy(v3(from, to, 0.5 + (k - 0.5) * m));
+  const sway = s.settle ? 1 - k : 1;
+  camera.position.x += Math.sin(T * 1.7) * 0.07 * sway; camera.position.y += Math.sin(T * 2.3) * 0.05 * sway;
   const amp = s.shake ? s.shake(p) : 0;
   if (amp) camera.position.add(new THREE.Vector3(Math.sin(T * 61), Math.sin(T * 47), Math.sin(T * 53)).multiplyScalar(amp));
-  camera.fov = fov; camera.updateProjectionMatrix();
+  // lens zoom: most shots push in, every third pulls out
+  camera.fov = fov * (1 + (i % 3 === 2 ? 0.14 : -0.14) * (k - 0.5) * (s.settle ? 0 : 1)); camera.updateProjectionMatrix();
   camera.lookAt(v3(lf, lt, k));
   renderer.setRenderTarget(target);
   renderer.render(set.scene, camera);
