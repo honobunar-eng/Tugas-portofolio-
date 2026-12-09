@@ -1,4 +1,4 @@
-# The Guy Who Kept Hiding Food From Himself — v0.1.0
+# The Guy Who Kept Hiding Food From Himself — v0.1.1
 
 A 64 s vertical Short (720×1280, 30 fps) in the Rick's Clips style, made with three.js and timed to `audio/voice.mp3` (the narration, words timed with whisper). Flat 2D figures (`character.js`) stand on cards in 3D rooms.
 
@@ -8,7 +8,7 @@ A 64 s vertical Short (720×1280, 30 fps) in the Rick's Clips style, made with t
     node stills.mjs stills            # a still for each shot
     node director.mjs director        # the harsh reviewer (see below)
     node sfx.mjs audio/sfx.wav        # the sound-effects track (sparse; no continuous bed)
-Colab (T4): `midnight-snack_render_v0.1.0.ipynb` renders in 10 s segments and joins them with the voice and the effects.
+Colab (T4): `midnight-snack_render_v0.1.1.ipynb` renders in 10 s segments and joins them with the voice and the effects.
 
 ## What is in it
 - **Sets** (`main.js`): a kitchen (golden morning, moonlit night, night-vision), a bedroom, a staircase. A fridge with a door that opens and a hidden pizza, a snack cupboard, a locked box, a note, a key under a plant, a camera on a tripod.
