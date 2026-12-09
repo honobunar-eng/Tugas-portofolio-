@@ -34,10 +34,10 @@ const mixMat = new THREE.ShaderMaterial({
       gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.), flash);
       #include <colorspace_fragment>
       vec3 c = gl_FragColor.rgb;
-      c = mix(vec3(dot(c, vec3(.2126, .7152, .0722))), c, 1.12);
-      c = (c - .5) * 1.22 + .5 - .04;
+      c = mix(vec3(dot(c, vec3(.2126, .7152, .0722))), c, 1.0);
+      c = (c - .5) * 1.22 + .5 - .08;
       vec2 v = (vUv - .5) * vec2(1., .8);
-      c *= 1. - 1.25 * dot(v, v);
+      c *= 1. - .4 * dot(v, v);
       gl_FragColor.rgb = clamp(c, 0., 1.);
     }`,
   depthTest: false, depthWrite: false,
@@ -58,7 +58,8 @@ const smooth = x => { x = clamp01(x); return x * x * (3 - 2 * x); };
 const grad = new THREE.DataTexture(new Uint8Array([45, 45, 45, 255, 150, 150, 150, 255, 255, 255, 255, 255]), 3, 1);
 grad.minFilter = grad.magFilter = THREE.NearestFilter;
 grad.needsUpdate = true;
-const toon = (color, extra = {}) => new THREE.MeshToonMaterial({ color, gradientMap: grad, ...extra });
+let CLEAN = false;   // true while building characters: flat fill, not relit by the set
+const toon = (color, extra = {}) => CLEAN ? new THREE.MeshBasicMaterial({ color, ...extra }) : new THREE.MeshToonMaterial({ color, gradientMap: grad, ...(CLEAN || extra.side ? {} : { map: GRAIN() }), ...extra });
 const INK = '#17171f';
 
 // Inverted hull with a constant on-screen thickness: the hand-drawn outline of the reference style.
@@ -136,7 +137,7 @@ function flatWindow(w, h, glassMat, bezel = null) {
 }
 
 // ---------------------------------------------------------------- faces
-const FACE_KINDS = ['neutral', 'smile', 'happy', 'grin', 'shock', 'worried', 'smug'];
+const FACE_KINDS = ['lidded', 'neutral', 'smile', 'happy', 'grin', 'shock', 'worried', 'smug'];
 function drawFace(ctx, w, h, kind) {
   ctx.clearRect(0, 0, w, h);
   ctx.strokeStyle = ctx.fillStyle = '#16161c';
@@ -171,6 +172,19 @@ function drawFace(ctx, w, h, kind) {
     ctx.beginPath(); ctx.ellipse(128, 178, 15, 21, 0, 0, 7); ctx.fill();
     ctx.fillStyle = '#e8586a'; ctx.beginPath(); ctx.ellipse(128, 190, 9, 6, 0, 0, 7); ctx.fill();
   }
+  const sweat = () => {
+    ctx.save(); ctx.fillStyle = '#8fd3ff'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(206, 58); ctx.quadraticCurveTo(222, 92, 206, 98); ctx.quadraticCurveTo(190, 92, 206, 58);
+    ctx.fill(); ctx.stroke(); ctx.restore();
+  };
+  if (kind === 'lidded') {
+    for (const [x, y] of [L, R]) {
+      ctx.beginPath(); ctx.ellipse(x, y + 4, 10, 10, 0, 0, Math.PI); ctx.fill();
+      ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x - 14, y + 2); ctx.lineTo(x + 14, y + 2); ctx.stroke();
+    }
+    ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(112, 170); ctx.quadraticCurveTo(128, 178, 144, 170); ctx.stroke();
+  }
+  if (kind === 'shock' || kind === 'worried') sweat();
   if (kind === 'worried') {
     dotEyes(13); brow(0, -6);
     ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(104, 176);
@@ -188,11 +202,12 @@ function drawFace(ctx, w, h, kind) {
 const FACES = Object.fromEntries(FACE_KINDS.map(k => [k, canvasTex(256, 256, (c, w, h) => drawFace(c, w, h, k))]));
 
 // ---------------------------------------------------------------- characters
-const SKINS = ['#f7e4c9', '#f1d3b0', '#e2b48c', '#c98e62', '#a86f48'];
+const SKINS = ['#fbf8f2', '#f9f1e4', '#f6eadb'];
 const SHIRTS = ['#3d7be0', '#e2463f', '#f2b632', '#43b36a', '#8e5bd6', '#f07c2b', '#2bb3b8', '#e65fa1'];
 const HAIRS = ['#2a201b', '#4a3226', '#151515', '#7a4b2a', '#b8b8b8'];
 
 function person({ shirt = pick(SHIRTS), skin = pick(SKINS), hair = pick(HAIRS), coat = false, tie = null } = {}) {
+  CLEAN = true;
   const g = new THREE.Group();
   const legs = [-1, 1].map(s => {
     const piv = new THREE.Group(); piv.position.set(s * 0.09, 0.92, 0); g.add(piv);
@@ -212,10 +227,10 @@ function person({ shirt = pick(SHIRTS), skin = pick(SKINS), hair = pick(HAIRS), 
   });
   const head = new THREE.Group(); head.position.set(0, 2.05, 0); g.add(head);
   mesh(sphere(0.42), skin, { o: 'thick', parent: head });
-  const faceMat = new THREE.MeshBasicMaterial({ map: FACES.smile, transparent: true, depthWrite: false });
+  const faceMat = new THREE.MeshBasicMaterial({ map: FACES.lidded, transparent: true, depthWrite: false });
   const face = new THREE.Mesh(sphere(0.424, Math.PI / 2 - 0.8, 1.6, Math.PI / 2 - 0.75, 1.5), faceMat);
   head.add(face);
-  if (hair !== 'bald') mesh(sphere(0.435, 0, Math.PI * 2, 0, 0.85), hair, { o: 'mid', parent: head, p: [0, 0.01, -0.04], r: [-0.4, 0, 0] });
+  if (hair !== 'bald') mesh(sphere(0.435, 0, Math.PI * 2, 0, 0.85), hair, { o: 'mid', parent: head, p: [0, 0.01, -0.03], r: [-0.18, 0, 0] });
   g.userData = {
     arms, legs, head, torso,
     face(kind) { faceMat.map = FACES[kind]; },
@@ -223,11 +238,12 @@ function person({ shirt = pick(SHIRTS), skin = pick(SKINS), hair = pick(HAIRS), 
       arms.forEach((a, i) => a.rotation.set(0, 0, (i ? 1 : -1) * 0.12));
       legs.forEach(l => l.rotation.set(0, 0, 0));
       head.rotation.set(0, 0, 0);
-      faceMat.map = FACES.smile;
+      faceMat.map = FACES.lidded;
     },
     sit() { legs.forEach(l => l.rotation.x = -Math.PI / 2); },
   };
   g.userData.rest();
+  CLEAN = false;
   return g;
 }
 
@@ -235,7 +251,7 @@ function person({ shirt = pick(SHIRTS), skin = pick(SKINS), hair = pick(HAIRS), 
 function makePlane() {
   const g = new THREE.Group();
   const body = new THREE.Group(); g.add(body);
-  mesh(new THREE.CapsuleGeometry(1, 9, 10, 28), '#f5f5f1', { parent: body, r: [0, 0, Math.PI / 2] });
+  mesh(new THREE.CapsuleGeometry(1, 9, 10, 28), null, { parent: body, r: [0, 0, Math.PI / 2], mat: toon('#f5f5f1', { map: panelTex('#ffffff', '#b4b4ac', 6, 10) }) });
   for (const s of [1, -1]) {
     const band = new THREE.Mesh(new THREE.CylinderGeometry(1.008, 1.008, 9.4, 28, 1, true, s > 0 ? Math.PI * 0.42 : Math.PI * 1.42, 0.22), toon('#1f4fa8', { side: THREE.DoubleSide }));
     band.rotation.z = Math.PI / 2; band.position.y = -0.02; body.add(band);
@@ -291,6 +307,31 @@ function lights(scene, warm = '#fff3e0', k = 1) {
 }
 const restore = L => { L.h.color.copy(L.base[0]); L.h.intensity = L.base[1]; L.d.color.copy(L.base[2]); L.d.intensity = L.base[3]; };
 
+// Hand-painted grain: speckles and short strokes, so set surfaces are never empty.
+let grain;
+function GRAIN() {
+  return grain ??= (() => {
+    seed = 99;
+    const t = canvasTex(256, 256, (c, w, h) => {
+      c.fillStyle = '#fff'; c.fillRect(0, 0, w, h);
+      for (let i = 0; i < 900; i++) {
+        const v = Math.round(lerp(205, 245, rnd()));
+        c.fillStyle = c.strokeStyle = `rgb(${v},${v},${v})`;
+        const x = rnd() * w, y = rnd() * h;
+        if (i % 3) { c.fillRect(x, y, 2 + rnd() * 3, 2 + rnd() * 3); }
+        else { c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 6 + rnd() * 10, y + rnd() * 4 - 2); c.stroke(); }
+      }
+    });
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3);
+    return t;
+  })();
+}
+const patternTex = (rx, ry, draw) => { const t = canvasTex(128, 128, draw); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return t; };
+const FABRIC = () => patternTex(4, 4, (c, w, h) => {
+  c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.strokeStyle = '#b8c4dc'; c.lineWidth = 3;
+  for (let i = -w; i < w * 2; i += 16) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + h, h); c.moveTo(i + h, 0); c.lineTo(i, h); c.stroke(); }
+});
+
 // Flat surfaces get panel seams and rivets, so they are not empty.
 const panelTex = (base, line, rx = 1, ry = 1) => {
   const t = canvasTex(256, 256, (c, w, h) => {
@@ -305,17 +346,34 @@ const panelTex = (base, line, rx = 1, ry = 1) => {
   return t;
 };
 
+function label(parent, text, w, h, p, r = [0, 0, 0], bg = '#f3c63c', fg = '#1b1b22') {
+  const tex = canvasTex(512, Math.round(512 * h / w), (c, cw, ch) => {
+    c.fillStyle = bg; c.fillRect(0, 0, cw, ch); c.strokeStyle = fg; c.lineWidth = 10; c.strokeRect(5, 5, cw - 10, ch - 10);
+    c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const rows = text.split('\n'); const fs = Math.min(ch / (rows.length + 0.6), cw / Math.max(...rows.map(t => t.length)) * 1.7);
+    c.font = `bold ${fs}px Arial, Helvetica, sans-serif`;
+    rows.forEach((t, i) => c.fillText(t, cw / 2, ch / 2 + (i - (rows.length - 1) / 2) * fs * 1.05));
+  });
+  return mesh(new THREE.PlaneGeometry(w, h), null, { o: null, parent, p, r, mat: new THREE.MeshBasicMaterial({ map: tex }) });
+}
+
+
 // ---------------------------------------------------------------- sets
 const SETS = {};
 
 SETS.sky = (() => {
   const scene = new THREE.Scene();
-  scene.add(gradientDome('#0a1f5c', '#4f95dc'));
+  scene.add(gradientDome('#1a4590', '#5fa3e2'));
   lights(scene, '#ffe6c8', 1.0);
   const plane = makePlane(); scene.add(plane);
   const clouds = [];
   seed = 11;
-  for (let i = 0; i < 22; i++) {
+  const sea = patternTex(40, 40, (c, w, h) => {
+    c.fillStyle = '#1d4f8f'; c.fillRect(0, 0, w, h); c.strokeStyle = '#3f7cc0'; c.lineWidth = 4;
+    for (let y = 10; y < h; y += 32) { c.beginPath(); for (let x = 0; x <= w; x += 8) c.lineTo(x, y + Math.sin(x / 10 + y) * 4); c.stroke(); }
+  });
+  mesh(new THREE.PlaneGeometry(600, 600), null, { o: null, parent: scene, p: [0, -45, 0], r: [-Math.PI / 2, 0, 0], mat: new THREE.MeshBasicMaterial({ map: sea }) });
+  for (let i = 0; i < 44; i++) {
     const c = cloud(scene, [lerp(-60, 60, rnd()), lerp(-14, 6, rnd()), lerp(-45, -8, rnd()) * (i % 4 === 0 ? -0.35 : 1)], lerp(1.2, 3.2, rnd()));
     c.userData.x0 = c.position.x; clouds.push(c);
   }
@@ -347,8 +405,12 @@ SETS.cabin = (() => {
   const L = lights(scene, '#ffd9a8', 0.85);
   const tube = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 18, 48, 1, true), toon('#ffffff', { side: THREE.BackSide, emissive: '#2a251c', map: panelTex('#e6dcc6', '#a99d84', 12, 3) }));
   tube.rotation.x = Math.PI / 2; scene.add(tube);
+  label(scene, 'PLEASE REMAIN\nCALM-ISH', 1.8, 0.7, [0, 0.9, 8.95], [0, Math.PI, 0]);
   for (const z of [-9, 9]) mesh(new THREE.CircleGeometry(2.3, 48), null, { o: null, parent: scene, p: [0, 0, z], r: [0, z > 0 ? Math.PI : 0, 0], mat: toon('#ffffff', { map: panelTex('#d8cdb4', '#a99d84', 3, 3) }) });
-  mesh(box(3.6, 0.1, 18, 0.02), '#34477e', { o: null, parent: scene, p: [0, -1.33, 0] });
+  mesh(box(3.6, 0.1, 18, 0.02), null, { o: null, parent: scene, p: [0, -1.33, 0], mat: toon('#34477e', { map: patternTex(6, 30, (c, w, h) => {
+    c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.fillStyle = '#9aa6c8';
+    for (let y = 8; y < h; y += 32) for (let x = 8; x < w; x += 32) { c.beginPath(); c.arc(x + (y % 64 ? 16 : 0), y, 6, 0, 7); c.fill(); }
+  }) }) });
   mesh(box(0.55, 0.02, 18, 0.01), '#c34a4a', { o: null, parent: scene, p: [0, -1.27, 0] });
   for (const s of [1, -1]) {
     mesh(box(0.95, 0.5, 17.6, 0.08), '#f7f3ea', { parent: scene, p: [s * 1.6, 1.32, 0], r: [0, 0, s * 0.35] });
@@ -361,6 +423,7 @@ SETS.cabin = (() => {
     for (const [x, y, r] of [[30, 130, 22], [55, 120, 26], [85, 132, 20], [100, 60, 14], [115, 66, 12]]) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
   });
   const glassMat = new THREE.MeshBasicMaterial({ map: sky });
+  const seatMat = toon('#2c63c4', { map: FABRIC() });
   const windows = [];
   const passengers = [];
   seed = 5;
@@ -372,8 +435,9 @@ SETS.cabin = (() => {
       scene.add(w); windows.push(w);
       for (const x of [0.92, 1.48]) {
         const seat = new THREE.Group(); seat.position.set(s * x, 0, z); scene.add(seat);
-        mesh(box(0.52, 0.15, 0.52, 0.06), '#2c63c4', { parent: seat, p: [0, -0.84, 0] });
-        mesh(box(0.52, 0.82, 0.15, 0.07), '#2c63c4', { parent: seat, p: [0, -0.38, 0.26] });
+        mesh(box(0.52, 0.15, 0.52, 0.06), null, { parent: seat, p: [0, -0.84, 0], mat: seatMat });
+        mesh(box(0.52, 0.82, 0.15, 0.07), null, { parent: seat, p: [0, -0.38, 0.26], mat: seatMat });
+        mesh(box(0.34, 0.03, 0.22, 0.01), '#d9d2c2', { o: 'thin', parent: seat, p: [0, -0.48, 0.17], r: [0.15, 0, 0] });
         mesh(box(0.4, 0.2, 0.03, 0.01), '#f4f4f4', { o: null, parent: seat, p: [0, -0.07, 0.17] });
         if (rnd() < 0.62 && !(s < 0 && (row === 3 || (row === 4 && x > 1)))) {
           const pp = person(); pp.userData.sit();
@@ -401,7 +465,7 @@ SETS.cabin = (() => {
     animate(t, mood) {
       for (const pp of passengers) {
         const ph = pp.userData.phase;
-        pp.userData.face(typeof mood === 'function' ? mood(pp) : mood);
+        pp.userData.face(typeof mood === 'function' ? mood(pp) : mood === 'smile' && ph > 3 ? 'lidded' : mood);
         pp.userData.head.rotation.set(Math.sin(t * 2.1 + ph) * 0.15, Math.sin(t * 1.6 + ph) * 0.4, Math.sin(t * 1.2 + ph) * 0.1);
         pp.userData.arms[0].rotation.x = -0.9 + Math.sin(t * 3 + ph) * 0.35;
         pp.userData.arms[1].rotation.x = -0.9 + Math.sin(t * 3.4 + ph) * 0.35;
@@ -413,9 +477,17 @@ SETS.cabin = (() => {
 
 SETS.panel = (() => {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#0d1428');
+  scene.background = new THREE.Color('#1b2a50');
   lights(scene, '#ffffff', 1.0);
-  const grid = new THREE.GridHelper(80, 80, '#24365f', '#24365f'); grid.rotation.x = Math.PI / 2; grid.position.z = -1.2; scene.add(grid);
+  const bp = patternTex(5, 3, (c, w, h) => {
+    c.fillStyle = '#1b2d5c'; c.fillRect(0, 0, w, h); c.strokeStyle = '#3a5a9a'; c.lineWidth = 1;
+    for (let i = 0; i <= w; i += 16) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, h); c.moveTo(0, i); c.lineTo(w, i); c.stroke(); }
+    c.strokeStyle = '#7fa6e6'; c.lineWidth = 2;
+    c.beginPath(); c.ellipse(64, 64, 40, 14, 0, 0, 7); c.moveTo(24, 64); c.lineTo(104, 64); c.stroke();
+    c.beginPath(); c.arc(40, 30, 10, 0, 7); c.moveTo(80, 100); c.lineTo(120, 100); c.lineTo(120, 88); c.stroke();
+    c.fillStyle = '#7fa6e6'; c.font = '10px monospace'; c.fillText('SEC B-B', 70, 22); c.fillText('R 0.25', 8, 118);
+  });
+  mesh(new THREE.PlaneGeometry(90, 60), null, { o: null, parent: scene, p: [0, 0, -1.2], mat: new THREE.MeshBasicMaterial({ map: bp }) });
   const uniforms = { uR: { value: 0.04 }, uK: { value: 1 }, uT: { value: 0 }, uHeat: { value: 0 } };
   const panel = new THREE.Mesh(new THREE.PlaneGeometry(6, 8), new THREE.ShaderMaterial({
     uniforms,
@@ -450,17 +522,21 @@ SETS.panel = (() => {
       }`,
   }));
   scene.add(panel);
+  label(scene, 'CORNERS:\nNOT GREAT', 1.3, 0.65, [-1.25, 2.15, 0.02], [0, 0, 0.06], '#e8e2d0');
   // crack: jagged ink segments growing out of the top-right corner
   const pts = [[1, 1.35], [1.24, 1.6], [1.33, 1.92], [1.66, 2.14], [1.8, 2.55], [2.18, 2.8], [2.3, 3.25], [2.62, 3.5]].map(([x, y]) => new THREE.Vector2(x, y));
   const crack = new THREE.Group(); crack.position.z = 0.03; scene.add(crack);
-  const segs = [];
-  for (let i = 0; i < pts.length - 1; i++) {
-    const a = pts[i], b = pts[i + 1], len = a.distanceTo(b);
-    const geo = new THREE.PlaneGeometry(len, 0.07 - i * 0.006); geo.translate(len / 2, 0, 0);
+  const V = (x, y) => new THREE.Vector2(x, y);
+  const lines = pts.slice(1).map((b, i) => [pts[i], b, i, 0.07 - i * 0.006]);
+  for (const [a, b, order] of [[pts[0], V(1.45, 1.22), 0.3], [pts[0], V(0.9, 1.72), 0.6], [pts[1], V(1.55, 1.5), 1.4],
+    [pts[2], V(1.08, 2.25), 2.5], [pts[3], V(1.98, 1.98), 3.4], [pts[4], V(2.25, 2.45), 4.5], [pts[5], V(2.0, 3.15), 5.5]])
+    lines.push([a, b, order, 0.035]);
+  const segs = lines.map(([a, b, order, w]) => {
+    const len = a.distanceTo(b), geo = new THREE.PlaneGeometry(len, w); geo.translate(len / 2, 0, 0);
     const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: INK }));
-    m.position.set(a.x, a.y, 0); m.rotation.z = Math.atan2(b.y - a.y, b.x - a.x);
-    crack.add(m); segs.push(m);
-  }
+    m.position.set(a.x, a.y, 0); m.rotation.z = Math.atan2(b.y - a.y, b.x - a.x); m.order = order;
+    crack.add(m); return m;
+  });
   const eng = person({ coat: true, shirt: '#3d7be0', skin: SKINS[2], hair: '#b8b8b8' });
   eng.scale.setScalar(2); eng.position.set(3.7, -4.6, 1.4); eng.rotation.y = -0.35; scene.add(eng);
   const glass = new THREE.Group(); eng.userData.arms[0].hand.add(glass);
@@ -470,8 +546,8 @@ SETS.panel = (() => {
     scene, uniforms, eng,
     reset() { uniforms.uR.value = 0.04; uniforms.uK.value = 1; uniforms.uHeat.value = 0; this.crack(0); eng.visible = false; eng.userData.rest(); },
     crack(f) {
-      const n = segs.length * clamp01(f);
-      segs.forEach((s, i) => { s.visible = n > i; s.scale.x = clamp01(n - i); });
+      const n = pts.length * clamp01(f);
+      segs.forEach(s => { s.visible = n > s.order; s.scale.x = clamp01(n - s.order); });
     },
   };
 })();
@@ -480,7 +556,10 @@ SETS.tank = (() => {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#1d2130');
   lights(scene, '#fff1d8', 0.85);
-  mesh(box(60, 0.4, 40, 0.05), '#555b6a', { o: null, parent: scene, p: [0, -0.2, 0] });
+  mesh(box(60, 0.4, 40, 0.05), null, { o: null, parent: scene, p: [0, -0.2, 0], mat: toon('#666c7a', { map: panelTex('#ffffff', '#8d93a0', 30, 20) }) });
+  for (const y of [3.2, 4.0, 6.5]) mesh(cyl(0.16, 60), '#7d8696', { parent: scene, p: [0, y, -8.4], r: [0, 0, Math.PI / 2] });
+  for (const [x, z, h] of [[-11, -5, 1.2], [-9.6, -5.4, 0.8], [-10.2, -3.8, 1.0], [12, -4, 1.4], [13.3, -5.2, 0.9]])
+    mesh(box(1.3, h, 1.3, 0.05), '#b0854f', { parent: scene, p: [x, h / 2, z], r: [0, x * 0.3, 0] });
   const sign = canvasTex(1024, 256, (c, w, h) => {
     c.fillStyle = '#f3c63c'; c.fillRect(0, 0, w, h);
     c.fillStyle = '#1b1b22'; c.fillRect(0, 0, w, 18); c.fillRect(0, h - 18, w, 18);
@@ -489,6 +568,7 @@ SETS.tank = (() => {
   });
   mesh(box(60, 20, 0.4, 0.05), null, { o: null, parent: scene, p: [0, 10, -9], mat: toon('#ffffff', { map: panelTex('#4b5266', '#2c3140', 14, 5) }) });
   mesh(new THREE.PlaneGeometry(10, 2.5), null, { o: null, parent: scene, p: [0, 8.6, -8.75], mat: new THREE.MeshBasicMaterial({ map: sign }) });
+  label(scene, 'DO NOT\nSWIM', 1.6, 0.9, [-4.5, 3.6, 2.76], [0, 0, -0.05]);
   const water = new THREE.Mesh(box(15, 5, 5.4, 0.1), toon('#3fa3ff', { transparent: true, opacity: 0.42, depthWrite: false }));
   water.position.set(0, 2.7, 0); water.renderOrder = 2; scene.add(water);
   for (const [x, y, z, w, h, d] of [
@@ -582,18 +662,20 @@ const SHOTS = [
       s.plane.position.y = Math.sin(t * 1.4) * 0.1;
     } },
   { set: 'panel', text: 'Every single flight, the metal bends a tiny bit.',
-    cam: [[-0.6, -0.4, 12.5], [0.4, 0.2, 10.6], [0, 0, 0], [0.2, 0.2, 0], 42],
+    move: 1.6,
+    cam: [[-0.9, -0.3, 10.2], [0.6, 0.3, 9.6], [0, 0, 0], [0.2, 0.2, 0], 42],
     update(s, p, t) { s.uniforms.uT.value = t; s.uniforms.uHeat.value = 0.25 + 0.35 * p; s.uniforms.uK.value = 0.6 + 0.4 * Math.sin(t * 5); } },
   { set: 'panel', text: 'And stress loves sharp corners.',
     cam: [[2.4, 2.6, 6.5], [1.5, 1.8, 4.2], [0.7, 1.0, 0], [1, 1.35, 0], 40],
     update(s, p, t) { s.uniforms.uT.value = t; s.uniforms.uHeat.value = 1; s.uniforms.uK.value = 0.85 + 0.25 * Math.sin(t * 6); } },
   { set: 'panel', text: 'The force piles up right at the tip, until a tiny crack starts to grow.',
+    move: 3.4,
     cam: [[1.2, 1.5, 3.4], [2.0, 2.3, 3.9], [1, 1.35, 0], [1.7, 2.3, 0], 40],
     update(s, p, t) { s.uniforms.uT.value = t; s.uniforms.uHeat.value = 1; s.uniforms.uK.value = 1 + 0.2 * Math.sin(t * 7); s.crack(smooth((p - 0.35) / 0.6)); } },
   { set: 'cabin', text: 'Then one day, the crack wins.', cut: true,
     cam: [[0, 0.45, -7.8], [0, 0.4, -7.1], [-0.3, -0.1, 0], [-0.3, -0.1, 0], 52],
     shake: p => p < 0.45 ? 0 : 0.12 * (1 - (p - 0.45) * 0.6),
-    flash: p => p < 0.62 ? 0 : 1 - (p - 0.62) / 0.38 * 0.35,
+    flash: p => p < 0.62 ? 0 : 0.6 * (1 - (p - 0.62) / 0.38),
     update(s, p, t) {
       s.emergency(smooth((p - 0.4) / 0.15));
       s.animate(t, p < 0.45 ? 'neutral' : 'shock');
@@ -604,7 +686,7 @@ const SHOTS = [
     cam: [[-11, 6.2, 19], [-6.5, 4.6, 15.5], [0, 2.2, 0], [0.8, 2.4, 0], 44],
     update(s, p, t) {
       s.animate(t, 0);
-      s.engs[0].userData.face('neutral'); s.engs[1].userData.face('smile');
+      s.engs[0].userData.face('lidded'); s.engs[1].userData.face('smile');
       s.engs[0].userData.arms[1].rotation.set(-1.0, 0, 0.2);
     } },
   { set: 'tank', text: 'and pumped it up and down thousands of times.',
@@ -614,7 +696,7 @@ const SHOTS = [
       const k = 1 + 0.07 * Math.max(0, Math.sin(t * 7));
       s.plane.userData.body.scale.set(1, k, k);
       s.engs[1].userData.face('grin'); s.engs[1].userData.arms[0].rotation.set(-1.3, 0, -0.3);
-      s.engs[0].userData.face('neutral'); s.engs[0].userData.arms[1].rotation.set(-1.0, 0, 0.2);
+      s.engs[0].userData.face('lidded'); s.engs[0].userData.arms[1].rotation.set(-1.0, 0, 0.2);
     } },
   { set: 'panel', text: 'The cracks started at the window corners.',
     cam: [[5.2, -0.6, 9], [4.1, 0.1, 7.6], [1.6, 0.4, 0], [1.4, 1.1, 0], 44],
@@ -625,6 +707,7 @@ const SHOTS = [
       e.userData.head.rotation.y = 0.5 - 0.3 * smooth(p);
     } },
   { set: 'panel', text: 'So they rounded them off. A curve has no corner, so the stress flows smoothly around it.',
+    move: 3.4,
     cam: [[-0.8, -0.3, 11.5], [0.6, 0.3, 9.6], [0, 0, 0], [0.1, 0.1, 0], 42],
     update(s, p, t) {
       s.uniforms.uT.value = t; s.uniforms.uK.value = 0.8 + 0.2 * Math.sin(t * 5);
@@ -677,7 +760,8 @@ function drawShot(i, T, target) {
   const t = T - s.start, p = t / s.dur;
   set.reset();
   s.update(set, p, t);
-  const [from, to, lf, lt, fov] = s.cam, k = s.settle ? settle(p) : ease(p);
+  const [f0, t0_, lf, lt, fov] = s.cam, k = s.settle ? settle(p) : ease(p);
+  const back = i % 3 === 2 && !s.settle && !s.cut, from = back ? t0_ : f0, to = back ? f0 : t0_;
   const m = s.settle ? 1 : s.move ?? MOVE;
   camera.position.copy(v3(from, to, 0.5 + (k - 0.5) * m));
   const sway = s.settle ? 1 - k : 1;
@@ -737,13 +821,62 @@ if (!RENDER) {
   const fit = () => { stage.style.zoom = Math.min(1, (innerHeight - 60) / H); };
   fit(); addEventListener('resize', fit);
   const scrub = document.getElementById('scrub'), label = document.getElementById('time');
-  let playing = true, T = 0, last = performance.now();
+  let playing = true, T = 0, last = performance.now(), exporting = false;
   document.getElementById('play').onclick = () => { playing = !playing; };
+  const exportBtn = document.getElementById('export');
+  const hd = document.getElementById('hd');
+  if (SCALE !== 1) Object.assign(hd, { href: '?', textContent: '720p' });
+  exportBtn.textContent = `Export MP4 (${W}x${H})`;
+  // In-browser export: every frame is drawn, then encoded with WebCodecs (H.264) and muxed to MP4.
+  window.exportVideo = async (seconds = DURATION) => {
+    if (exporting) return;
+    if (!('VideoEncoder' in window)) return alert('This browser cannot encode video (no WebCodecs). Use Chrome or Edge.');
+    exporting = true; playing = false; exportBtn.disabled = true;
+    try {
+      const { Muxer, ArrayBufferTarget } = await import('mp4-muxer');
+      const pkg = await fetch('./package.json').then(r => r.json()).catch(() => ({}));
+      // High profile first; phones that lack it fall back to Main, then Baseline
+      let config;
+      for (const codec of ['avc1.640032', 'avc1.4d0032', 'avc1.420032']) {
+        const c = { codec, width: W, height: H, bitrate: Math.round(2.5e6 * SCALE * SCALE), framerate: FPS };
+        if ((await VideoEncoder.isConfigSupported(c)).supported) { config = c; break; }
+      }
+      if (!config) throw new Error('H.264 encoding is not supported in this browser');
+      const muxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H, frameRate: FPS }, fastStart: 'in-memory' });
+      let failed = null;
+      const enc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: e => { failed = e; } });
+      enc.configure(config);
+      const out = document.createElement('canvas'); out.width = W; out.height = H;
+      const octx = out.getContext('2d');
+      const frames = Math.floor(Math.min(seconds, DURATION) * FPS);
+      for (let f = 0; f < frames; f++) {
+        if (failed) throw failed;
+        seek(f / FPS);
+        octx.drawImage(renderer.domElement, 0, 0); octx.drawImage(capCanvas, 0, 0);
+        const vf = new VideoFrame(out, { timestamp: Math.round(f * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
+        enc.encode(vf, { keyFrame: f % (FPS * 2) === 0 }); vf.close();
+        while (enc.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 5));
+        if (f % 10 === 0) { label.textContent = `exporting ${Math.round(100 * f / frames)} %`; await new Promise(r => setTimeout(r)); }
+      }
+      await enc.flush();
+      if (failed) throw failed;
+      muxer.finalize();
+      const name = `${pkg.name ?? 'short'}_v${pkg.version ?? 'dev'}${SCALE === 1 ? '' : `_${SCALE}x`}.mp4`;
+      const url = URL.createObjectURL(new Blob([muxer.target.buffer], { type: 'video/mp4' }));
+      Object.assign(document.createElement('a'), { href: url, download: name }).click();
+      label.textContent = 'saved ' + name;
+    } catch (e) {
+      alert('Export failed: ' + e.message);
+    } finally {
+      exporting = false; exportBtn.disabled = false;
+    }
+  };
+  exportBtn.onclick = () => window.exportVideo();
   scrub.oninput = () => { T = scrub.value * DURATION; };
   const loop = now => {
     if (playing) T = (T + (now - last) / 1000) % DURATION;
     last = now;
-    seek(T); scrub.value = T / DURATION; label.textContent = T.toFixed(2) + ' / ' + DURATION.toFixed(2);
+    if (!exporting) { seek(T); scrub.value = T / DURATION; label.textContent = T.toFixed(2) + ' / ' + DURATION.toFixed(2); }
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);

@@ -2,15 +2,28 @@
 
 Short vertikal 60 detik (720×1280, 30 fps) yang dibuat dengan three.js, bergaya animasi penjelas: karakter stick figure dengan kepala bulat bergaris tebal, set 3D berwarna cerah, kamera yang selalu bergerak, dissolve 6 frame antar-shot, dan caption satu kata.
 
-## Render
+## Render di Chrome (tombol Export)
+
+```bash
+npm install
+npm run preview
+```
+
+Halaman preview terbuka di browser. Klik **Export MP4**. Setiap frame dirender lalu di-encode langsung di browser (WebCodecs, H.264), dan hasilnya terunduh sebagai `airplane-windows_v<versi>.mp4`. Progresnya tampil di samping slider. Biarkan tab tetap terbuka dan aktif sampai selesai.
+
+Di HP lewat Termux: jalankan `npm install` lalu `npx http-server -c-1 -p 8080`. Setelah itu buka `http://localhost:8080` di Chrome HP dan klik **Export MP4**. Termux hanya menyajikan file, sedangkan Chrome yang merender dan meng-encode.
+
+Untuk 1080×1920, klik link **1080p** dulu, lalu klik Export. Fitur ini butuh Chrome atau Edge.
+
+## Render lewat terminal (opsional)
 
 Yang dibutuhkan: Node.js 18+ dan ffmpeg di PATH.
 
 ```bash
 npm install
 npx playwright install chromium
-npm run render          # -> out/short.mp4 (720x1280)
-npm run render:1080     # -> out/short_1.5x.mp4 (1080x1920)
+npm run render          # -> out/airplane-windows_v<versi>.mp4 (720x1280)
+npm run render:1080     # -> out/airplane-windows_v<versi>_1.5x.mp4 (1080x1920)
 ```
 
 Opsi lain: `node render.mjs --from 10 --to 15` merender sebagian saja, dan `--png` menyimpan setiap frame ke `out/frames/`.
@@ -19,13 +32,11 @@ Selain video, render juga menulis:
 - `out/narration.txt`: naskah per shot beserta waktu mulainya, untuk rekaman voice-over.
 - `out/captions.srt`: waktu tiap kata caption.
 
+Nomor versi diambil dari `version` di `package.json`.
+
 ## Preview
 
-```bash
-npm run preview
-```
-
-Halaman ini memutar video secara real-time, lengkap dengan tombol play/pause dan slider.
+`npm run preview` memutar video secara real-time, lengkap dengan tombol play/pause, slider, dan Export.
 
 ## Mencocokkan dengan voice-over
 

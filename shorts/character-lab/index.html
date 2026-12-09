@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Character lab</title>
+<style>html,body{margin:0;background:#2b2d33;color:#ddd;font:14px system-ui}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+import { drawCharacter, defaultPose, lerpPose, evalClip, walkPose, POSES, LOOKS, CROWD_LOOKS, LH_LOOKS, PASSENGER_LOOKS } from './character.js';
+const cv = document.getElementById('c'), c = cv.getContext('2d');
+const q = new URLSearchParams(location.search), mode = q.get('mode') || 'sheet';
+const P = (base, o = {}) => { const p = lerpPose(POSES[base] || POSES.idle, POSES[base] || POSES.idle, 0); const { arms, legs, ...r } = o; Object.assign(p, r);
+  arms?.forEach((x, i) => x && (p.arms[i] = { ...p.arms[i], ...x })); legs?.forEach((x, i) => x && (p.legs[i] = { ...p.legs[i], ...x })); return p; };
+const label = (t, x, y, size = 22) => { c.fillStyle = '#e8e8e8'; c.font = `600 ${size}px system-ui`; c.textAlign = 'center'; c.fillText(t, x, y); };
+const bg = (w, h) => { cv.width = w; cv.height = h; const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#8fb3d9'); g.addColorStop(1, '#d8c7a8'); c.fillStyle = g; c.fillRect(0, 0, w, h); };
+
+// the clip used for the animation test: key poses with breakdown keys between them
+const CLIP = [   // key poses (KEY) with the breakdowns between them: anticipation, arc breakdown, overshoot settle
+  { t: 0.0, pose: P('idle'), name: 'KEY idle' },
+  { t: 0.5, pose: P('idle'), name: 'hold' },
+  { t: 0.72, pose: P('idle', { squash: 0.05, lean: -0.05, arms: [{ a: 0.12, e: 0.3 }, { a: 0.05, e: 0.35 }], face: 'neutral' }), ease: 'out', name: 'anticipation' },
+  { t: 0.95, pose: P('idle', { lean: 0.02, arms: [{ a: 0.3, e: 0.3 }, { a: 1.0, e: 1.4 }], dir: 0.15, face: 'smile' }), name: 'breakdown (elbow leads)' },
+  { t: 1.2, pose: P('present'), ease: 'back', name: 'KEY present' },
+  { t: 1.9, pose: P('present', { dir: 0.3 }), name: 'hold' },
+  { t: 2.1, pose: P('present', { squash: 0.04, lean: -0.04, arms: [{ a: 0.3, e: 0.3 }, { a: 1.1, e: 0.9 }] }), ease: 'out', name: 'anticipation' },
+  { t: 2.35, pose: P('point', { arms: [null, { a: 1.75, e: 0.7 }], face: 'determined', lean: 0.03 }), name: 'breakdown (arc over the top)' },
+  { t: 2.6, pose: P('point'), ease: 'back', name: 'KEY point' },
+  { t: 3.3, pose: P('point', { dir: 0.6 }), name: 'hold' },
+  { t: 3.55, pose: P('point', { squash: -0.03, arms: [{ a: 0.5, e: -0.6 }, { a: 1.0, e: -0.6 }], face: 'happy' }), ease: 'out', name: 'breakdown' },
+  { t: 3.9, pose: P('akimbo'), ease: 'back', name: 'KEY akimbo' },
+  { t: 4.8, pose: P('akimbo'), name: 'hold' },
+];
+window.CLIP_LEN = 4.8;
+
+function sheet() {
+  const W = 2400, H = 4300; bg(W, H);
+  const looks = [['magician', LOOKS.magician], ['rival', LOOKS.rival], ['stranger', LOOKS.stranger]];
+  label('TURN (3D skeleton yaw): -90° · -45° · front · +45° · +90°', W / 2, 50, 30);
+  looks.forEach(([n, L], r) => [-1, -0.5, 0, 0.5, 1].forEach((d, k) => drawCharacter(c, L, P('idle', { dir: d }), { x: 130 + (r * 5 + k) * 152, y: 640, px: 120, T: 0.5 })));
+  looks.forEach(([n], r) => label(n, 130 + (r * 5 + 2) * 152, 690, 24));
+  label('BACK', W / 2, 760, 26); looks.forEach(([n, L], r) => drawCharacter(c, L, P('idle', { back: true }), { x: 700 + r * 500, y: 1180, px: 105, T: 0.5 }));
+  label('BODY SHAPES: bean · wide · pear · tall · round   (hair and hats: short, curly, bun · cap tweed, knit, straw weave, bowler, top)', W / 2, 1260, 26);
+  CROWD_LOOKS.forEach((L, i) => drawCharacter(c, L, P('idle', { face: ['smile', 'neutral', 'happy', 'smug'][i % 4], dir: (i % 3 - 1) * 0.3 }), { x: 130 + i * 238, y: 1880, px: 165, T: 0.3 + i, phase: i }));
+  label('LIGHT: the shading follows the sun (left · top · right)', W / 2, 1960, 26);
+  [[-0.8, 0.6], [0, 1], [0.8, 0.6]].forEach((l, i) => { const x = 500 + i * 700; c.fillStyle = '#ffd34a'; c.beginPath(); c.arc(x + l[0] * 260, 2060 - l[1] * 60 + 80, 26, 0, 7); c.fill();
+    drawCharacter(c, CROWD_LOOKS[4], P('idle', { face: 'smile' }), { x: x - 120, y: 2600, px: 190, T: 0.5, light: l }); drawCharacter(c, LOOKS.rival, P('idle', { face: 'smug' }), { x: x + 130, y: 2600, px: 190, T: 0.5, light: l }); });
+  label('EXPRESSION CHANGE: brows first, mouth follows, eyes change inside a blink', W / 2, 2690, 26);
+  const A = P('idle', { face: 'neutral' }), B = P('idle', { face: 'angry' });
+  for (let i = 0; i < 10; i++) { const k = i / 9, x = 125 + i * 238; c.save(); c.beginPath(); c.rect(x - 118, 2720, 236, 420); c.clip();
+    drawCharacter(c, LOOKS.rival, lerpPose(A, B, k), { x, y: 3330, px: 230, T: 0.5 }); c.restore(); label(`${Math.round(k * 100)}%`, x, 3170, 20); }
+  label('EXPRESSIONS', W / 2, 3240, 28);
+  const faces = ['neutral', 'smile', 'happy', 'laugh', 'smug', 'determined', 'worried', 'angry', 'shock', 'grit', 'lidded', 'frown'];
+  faces.forEach((f, i) => { const x = 110 + i * 195; c.save(); c.beginPath(); c.rect(x - 95, 3270, 190, 380); c.clip();
+    drawCharacter(c, i % 2 ? LOOKS.magician : CROWD_LOOKS[4], P('idle', { face: f, blink: 0 }), { x, y: 3800, px: 180, T: 0.5 }); c.restore(); label(f, x, 3680, 20); });
+  label('POSES', W / 2, 3740, 28);
+  const poses = ['idle', 'present', 'point', 'akimbo', 'think', 'shrug', 'cheer', 'handsUp', 'fists', 'wave', 'crossed', 'sit'];
+  poses.forEach((p, i) => drawCharacter(c, i % 2 ? LOOKS.magician : LOOKS.rival, P(p), { x: 110 + i * 195, y: 4230, px: 115, T: 0.5 }));
+}
+
+// animation test frame: the clip on the left, the walk cycle on the right, with the key / in-between label
+function anim(t) {
+  bg(1280, 720);
+  const p = evalClip(CLIP, t);
+  drawCharacter(c, LOOKS.magician, p, { x: 330, y: 660, px: 190, T: t });
+  let tag = CLIP[CLIP.length - 1].name;
+  for (let i = 0; i < CLIP.length - 1; i++) { const a = CLIP[i], b = CLIP[i + 1]; if (t >= a.t && t < b.t) { const q4 = Math.floor((t - a.t) / (b.t - a.t) * 4); tag = q4 === 0 ? a.name : `${['', '1/4', '2/4', '3/4'][q4]} → ${b.name}`; } }
+  label(tag, 330, 50, 26);
+  const ph = (t / 1.0) % 1, wp = walkPose(ph, P('idle', { face: 'determined', dir: 0.6 }));
+  drawCharacter(c, LOOKS.rival, wp, { x: 950, y: 660, px: 190, T: t });
+  const s = (ph * 2) % 1; label(`walk  ${['contact', 'down', 'passing', 'up'][Math.floor(s * 4)]}  ${['1/4', '2/4', '3/4', '4/4'][Math.floor(s * 4)]}`, 950, 50, 28);
+}
+
+// one character on a flat grey card at a given head width in pixels, for the side-by-side with the references
+function single() {
+  const w = +q.get('w') || 480, h = +q.get('h') || 720, look = LOOKS[q.get('look') || 'rival'], hw = +q.get('hw') || 180;
+  cv.width = w; cv.height = h; c.fillStyle = q.get('bg') || '#9aa3ad'; c.fillRect(0, 0, w, h);
+  const pose = P(q.get('pose') || 'idle', { face: q.get('face') || 'neutral', dir: +(q.get('dir') || 0) });
+  drawCharacter(c, look, pose, { x: w / 2, y: +q.get('gy') || h - 40, px: hw / 0.96, T: 0.5 });
+}
+
+function lh() {
+  bg(2400, 900); const L = [LH_LOOKS.keeper, LH_LOOKS.keeper, LH_LOOKS.operator, LH_LOOKS.operator, ...PASSENGER_LOOKS];
+  const f = ['neutral', 'worried', 'shock', 'smile', 'neutral', 'neutral', 'neutral', 'smile', 'neutral', 'neutral', 'lidded', 'neutral'];
+  L.forEach((l, i) => drawCharacter(c, l, P(i === 1 ? 'shrug' : i === 3 ? 'point' : 'idle', { face: f[i], dir: [0, 0.6, 0, -0.5][i] ?? 0 }), { x: 110 + i * 198, y: 840, px: 175, T: 0.5 }));
+}
+if (mode === 'lh') lh(); else if (mode === 'sheet') sheet(); else if (mode === 'anim') anim(+q.get('t') || 0); else single();
+window.drawAt = t => anim(t);
+window.READY = true;
+</script></body></html>

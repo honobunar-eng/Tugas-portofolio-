@@ -1,6 +1,6 @@
 {
-  "name": "airplane-windows-short",
-  "version": "1.0.0",
+  "name": "airplane-windows",
+  "version": "0.0.6",
   "description": "Why Airplane Windows Are Round, a 60 s vertical Short in three.js",
   "scripts": {
     "preview": "npx http-server -c-1 -o /index.html",
@@ -8,6 +8,7 @@
     "render:1080": "node render.mjs --scale 1.5"
   },
   "dependencies": {
+    "mp4-muxer": "^5.2.2",
     "three": "^0.187.0"
   },
   "private": true,

@@ -1,5 +1,5 @@
 // Render the Short to MP4, frame by frame.
-//   node render.mjs                     -> out/short.mp4 (720x1280, 30 fps)
+//   node render.mjs                     -> out/airplane-windows_v<package.json version>.mp4 (720x1280, 30 fps)
 //   node render.mjs --scale 1.5         -> 1080x1920
 //   node render.mjs --from 10 --to 15   -> only part of it (seconds)
 //   node render.mjs --png               -> also keep out/frames/*.png
@@ -15,7 +15,8 @@ const root = dirname(fileURLToPath(import.meta.url));
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; };
 const scale = Number(arg('scale', 1));
 const keepPng = process.argv.includes('--png');
-const outFile = arg('out', join(root, 'out', scale === 1 ? 'short.mp4' : `short_${scale}x.mp4`));
+const { name, version } = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
+const outFile = arg('out', join(root, 'out', `${name}_v${version}${scale === 1 ? '' : `_${scale}x`}.mp4`));
 
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json' };
 const server = createServer(async (req, res) => {
@@ -40,7 +41,7 @@ await mkdir(dirname(outFile), { recursive: true });
 if (keepPng) await mkdir(join(root, 'out', 'frames'), { recursive: true });
 
 const ff = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-framerate', String(info.fps), '-i', '-',
-  '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', outFile],
+  '-c:v', 'libx264', '-preset', 'slow', '-crf', '23', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', outFile],
   { stdio: ['pipe', 'inherit', 'inherit'] });
 
 const started = Date.now();
