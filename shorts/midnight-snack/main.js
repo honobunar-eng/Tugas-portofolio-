@@ -829,7 +829,9 @@ const SHOTS = [
   // 10 "Then he went to sleep." — the lamp goes off, he lies down; the camera cranes up
   { at: 23.18, set: 'bedroom', cut: true, dof: 0.3, dofY: 0.5, keys: RIG.crane([-2.2, 1.6, -2.5], { az: 6, d: 7.6, h0: 1.4, h1: 3.9, fov: 40, dur: 2.08 }),
     update(s, p, t, T) { s.setMood('night'); const g = BC().pj; const lamp = 1 - ramp(t, 1.0, 1.15); s.lampK(lamp); s.setClock('11:58'); const lie = ramp(t, 0.2, 1.3);
-      act(put(g, -2.2, -3.0, 0.55), t, [[0, P('sit', { face: 'lidded', arms: [{ a: 0.3, e: 0.9 }, { a: 0.3, e: 0.9 }] })], [1.0, P('sit', { face: 'lidded', arms: [{ a: 0.3, e: 0.9 }, { a: 0.3, e: 0.9 }] })]]); g.userData.card.rotation.z = -1.4 * lie; g.position.y = 0.55 - 0.4 * lie - 0.55 * lie; } },
+      act(put(g, -2.2, -3.0, 0.55), t, [[0, P('sit', { face: 'lidded', arms: [{ a: 0.3, e: 0.9 }, { a: 0.3, e: 0.9 }] })], [0.9, P('sit', { face: 'lidded', lean: 0.12, arms: [{ a: 0.2, e: 0.5 }, { a: 0.2, e: 0.5 }] })], [1.6, P('sit', { face: 'lidded', arms: [{ a: 0.12, e: 0.15 }, { a: 0.12, e: 0.15 }] })]]);
+      const settle = lie + 0.05 * Math.sin(Math.min(1, lie) * Math.PI) * (1 - ramp(t, 1.3, 1.9)), br = ramp(t, 1.4, 1.9) * Math.sin(T * 2.4);   // he drops onto the pillow, bounces once, then breathes
+      g.userData.card.rotation.z = -1.4 * settle - 0.02 * br; g.position.y = 0.55 - 0.95 * lie + 0.012 * br; } },
   // 11 "At 2 AM, he heard a noise in the kitchen."
   { at: 25.26, set: 'bedroom', cut: true, dof: 0.3, dofY: 0.5, keys: RIG.reveal([0.3, 1.7, -3.4], [-1.6, 2.2, -3.0], { az: 4, d: 7.2, h: 2.4, fov: 40, dur: 2.6, hold: 0.42, drift: 0.4 }),
     update(s, p, t, T) { s.setMood('night'); const g = BC().pj; s.setClock('2:00'); s.lampK(0); const up = ramp(t, 0.9, 1.1);
