@@ -1,0 +1,10 @@
+# Lessons (read before starting any new short)
+
+- Zip must be flat and tested from an extracted copy: every `import './x.mjs'` must exist (v0.1.0 shipped without `gpu_modes.mjs`; the GPU probe crashed and looked like "no GPU").
+- Never render the full video here; stills or <= 8 s only. New version number for every Colab render (package.json, notebook, zip, README).
+- No continuous noise in the sfx (city bed, birds): sparse, quiet effects only. Voice stays on top.
+- A lying/sleeping figure: lower the card onto the blanket and check it with a still; a rotated card pivots about its middle and floats otherwise.
+- Black frames on the T4 (stairs, v0.1.1): suspect a NaN in the HDR buffer (AO/bloom). `render_fast.mjs` now redraws a blank frame with `window.safeMode(true)` and, if still blank, repeats the previous frame. The director scans for black frames too (SwiftShader may not show them; if the user reports black frames, look at lights/particles in that shot).
+- `main.js` of midnight-snack is edited directly now (the `_frag` builder is gone). Keep `phone/` untouched.
+- Director (`node director.mjs out`) is blind to drawing, acting and humour; always look at the contact sheet and at stills of the odd moments. Composition scores stay low when heads are near edges: frame figures with head room.
+- Reply in Indonesian, short, say what was not verified.

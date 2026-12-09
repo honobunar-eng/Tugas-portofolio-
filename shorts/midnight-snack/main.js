@@ -62,11 +62,13 @@ function shotComposer() {
   c.ao._restoreVisibility = function () { this.scene.traverse(o => { if (o.userData.aoMat && o.material === o.userData.aoMat) o.material = o.userData.mat; }); aoRestore(); };
   const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.4, 0.5, 1.6);   // only bulbs pass 1.6, not the 1.3 heads
   const bloomSize = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => bloomSize(w / 2, h / 2);   // glow is blurry anyway
-  c.addPass(bloom);
+  c.addPass(bloom); c.bloom = bloom;
   return c;
 }
 const rtA = shotComposer(), rtB = shotComposer();
-window.PIPE = { rtA, rtB, renderer };   // for profiling
+window.PIPE = { rtA, rtB, renderer };
+// a NaN in the HDR buffer turns the whole frame black on some GPUs: render_fast draws such a frame again without AO and bloom
+window.safeMode = on => { for (const c of [rtA, rtB]) c.ao.enabled = c.bloom.enabled = !on; };   // for profiling
 const mixMat = new THREE.ShaderMaterial({
   uniforms: { a: { value: null }, b: { value: null }, k: { value: 0 }, flash: { value: 0 }, whip: { value: 0 }, wdir: { value: new THREE.Vector2(1, 0) }, tilt: { value: 0 }, gain: { value: new THREE.Vector3(1, 1, 1) }, lift: { value: 0.07 }, cctv: { value: 0 }, time: { value: 0 }, dof: { value: 0 }, dofY: { value: 0.5 }, texel: { value: new THREE.Vector2(1 / W, 1 / H) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
@@ -827,11 +829,11 @@ const SHOTS = [
   // 10 "Then he went to sleep." — the lamp goes off, he lies down; the camera cranes up
   { at: 23.18, set: 'bedroom', cut: true, dof: 0.3, dofY: 0.5, keys: RIG.crane([-2.2, 1.6, -2.5], { az: 6, d: 7.6, h0: 1.4, h1: 3.9, fov: 40, dur: 2.08 }),
     update(s, p, t, T) { s.setMood('night'); const g = BC().pj; const lamp = 1 - ramp(t, 1.0, 1.15); s.lampK(lamp); s.setClock('11:58'); const lie = ramp(t, 0.2, 1.3);
-      act(put(g, -2.2, -3.0, 0.55), t, [[0, P('sit', { face: 'lidded', arms: [{ a: 0.3, e: 0.9 }, { a: 0.3, e: 0.9 }] })], [1.0, P('sit', { face: 'lidded', arms: [{ a: 0.3, e: 0.9 }, { a: 0.3, e: 0.9 }] })]]); g.userData.card.rotation.z = -1.4 * lie; g.position.y = 0.55 - 0.4 * lie; } },
+      act(put(g, -2.2, -3.0, 0.55), t, [[0, P('sit', { face: 'lidded', arms: [{ a: 0.3, e: 0.9 }, { a: 0.3, e: 0.9 }] })], [1.0, P('sit', { face: 'lidded', arms: [{ a: 0.3, e: 0.9 }, { a: 0.3, e: 0.9 }] })]]); g.userData.card.rotation.z = -1.4 * lie; g.position.y = 0.55 - 0.4 * lie - 0.55 * lie; } },
   // 11 "At 2 AM, he heard a noise in the kitchen."
   { at: 25.26, set: 'bedroom', cut: true, dof: 0.3, dofY: 0.5, keys: RIG.reveal([0.3, 1.7, -3.4], [-1.6, 2.2, -3.0], { az: 4, d: 7.2, h: 2.4, fov: 40, dur: 2.6, hold: 0.42, drift: 0.4 }),
     update(s, p, t, T) { s.setMood('night'); const g = BC().pj; s.setClock('2:00'); s.lampK(0); const up = ramp(t, 0.9, 1.1);
-      act(put(g, -2.2, -3.0, 0.55 - 0.4 * (1 - up)), t, [[0, P('sit', { face: 'lidded', arms: [{ a: 0.3, e: 0.9 }, { a: 0.3, e: 0.9 }] })], [1.0, P('sit', { face: 'shock', arms: [{ a: 0.3, e: 0.9 }, { a: 2.2, e: 0.7 }] })], [1.8, P('sit', { face: 'worried', arms: [{ a: 0.3, e: 0.9 }, { a: 2.2, e: 2.4 }], dir: 0.4 })]]); g.userData.card.rotation.z = -1.4 * (1 - up); } },
+      act(put(g, -2.2, -3.0, 0.55 - 0.95 * (1 - up)), t, [[0, P('sit', { face: 'lidded', arms: [{ a: 0.3, e: 0.9 }, { a: 0.3, e: 0.9 }] })], [1.0, P('sit', { face: 'shock', arms: [{ a: 0.3, e: 0.9 }, { a: 2.2, e: 0.7 }] })], [1.8, P('sit', { face: 'worried', arms: [{ a: 0.3, e: 0.9 }, { a: 2.2, e: 2.4 }], dir: 0.4 })]]); g.userData.card.rotation.z = -1.4 * (1 - up); } },
   // 12 "He rushed downstairs." — side-on, the camera runs with him
   { at: 27.86, set: 'hall', cut: true, dof: 0.2, dofY: 0.5, keys: RIG.track([-3.4, TOP_Y + 1.4, 0], [4.6, 1.6, 0], { az: 0, d: 6.6, h: 3.4, lead: 0.5, fov: 38, dur: 1.72 }),
     update(s, p, t, T) { s.setMood('night'); const g = HC().pj, x = -4.2 + 9.2 * ramp(t, 0.1, 1.6); walkTo(put(g, x, 0, stairY(x)), t, P('idle', { dir: 0.85, face: 'shock', lean: 0.14, arms: [{ a: 0.6, e: 0.8 }, { a: 0.6, e: 0.8 }] }), 2.6, 1.5); } },

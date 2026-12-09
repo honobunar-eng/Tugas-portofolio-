@@ -45,8 +45,9 @@ await Promise.all(jobs.map(async ([w, a, b]) => {
   let lastKey = null, buf = null;
   for (let f = a; f < b; f++) {
     const t = f / info.fps, key = await page.evaluate(t => window.frameKey(t), t);
-    if (key !== lastKey) { for (let n = 0; n < 5; n++) { await page.evaluate(t => window.seek(t), t); if (await page.evaluate(() => window.frameLuma()) > 1.5) break; await page.waitForTimeout(80 * (n + 1)); if (n === 4) console.warn(`\nframe ${f}: still blank after 5 tries`); }   // a GPU hiccup now and then gives a black frame: draw it again
-      buf = await page.screenshot({ type: 'jpeg', quality: 96, clip: { x: 0, y: 0, width: info.width, height: info.height } }); lastKey = key; rendered++; }
+    if (key !== lastKey) { let bad = false; for (let n = 0; n < 5; n++) { await page.evaluate(([t, n]) => { window.safeMode(n >= 2); window.seek(t + n * 0.002); }, [t, n]); if (await page.evaluate(() => window.frameLuma()) > 1.5) break; await page.waitForTimeout(80 * (n + 1)); if (n === 4) bad = true; if (n === 4) console.warn(`\nframe ${f}: still blank after 5 tries`); }   // a GPU hiccup now and then gives a black frame: draw it again
+      await page.evaluate(() => window.safeMode(false));
+      if (!(bad && buf)) buf = await page.screenshot({ type: 'jpeg', quality: 96, clip: { x: 0, y: 0, width: info.width, height: info.height } }); lastKey = key; rendered++; }
     if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r));
     if (++done % 60 === 0) process.stdout.write(`\r${done}/${f1 - f0} frames (${rendered} rendered)  ${((Date.now() - started) / 1000).toFixed(0)}s`);
   }

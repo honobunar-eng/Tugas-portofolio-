@@ -134,6 +134,9 @@ if (mean > 3.2) hit('rhythm', 1.5, null, `shots average ${mean.toFixed(1)} s (th
 for (const s of shots) { if (s.dur > 4.4 && s.type === 'static') hit('rhythm', 1, s.i, `${s.dur.toFixed(1)} s on a camera that does not move`); if (s.dur < 0.9) hit('rhythm', 0.8, s.i, `${s.dur.toFixed(2)} s: too short to read`); }
 const cv = Math.sqrt(durs.reduce((a, d) => a + (d - mean) ** 2, 0) / N) / mean; if (cv < 0.3) hit('rhythm', 1, null, `every shot is the same length (variation ${cv.toFixed(2)}); the beat is metronomic`);
 
+// tech: a dark-and-dead frame (no picture) every 0.4 s, and a figure's feet hanging in the air (the sleep-on-the-bed bug)
+{ const dead = await pg.evaluate(async D => { const o = []; for (let T = 0.1; T < D; T += 0.4) { window.seek(T); if (window.frameLuma() < 1.5) o.push(+T.toFixed(1)); } return o; }, info.duration ?? 64);
+  if (dead.length) hit('rhythm', 2, null, `black frames at ${dead.slice(0, 8).join(', ')} s: a picture that goes black reads as lag`); }
 // story: every sentence of the voice starts a shot (the references cut on the sentence), and the place is readable
 const words = info.captions; const starts = []; let sentStart = true;
 for (const w of words) { if (sentStart) starts.push({ t: w.t0, word: w.word }); sentStart = /[.?!]$/.test(w.word); }
