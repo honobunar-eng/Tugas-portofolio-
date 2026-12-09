@@ -970,7 +970,7 @@ function drawHud(T) {   // the night-vision camera's overlay: name, timecode, a 
 }
 function drawCaption(T) {
   cctx.clearRect(0, 0, W, H); drawChip(T); drawHud(T);
-  const c = CAPTIONS.find(c => T >= c.t0 && T < c.t1);
+  const c = q.has("nocap") ? null : CAPTIONS.find(c => T >= c.t0 && T < c.t1);
   if (!c) return;
   const pop = 1 + 0.12 * (1 - clamp01((T - c.t0) / 0.08));
   cctx.save();
