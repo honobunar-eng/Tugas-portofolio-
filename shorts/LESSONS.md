@@ -8,3 +8,5 @@
 - `main.js` of midnight-snack is edited directly now (the `_frag` builder is gone). Keep `phone/` untouched.
 - Director (`node director.mjs out`) is blind to drawing, acting and humour; always look at the contact sheet and at stills of the odd moments. Composition scores stay low when heads are near edges: frame figures with head room.
 - Reply in Indonesian, short, say what was not verified.
+- like-photo: no voice from the user means no timing. Shots are anchored to script lines (`A(line, fraction)`); `align.py` (Whisper + difflib) turns the real voice into `audio/words.json` in Colab. Test the aligner with perturbed input (it is in the session notes: drop 8 % of the words, misspell 6 %: max error 0.31 s).
+- Phone insert shots: no depth-of-field blur on the screen (the band blurred the chat text); keep the phone at scale ~0.85 so the person stays in frame.
