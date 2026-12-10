@@ -152,7 +152,7 @@ async function toBudget(root) {
     try { o.geometry = await simplifier.modify(g, Math.floor(g.attributes.position.count * (1 - TRI_BUDGET / tris))); } catch (e) { console.warn('simplify failed', e.message); } }
 }
 const model = name => LOADS.push(gltfLoader.loadAsync(`./assets/models/${name}/${name}_1k.gltf`).then(async g => { await toBudget(g.scene); MODELS[name] = g.scene; }));
-['potted_plant_01', 'vintage_video_camera', 'vintage_electric_kettle', 'bananas', 'food_apple_01', 'wall_clock', 'dining_table', 'dining_chair_02', 'old_bed_frame', 'desk_lamp_arm_01', 'wooden_bowl_01', 'side_table_01', 'modern_ceiling_lamp_01'].forEach(model);
+['potted_plant_01', 'vintage_video_camera', 'vintage_electric_kettle', 'bananas', 'food_apple_01', 'wall_clock', 'dining_table', 'dining_chair_02', 'old_bed_frame', 'desk_lamp_arm_01', 'wooden_bowl_01', 'side_table_01', 'modern_ceiling_lamp_01', 'drawer_cabinet', 'painted_wooden_cabinet'].forEach(model);
 // a placed copy; s in world units per metre (a figure is ~2.2 units, so ~1.2 units per metre)
 function place(name, parent, p, ry = 0, s = 1.25) {
   const m = MODELS[name].clone(true);
@@ -881,6 +881,30 @@ function PH(s, o, st) {
 const hand = (T, t0, k = 0.5) => ({ k: clamp01((T - t0) / k) });
 
 for (const set of Object.values(SETS)) { set.phone = makePhone(set.scene, set); const r0 = set.reset; set.reset = () => { r0(); set.phone.visible = false; set.hearts.forEach(m => m.visible = false); set.phoneLight.intensity = 0; for (const k of ['box', 'cookies', 'crumbs', 'keyProp', 'pizza', 'note', 'cmpNote', 'tripod', 'stars']) if (set[k]) set[k].visible = false; }; }
+
+// ---------------------------------------------------------------- dressing: a lived-in room (desk, shelf, fairy lights, art) and a warmer kitchen
+(function decor() {
+  const bs = SETS.bedroom.scene, ks = SETS.kitchen.scene, art = (c0, c1, shape) => mstd('#fff', { roughness: 0.9, map: canvasTex(200, 280, (c, w, h) => { const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, c0); g.addColorStop(1, c1); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(255,255,255,.75)'; if (shape === 0) { c.beginPath(); c.arc(w / 2, h * .42, 46, 0, 7); c.fill(); } else if (shape === 1) { c.beginPath(); c.moveTo(0, h); c.lineTo(w * .4, h * .35); c.lineTo(w * .7, h * .7); c.lineTo(w * .85, h * .5); c.lineTo(w, h); c.fill(); } else { for (let i = 0; i < 4; i++) c.fillRect(30 + i * 36, 60 + i * 20, 22, 110 - i * 12); } }) });
+  // fairy lights along the back wall
+  for (let i = 0; i < 26; i++) { const x = -5.8 + i * 0.3, y = 4.0 - 0.28 * Math.abs(Math.sin((i / 26) * Math.PI * 3)) , z = -4.36; bulb(bs, [x, y, z], 0.045, i % 3 ? '#ffd9a0' : '#ffb7a0', 3.2); if (i % 3 === 0) halo(bs, [x, y, z + 0.02], 0.45, '#ffcf8a', 0.7); }
+  // desk, laptop, mug, lamp, chair on the left wall
+  const wood = paint('#8a5a36'), dark = paint('#2b2d33');
+  block(bs, 0.9, 0.07, 2.0, wood, [-5.35, 1.3, -1.6]); for (const [dx, dz] of [[-0.38, -0.9], [0.38, -0.9], [-0.38, 0.9], [0.38, 0.9]]) block(bs, 0.07, 1.3, 0.07, wood, [-5.35 + dx, 0.65, -1.6 + dz]);
+  block(bs, 0.5, 0.035, 0.7, dark, [-5.3, 1.36, -1.6]); block(bs, 0.03, 0.46, 0.7, dark, [-5.58, 1.58, -1.6], [0, 0, -0.18]);
+  { const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.38), new THREE.MeshBasicMaterial({ color: new THREE.Color('#9ec4ff').multiplyScalar(1.4), toneMapped: false })); scr.position.set(-5.55, 1.58, -1.6); scr.rotation.set(0, Math.PI / 2, 0); scr.rotateX(0.0); bs.add(scr); halo(bs, [-5.3, 1.6, -1.6], 1.6, '#8fb6ff', 0.35); }
+  cyl(bs, 0.07, 0.14, paint('#e8806a'), [-5.2, 1.44, -0.8]); prop('desk_lamp_arm_01', bs, -5.6, -2.4, 1.0, 0.9, 1.34); prop('dining_chair_02', bs, -4.35, -1.3, 1.9, -1.45);
+  // a wall shelf with books and a plant, art above the bed and the desk
+  block(bs, 2.2, 0.08, 0.45, paint('#7a5232'), [-4.2, 2.8, -4.26]);
+  for (let i = 0; i < 9; i++) { const h = 0.34 + 0.12 * ((i * 7) % 4), cols = ['#d8573c', '#3a7d8c', '#e8b93a', '#5a6fae', '#8fcdbd']; block(bs, 0.11, h, 0.3, paint(cols[i % 5]), [-5.05 + i * 0.125, 2.84 + h / 2, -4.26]); }
+  prop('potted_plant_01', bs, -3.3, -4.2, 0.95, 0, 2.84);
+  plane(bs, 1.0, 1.4, art('#f2a65a', '#c0407a', 0), [-2.9, 3.2, -4.46]); plane(bs, 0.8, 1.1, art('#3a7d8c', '#16213a', 1), [-1.7, 3.35, -4.46]); plane(bs, 0.7, 0.9, art('#e8b93a', '#d8573c', 2), [-0.7, 3.05, -4.46]);
+  plane(bs, 0.9, 1.2, art('#6a9', '#234', 1), [-5.97, 3.0, -2.4], [0, Math.PI / 2, 0]);
+  { const b = new THREE.Mesh(new THREE.SphereGeometry(0.75, 20, 14), paint('#e8806a', { roughness: 0.9 })); b.scale.set(1, 0.62, 1); b.position.set(-4.7, 0.46, 2.2); b.castShadow = b.receiveShadow = true; bs.add(b); }
+  // kitchen: a rug, a cabinet with a plant, a clock, a shelf of jars
+  { const r = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 0.03, 40), paint('#c8553d', { roughness: 0.95 })); r.scale.set(1.25, 1, 0.8); r.position.set(1.6, 0.02, 0.9); r.receiveShadow = true; ks.add(r); }
+  prop('painted_wooden_cabinet', ks, 5.7, -3.9, 2.0, 0); prop('potted_plant_01', ks, 5.7, -3.9, 1.0, 0, 2.0); place('wall_clock', ks, [4.6, 3.6, -4.42], 0, 1.4);
+  block(ks, 2.0, 0.07, 0.4, paint('#7a5232'), [-2.3, 3.0, -4.3]); for (let i = 0; i < 6; i++) { const c = ['#e8b93a', '#d8573c', '#8fcdbd', '#f1ead8', '#b98a5a', '#5a6fae'][i]; cyl(ks, 0.13, 0.36 + 0.06 * (i % 3), paint(c, { roughness: 0.3 }), [-3.1 + i * 0.32, 3.07 + 0.18 + 0.03 * (i % 3), -4.3]); }
+})();
 // ---------------------------------------------------------------- shots (each starts on its line of the script, so any voice timing works)
 const talk = (u, T, spans) => { if (spans.some(([a, b]) => T > a && T < b)) u.pose.mouth = 0.25 + 0.45 * Math.abs(Math.sin(T * 13 + Math.sin(T * 5))); };
 const put = (g, x, z = 0, y = 0) => { g.visible = true; g.position.set(x, y, z); return g; };

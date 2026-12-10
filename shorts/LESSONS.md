@@ -10,3 +10,4 @@
 - Reply in Indonesian, short, say what was not verified.
 - like-photo: no voice from the user means no timing. Shots are anchored to script lines (`A(line, fraction)`); `align.py` (Whisper + difflib) turns the real voice into `audio/words.json` in Colab. Test the aligner with perturbed input (it is in the session notes: drop 8 % of the words, misspell 6 %: max error 0.31 s).
 - Phone insert shots: no depth-of-field blur on the screen (the band blurred the chat text); keep the phone at scale ~0.85 so the person stays in frame.
+- Never make the user's run depend on a file they did not give (like-photo v0.1.0 asserted on a missing mp3). A cell must either work alone or fall back by itself (tts.py makes the voice when there is no mp3).
