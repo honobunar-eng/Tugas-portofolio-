@@ -1,6 +1,6 @@
 {
   "name": "like-photo",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "The Guy Who Liked a 5-Year-Old Photo, a vertical Short in three.js",
   "scripts": {
     "preview": "npx http-server -c-1 -o /index.html",

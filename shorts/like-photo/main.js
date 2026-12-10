@@ -1067,6 +1067,8 @@ const SHOTS = [
   S(37, 0.7, 'kitchen', 'golden', d => RIG.loom([1.6, 2.5, -0.4], { az: 0, d0: 5.7, d1: 4.0, h: 2.5, fov: 34, dur: d }), (s, p, t, T, c) => {
     act(put(c.guy, 1.6, -0.5), t, [[0, P('idle', { face: 'shock', hold: [null, 'mobile'], arms: [{ a: 1.0, e: 1.5 }, { a: 1.3, e: 1.3 }] })], [0.7, P('idle', { face: 'happy', blush: true, hold: [null, 'mobile'], arms: [{ a: 1.0, e: 1.5 }, { a: 1.3, e: 1.3 }] })], [1.4, P('cheer', { face: 'laugh', blush: true })]]); }),
 ];
+// a voice that skips the title line: no title shot, the title rides on the first shot as a chip
+if (LINES_T[0][1] - LINES_T[0][0] < 0.3) { SHOTS.splice(0, 1); SHOTS.sort((a, b) => a.at - b.at); SHOTS[0].place = 'LIKED A 5-YEAR-OLD PHOTO'; }
 SHOTS.sort((a, b) => a.at - b.at);
 SHOTS.forEach((s, i) => { s.start = s.at; s.dur = Math.max(0.3, (SHOTS[i + 1]?.at ?? DURATION) - s.at); s.keys = s.keysF(s.dur); s.keys[s.keys.length - 1][0] = Math.max(s.keys[s.keys.length - 1][0], s.dur); });
 const WORDS = WJ.words;
