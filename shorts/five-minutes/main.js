@@ -1177,7 +1177,8 @@ const SHOTS = [
 // a voice that skips the title line: no title shot, the title rides on the first shot as a chip
 SHOTS[0].place = 'ALWAYS 5 MINUTES AWAY';
 SHOTS.sort((a, b) => a.at - b.at);
-SHOTS.forEach((s, i) => { s.start = s.at; s.dur = Math.max(0.3, (SHOTS[i + 1]?.at ?? DURATION) - s.at); s.keys = s.keysF(s.dur); s.keys[s.keys.length - 1][0] = Math.max(s.keys[s.keys.length - 1][0], s.dur); });
+for (const [l, set] of [[2, 'bedroom'], [8, 'restaurant'], [25, 'bedroom'], [26, 'bedroom']]) SHOTS.find(s => s.at === A(l, 0) && s.set === set).tight = true;   // phone inserts keep their close framing
+SHOTS.forEach((s, i) => { s.start = s.at; s.dur = Math.max(0.3, (SHOTS[i + 1]?.at ?? DURATION) - s.at); s.keys = s.keysF(s.dur); if (!s.tight) { const Z = s.zoom ?? 1.5; s.keys = s.keys.map(([t, p, l, f]) => [t, [l[0] + (p[0] - l[0]) * Z, l[1] + (p[1] - l[1]) * Z, l[2] + (p[2] - l[2]) * Z], l, f]); } s.keys[s.keys.length - 1][0] = Math.max(s.keys[s.keys.length - 1][0], s.dur); });
 const WORDS = WJ.words;
 
 const CAPTIONS = WORDS.map(([word, a, b], i) => ({ word, t0: a, t1: Math.min(WORDS[i + 1]?.[1] ?? b + 0.4, b + 0.5) }));
