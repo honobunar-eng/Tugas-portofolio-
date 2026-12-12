@@ -431,6 +431,7 @@ const SKY = { morning: skyTex('morning'), night: skyTex('night') };
 // lighting moods shared by the three rooms: a sun or a moon through the window, a sky/ground fill, the tint the cut-out figures get, the grade of the picture
 const MOOD = {
   golden: { sun: ['#ffae55', 4.0, [-5, 6.2, -15]], sky: '#ffeccf', gnd: '#d9a070', hemi: 1.05, env: 0.85, exp: 1.1, tint: '#fff0d8', bgsky: 'morning', skyK: 1.5, practical: 0, gain: [1.07, 1.0, 0.9], lift: 0.06, shaft: ['#ffc070', 0.45] },
+  overcast: { sun: ['#dfe8ff', 2.0, [-5, 6.2, -15]], sky: '#dfe8f5', gnd: '#9aa0a8', hemi: 1.3, env: 0.8, exp: 1.15, tint: '#eef2ff', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [0.97, 1.0, 1.05], lift: 0.05, shaft: ['#dfe8ff', 0.15] },
   night: { sun: ['#86a4ff', 3.0, [6, 9, -14]], sky: '#6a84d0', gnd: '#34406a', hemi: 1.25, env: 0.4, exp: 1.4, tint: '#e2e6f6', bgsky: 'night', skyK: 1.4, practical: 1, gain: [0.94, 0.99, 1.1], lift: 0.035, shaft: ['#8aa8ff', 0.7] },
   cctv: { sun: ['#ffffff', 0, [0, 8, -10]], sky: '#d8dde0', gnd: '#8a8f92', hemi: 2.3, env: 0.4, exp: 1.3, tint: '#ffffff', bgsky: 'night', skyK: 1.0, practical: 0, gain: [1, 1, 1], lift: 0.04, shaft: ['#ffffff', 0] },
 };
@@ -768,7 +769,7 @@ makeSet('den', (set, sc) => {
   block(sc, 2.2, 0.08, 0.45, paint('#2d2f38'), [-4.3, 2.8, -4.26]); for (let i = 0; i < 7; i++) { const h = 0.3 + 0.1 * (i % 3); block(sc, 0.3, h, 0.26, paint(['#d8573c', '#5ad1ff', '#e8b93a', '#a06ae8', '#8fcdbd'][i % 5], { roughness: 0.4 }), [-5.1 + i * 0.3, 2.84 + h / 2, -4.26]); }
   prop('potted_plant_01', sc, 5.3, -3.6, 1.8, 0); prop('drawer_cabinet', sc, -5.2, 0.4, 1.8, Math.PI / 2);
   set.shaft = lightShaft(set, sc, [4.2, 3.7, Z0 + 0.2], [-1.0, 0, 1.0], 1.6, 8);
-  set.onMood = (n) => { set.sun.intensity *= 0.35; set.hemi.intensity *= 0.7; };
+  set.onMood = (n) => { if (n === 'night') { set.hemi.intensity *= 1.7; set.sun.intensity *= 1.2; } else { set.sun.intensity *= 0.35; set.hemi.intensity *= 0.7; } };
   set.setMood('golden'); set.reset = () => { set.setMood('golden'); Object.values(set.cast).forEach(g => { g.visible = false; g.userData.card.rotation.z = 0; }); }; set.frame = T => set.shaft.frame(T);
   set.cast = { f3: mk(sc, LOOKS.f3) };
 });
@@ -1095,6 +1096,7 @@ const RT = [-1.8, 1.7, 0.5], BEDP = [-2.2, 2.0, -2.4];
 const DAN = [1.6, -0.5], MIA = [-0.2, -2.0], LEO = [-2.0, -2.3];
 const danK = (face, t, T, ph = true) => act(put(SETS.kitchen.cast.f1, DAN[0], DAN[1]), t, [[0, P('idle', { face, hold: [null, 'mobile'], arms: [{ a: 0.3, e: 0.3 }, { a: 2.4, e: 2.5 }] })]]);
 const SETB = { bedroom: [5.5, 4.2], restaurant: [6.5, 4.2], kitchen: [6.5, 4.2], living: [6.5, 4.2], den: [5.5, 4.2], street: [9.4, 8.6], hall: [8, 3] };   // the camera stays inside the walls (the cut-away looks like a diorama)
+SETS.street.cast.w1 = mk(SETS.street.scene, LOOKS.w1);
 const SHOTS = [
   // HOOK: from the doorway side, low: the phone sails over the bed and he dives after it
   S(1, 0, 'bedroom', 'golden', d => RIG.track([1.6, 1.6, -0.4], [-1.8, 1.6, -1.8], { az: 38, d: 8.4, h: 1.5, lead: 0.3, fov: 40, dur: d }), (s, p, t, T, c) => {
@@ -1105,15 +1107,15 @@ const SHOTS = [
   // the contradiction: the restaurant from high above, a tower of plates, nobody at the table but empties
   S(1, 0.56, 'restaurant', 'golden', d => CH([[0, RT, 25, 12, 7.2, 42], [1, RT, 8, 7.4, 2.9, 38]])(d), (s, p, t, T, c) => {
     seat(c.f1, 'f1', t, [[0, SIT('neutral', { arms: [{ a: 0.3, e: 3.2 }, { a: 0.3, e: 0.5 }], tilt: 0.05 })], [1.0, SIT('lidded', { arms: [{ a: 0.3, e: 3.2 }, { a: 0.3, e: 0.5 }], tilt: 0.1 })]]);
-    seat(c.f2, 'f2', t, [[0, SIT('worried')], [0.8, SIT('lidded')]]); seat(c.f3, 'f3', t, [[0, SIT('neutral')], [1.0, SIT('frown')]]); DIN(c, t, T); }, { place: '40 MINUTES WAITING' }),
+    seat(c.f2, 'f2', t, [[0, SIT('worried')], [0.8, SIT('lidded')]]); seat(c.f3, 'f3', t, [[0, SIT('neutral')], [1.0, SIT('frown')]]); DIN(c, t, T); }, { place: '40 MINUTES WAITING', zoom: 1.9 }),
   // 2-3: one long take in the bedroom: wide from above-left, round to a profile, in over his shoulder to the phone
-  S(2, 0, 'bedroom', 'golden', CH([[0, BEDP, -22, 7.0, 5.2, 40], [0.45, BEDP, -50, 4.6, 2.9, 36], [0.75, HW_BEN, -34, 4.4, 2.7, 32], [1, HW_BEN, -26, 3.2, 2.7, 28]]), (s, p, t, T, c) => {
+  S(2, 0, 'bedroom', 'golden', CH([[0, BEDP, -22, 7.0, 5.2, 40], [0.45, BEDP, -50, 5.6, 2.9, 36], [0.75, HW_BEN, -34, 5.0, 2.7, 32], [1, HW_BEN, -26, 3.8, 2.7, 28]]), (s, p, t, T, c) => {
     BEDG(c, t, [[0, BP('smile')], [1.8, BP('smug')]]); HP(s, c.pj, GC(T, { typed: typed("5 minutes away.", A(2, 0.45), A(3, 0.2), T), tap: { x: 318, y: 662, k: (T - A(3, 0.2)) / 0.3 } }), { sc: lerp(0.55, 0.9, ramp(p, 0.55, 0.9)), yaw: lerp(-0.4, -0.45, p) }); }, { dof: 0.1 }),
   // 4: Dan checks his watch: low angle from the side
   S(4, 0, 'restaurant', 'golden', CH([[0, [-2.4, 1.9, 0], -40, 5.6, 1.2, 38], [1, [-2.0, 2.1, 0], -30, 6.0, 1.9, 34]]), (s, p, t, T, c) => {
     seat(c.f1, 'f1', t, [[0, SIT('angry', { arms: [{ a: 0.3, e: 0.5 }, { a: 1.2, e: 2.9 }] })], [1.0, SIT('frown', { arms: [{ a: 0.3, e: 0.5 }, { a: 1.2, e: 2.9 }] })]]); seat(c.f2, 'f2', t, [[0, SIT('lidded')]]); seat(c.f3, 'f3', t, [[0, SIT('frown')]]); DIN(c, t, T); }),
   // 5: "couldn't find parking": the street, a travelling shot past every taken space
-  S(5, 0, 'street', 'golden', d => RIG.track([-6.0, 1.6, 2.4], [5.0, 1.6, 2.4], { az: 28, d: 9.0, h: 3.6, lead: 0.2, fov: 40, dur: d }), () => { }, { place: 'NO PARKING ANYWHERE' }),
+  S(5, 0, 'street', 'golden', d => RIG.track([-6.0, 1.6, 2.4], [5.0, 1.6, 2.4], { az: 28, d: 9.0, h: 3.6, lead: 0.2, fov: 40, dur: d }), (s, p, t, T, c) => { walkTo(put(c.w1, lerp(-5.5, 3.5, p), -2.0), t, P('idle', { dir: 0.9, face: 'neutral' }), 2.2, 1.3); }, { place: 'NO PARKING ANYWHERE' }),
   // 6: the "picture outside the restaurant": a low three-quarter on the storefront, he poses, the camera swings round
   S(6, 0, 'street', 'golden', CH([[0, [0.2, 1.9, 0.2], 40, 8.4, 1.4, 40], [1, [0.2, 2.0, 0.2], 12, 6.2, 1.9, 34]]), (s, p, t, T, c) => {
     act(put(c.guy, 0.2, 0.2), t, [[0, P('idle', { face: 'happy', arms: [{ a: 0.4, e: 0.3 }, { a: 2.7, e: 0.2 }] })], [1.2, P('present', { face: 'smile' })]]); }),
@@ -1121,11 +1123,11 @@ const SHOTS = [
   S(7, 0, 'restaurant', 'golden', CH([[0, [-1.8, 1.8, 0.2], 48, 9.0, 4.6, 38], [1, [-1.8, 2.0, 0.2], 30, 6.6, 3.2, 34]]), (s, p, t, T, c) => {
     seat(c.f1, 'f1', t, [[0, SIT('think', { arms: CHEST })]]); seat(c.f2, 'f2', t, [[0, SIT('worried')], [0.8, SIT('lidded')]]); seat(c.f3, 'f3', t, [[0, SIT('neutral')], [0.8, SIT('smug')]]); DIN(c, t, T); HP(s, c.f1, { screen: 'pic', T }, { sc: 0.7, yaw: 0.6 }); }),
   // 8: the stamp
-  S(8, 0, 'restaurant', 'golden', d => RIG.push(HW_F1, { az: -22, d0: 4.6, d1: 3.0, h0: HW_F1[1] + 0.3, h1: HW_F1[1], fov0: 34, fov1: 28, dur: d }), (s, p, t, T, c) => {
+  S(8, 0, 'restaurant', 'golden', d => RIG.push(HW_F1, { az: -22, d0: 5.8, d1: 4.0, h0: HW_F1[1] + 0.3, h1: HW_F1[1], fov0: 34, fov1: 28, dur: d }), (s, p, t, T, c) => {
     seat(c.f1, 'f1', t, [[0, F1CH]]); seat(c.f2, 'f2', t, [[0, SIT('shock')]]); HP(s, c.f1, { screen: 'pic', T, stamp: (t - 0.5) / 0.15 }, { sc: 1.2, yaw: -0.38 }); }, { place: 'LAST WEEKEND', dof: 0 }),
   // 9: suspicion: a slow orbit round the table from a raised angle
   S(9, 0, 'restaurant', 'golden', d => RIG.orbit([-1.8, 2.1, -0.1], { az0: -55, az1: 35, d: 8.2, h: 3.8, fov: 36, dur: d }), (s, p, t, T, c) => {
-    seat(c.f1, 'f1', t, [[0, SIT('smug', { dir: 0.2 })], [1.0, SIT('smug', { dir: -0.2, arms: [{ a: 0.3, e: 3.2 }, { a: 0.3, e: 0.5 }] })]]); seat(c.f2, 'f2', t, [[0, SIT('lidded', { dir: -0.3 })], [1.0, SIT('worried', { dir: 0.3 })]]); seat(c.f3, 'f3', t, [[0, SIT('frown', { dir: 0.2 })]]); DIN(c, t, T); }),
+    seat(c.f1, 'f1', t, [[0, SIT('smug', { dir: 0.2 })], [1.0, SIT('smug', { dir: -0.2, arms: [{ a: 0.3, e: 3.2 }, { a: 0.3, e: 0.5 }] })]]); seat(c.f2, 'f2', t, [[0, SIT('lidded', { dir: -0.3 })], [1.0, SIT('worried', { dir: 0.3 })]]); seat(c.f3, 'f3', t, [[0, SIT('frown', { dir: 0.2 })]]); DIN(c, t, T); }, { zoom: 1.7 }),
   // 10: the call, Dan, medium from the left
   S(10, 0, 'restaurant', 'golden', CH([[0, [-2.7, 2.0, -0.1], -38, 6.6, 2.0, 36], [1, [-2.7, 2.1, -0.1], -22, 5.4, 2.3, 32]]), (s, p, t, T, c) => {
     seat(c.f1, 'f1', t, [[0, SIT('determined', { arms: EAR })]]); seat(c.f2, 'f2', t, [[0, SIT('worried')]]); HP(s, c.f1, { screen: 'call', name: 'Ben', col: '#2f7f86', T }, { sc: 0.5, yaw: -0.5 }); DIN(c, t, T); }),
@@ -1138,47 +1140,43 @@ const SHOTS = [
   S(13, 0, 'restaurant', 'golden', CH([[0, [-2.6, 2.1, 0], 46, 7.2, 1.4, 38], [1, [-2.6, 2.2, 0], 22, 4.6, 2.2, 32]]), (s, p, t, T, c) => {
     seat(c.f1, 'f1', t, [[0, SIT('smug', { arms: EAR })], [2.4, SIT('laugh', { arms: EAR })]]); seat(c.f2, 'f2', t, [[0, SIT('lidded')]]); seat(c.f3, 'f3', t, [[0, SIT('smug')]]); HP(s, c.f1, { screen: 'call', name: 'Ben', col: '#2f7f86', active: true, T }, { sc: 0.5, yaw: 0.6 }); DIN(c, t, T); talk(c.f1.userData, T, [[A(14, 0), A(14, 0.7)]]); }),
   // 15-16: the vertigo on a high 3/4
-  S(15, 0, 'bedroom', 'golden', d => RIG.dollyZoom([-2.2, 2.3, -2.6], { az: 28, d0: 4.6, d1: 7.6, h: 3.6, fov0: 36, dur: d }), (s, p, t, T, c) => {
-    BEDG(c, t, [[0, BC('shock')], [1.4, BC('worried', { tilt: 0.1 })], [2.0, BC('shock', { tilt: -0.1 })]]); c.pj.userData.pose.tilt += 0.06 * Math.sin(T * 9) * ramp(t, 1.2, 1.6); HP(s, c.pj, { screen: 'call', name: 'Dan', active: true, timer: '00:14', T }, { sc: 0.55, yaw: 0.5 }); }),
-  // 17: "still sitting at home": pulling up and back to a high wide
-  S(17, 0, 'bedroom', 'golden', d => RIG.crane([-2.2, 2.0, -2.4], { az: 26, d: 8.4, h0: 2.2, h1: 6.2, fov: 42, dur: d }), (s, p, t, T, c) => {
-    BEDG(c, t, [[0, BP('worried')], [1.2, BP('lidded')]]); HP(s, c.pj, GC(T), { sc: 0.6, yaw: 0.45 }); }, { place: 'STILL AT HOME' }),
+  S(15, 0, 'bedroom', 'golden', CH([[0, [-2.2, 2.3, -2.6], 28, 4.4, 3.6, 36], [0.4, [-2.2, 2.3, -2.6], 30, 6.0, 3.3, 36], [1, [-2.2, 2.0, -2.4], 26, 8.0, 6.0, 42]]), (s, p, t, T, c) => {
+    const late = T >= A(17, 0); BEDG(c, t, late ? [[0, BP('lidded')]] : [[0, BC('shock')], [1.4, BC('worried', { tilt: 0.1 })], [2.0, BC('shock', { tilt: -0.1 })]]); c.pj.userData.pose.tilt += 0.06 * Math.sin(T * 9) * (late ? 0 : 1);
+    HP(s, c.pj, late ? GC(T) : { screen: 'call', name: 'Dan', active: true, timer: '00:14', T }, { sc: 0.55, yaw: 0.5 }); }, { place: (t, d) => t > d * 0.6 ? 'STILL AT HOME' : null }),
   // 18: Dan laughs (still at the restaurant, he thinks)
   S(18, 0, 'restaurant', 'golden', d => RIG.orbit([-2.7, 2.1, -0.1], { az0: 38, az1: 16, d: 6.4, h: 2.4, fov: 34, dur: d }), (s, p, t, T, c) => {
     seat(c.f1, 'f1', t, [[0, SIT('laugh', { lean: 0.1 })], [0.4, SIT('laugh', { lean: -0.1 })], [0.8, SIT('laugh', { lean: 0.1 })]]); c.f1.userData.pose.lean += 0.05 * Math.sin(T * 18); seat(c.f2, 'f2', t, [[0, SIT('lidded')]]); seat(c.f3, 'f3', t, [[0, SIT('smug')]]); DIN(c, t, T); }),
   // 19: the empty restaurant, high and wide
-  S(19, 0.12, 'restaurant', 'golden', d => RIG.crane(RT, { az: -30, d: 10.0, h0: 3.0, h1: 6.4, fov: 42, dur: d }), (s, p, t, T, c) => { s.tower.visible = false; }, { place: 'THE RESTAURANT: EMPTY' }),
+  S(19, 0.12, 'restaurant', 'overcast', d => RIG.crane(RT, { az: -30, d: 10.0, h0: 3.0, h1: 6.4, fov: 42, dur: d }), (s, p, t, T, c) => { s.tower.visible = false; act(put(c.w2, 3.6, -2.7), t, [[0, P('idle', { face: 'lidded' })]]); }, { place: 'THE RESTAURANT: EMPTY' }),
   // 19: Dan, at home: a long lens from the far side of his kitchen
-  S(19, 0.5, 'kitchen', 'golden', d => RIG.push([1.6, 2.0, -0.4], { az: 38, d0: 9.6, d1: 6.4, h0: 3.2, h1: 2.2, fov0: 42, fov1: 36, dur: d }), (s, p, t, T, c) => { danK('laugh', t, T); }, { place: 'DAN: AT HOME' }),
+  S(19, 0.5, 'kitchen', 'overcast', d => RIG.push([1.6, 2.0, -0.4], { az: 38, d0: 9.6, d1: 6.4, h0: 3.2, h1: 2.2, fov0: 42, fov1: 36, dur: d }), (s, p, t, T, c) => { danK('laugh', t, T); }, { place: 'DAN: AT HOME', zoom: 1.7 }),
   // 20-21: Ben, confused, from below and to the side; "What?" snaps in
-  S(20, 0, 'bedroom', 'golden', CH([[0, [-2.1, 2.3, -2.5], -36, 6.0, 1.3, 36], [0.6, [-2.1, 2.3, -2.5], -24, 5.2, 1.8, 34], [0.62, [-2.1, 2.4, -2.5], 0, 3.2, 2.4, 28], [1, [-2.1, 2.4, -2.5], 0, 2.6, 2.4, 26]]), (s, p, t, T, c) => {
+  S(20, 0, 'bedroom', 'golden', CH([[0, [-2.1, 2.3, -2.5], -36, 6.0, 1.3, 36], [0.6, [-2.1, 2.3, -2.5], -24, 5.2, 1.8, 34], [0.62, [-2.1, 2.4, -2.5], 0, 4.8, 2.4, 30], [1, [-2.1, 2.4, -2.5], 0, 4.0, 2.4, 28]]), (s, p, t, T, c) => {
     BEDG(c, t, [[0, BC('worried', { tilt: 0.12 })], [0.6, BC('worried', { tilt: -0.12 })], [1.0, BC('shock')]]); talk(c.pj.userData, T, [[A(21, 0), A(21, 1)]]); HP(s, c.pj, { screen: 'call', name: 'Dan', active: true, timer: '00:20', T }, { sc: 0.55, yaw: -0.3 }); }),
   // 22: Dan answers
-  S(22, 0, 'kitchen', 'golden', d => RIG.hold([1.6, 2.1, -0.5], { az: -44, d: 7.0, h: 1.8, fov: 36, dur: d }), (s, p, t, T, c) => { danK('smug', t, T); }),
+  S(22, 0, 'kitchen', 'overcast', d => RIG.hold([1.6, 2.1, -0.5], { az: -44, d: 7.0, h: 1.8, fov: 36, dur: d }), (s, p, t, T, c) => { danK('smug', t, T); }),
   // 23: three homes, three rooms
-  S(23, 0, 'living', 'golden', d => RIG.push([MIA[0], 2.0, MIA[1]], { az: -30, d0: 9.0, d1: 6.4, h0: 3.2, h1: 2.4, fov0: 40, fov1: 36, dur: d }), (s, p, t, T, c) => {
+  S(23, 0, 'living', 'overcast', d => RIG.push([MIA[0], 2.0, MIA[1]], { az: -30, d0: 9.0, d1: 6.4, h0: 3.2, h1: 2.4, fov0: 40, fov1: 36, dur: d }), (s, p, t, T, c) => {
     act(put(c.f2, MIA[0], MIA[1] + 0.2, 0.2), t, [[0, SIT('laugh', { dir: 0.1 })], [1.0, SIT('happy', { tilt: 0.1 })]]); }, { place: 'MIA: AT HOME' }),
-  S(23, 0.33, 'den', 'golden', d => RIG.push([LEO[0], 2.0, LEO[1]], { az: 36, d0: 8.8, d1: 6.2, h0: 1.6, h1: 2.4, fov0: 40, fov1: 36, dur: d }), (s, p, t, T, c) => {
+  S(23, 0.51, 'den', 'overcast', d => RIG.push([LEO[0], 2.0, LEO[1]], { az: 36, d0: 8.8, d1: 6.2, h0: 1.6, h1: 2.4, fov0: 40, fov1: 36, dur: d }), (s, p, t, T, c) => {
     act(put(c.f3, LEO[0], LEO[1] + 1.2, 0.18), t, [[0, SIT('smile', { dir: -0.1 })], [1.0, SIT('happy', { dir: -0.1 })]]); }, { place: 'LEO: AT HOME' }),
-  S(23, 0.66, 'kitchen', 'golden', d => RIG.push([DAN[0], 2.1, DAN[1]], { az: 14, d0: 8.2, d1: 6.2, h0: 4.4, h1: 2.6, fov0: 40, fov1: 36, dur: d }), (s, p, t, T, c) => { danK('smile', t, T); }, { place: 'DAN: AT HOME' }),
   // 24: the pause: night, a low wide
-  S(24, 0, 'bedroom', 'night', d => RIG.push([-2.2, 2.0, -2.4], { az: 18, d0: 8.0, d1: 6.2, h0: 1.2, h1: 2.0, fov0: 42, fov1: 38, dur: d }), (s, p, t, T, c) => {
-    BEDG(c, t, [[0, BC('lidded')]]); HP(s, c.pj, { screen: 'call', name: 'Dan', active: true, timer: '00:31', T }, { sc: 0.55, yaw: 0.3, glow: 3 }); }),
-  // 25-26: the final message: wide from the foot of the bed, in to the screen
-  S(25, 0, 'bedroom', 'night', CH([[0, BEDP, 42, 9.0, 3.8, 40], [0.5, HW_BEN, 24, 5.0, 2.9, 34], [1, HW_BEN, 20, 3.2, 2.7, 28]]), (s, p, t, T, c) => {
-    BEDG(c, t, [[0, BP('worried')], [1.4, BP('shock')]]); HP(s, c.pj, GC(T, { dots: true }), { sc: lerp(0.6, 0.9, ramp(p, 0.4, 0.9)), yaw: 0.35, glow: 5 }); }),
-  S(26, 0, 'bedroom', 'night', d => RIG.push(HW_BEN, { az: -30, d0: 3.6, d1: 2.7, h0: HW_BEN[1] + 0.3, h1: HW_BEN[1], fov0: 30, fov1: 26, dur: d }), (s, p, t, T, c) => {
+  // 24-25: the pause, then the final message: one long take from the foot of the bed in to the phone
+  S(24, 0, 'bedroom', 'night', CH([[0, BEDP, 18, 6.0, 1.6, 40], [0.4, BEDP, 34, 7.0, 3.0, 38], [0.7, HW_BEN, 24, 6.0, 2.9, 34], [1, HW_BEN, 20, 4.6, 2.7, 30]]), (s, p, t, T, c) => {
+    const late = T >= A(25, 0); BEDG(c, t, late ? [[0, BP('worried')], [1.4, BP('shock')]] : [[0, BC('lidded')]]);
+    HP(s, c.pj, late ? GC(T, { dots: true }) : { screen: 'call', name: 'Dan', active: true, timer: '00:31', T }, { sc: late ? lerp(0.6, 0.9, ramp(T, A(25, 0), A(26, 0))) : 0.55, yaw: 0.35, glow: late ? 5 : 3 }); }),
+  S(26, 0, 'bedroom', 'night', d => RIG.push(HW_BEN, { az: -30, d0: 4.4, d1: 3.6, h0: HW_BEN[1] + 0.3, h1: HW_BEN[1], fov0: 30, fov1: 26, dur: d }), (s, p, t, T, c) => {
     BEDG(c, t, [[0, BP('shock')]]); HP(s, c.pj, GC(T, { hl: 0.5 + 0.5 * Math.sin(T * 6) }), { sc: 0.9, yaw: -0.52, glow: 5 }); }, { dof: 0 }),
   // 27: four rooms, four faces
-  S(27, 0, 'kitchen', 'night', d => RIG.push([DAN[0], 2.1, DAN[1]], { az: -20, d0: 8.0, d1: 6.0, h0: 2.0, h1: 2.4, fov0: 38, fov1: 34, dur: d }), (s, p, t, T, c) => { danK('shock', t, T); }),
-  S(27, 0.27, 'living', 'night', d => RIG.push([MIA[0], 2.0, MIA[1]], { az: 28, d0: 8.0, d1: 6.0, h0: 3.6, h1: 2.4, fov0: 38, fov1: 34, dur: d }), (s, p, t, T, c) => { act(put(c.f2, MIA[0], MIA[1] + 0.2, 0.2), t, [[0, SIT('shock')]]); }),
-  S(27, 0.54, 'den', 'night', d => RIG.push([LEO[0], 2.0, LEO[1]], { az: -28, d0: 8.0, d1: 6.0, h0: 1.8, h1: 2.4, fov0: 38, fov1: 34, dur: d }), (s, p, t, T, c) => { act(put(c.f3, LEO[0], LEO[1] + 1.2, 0.18), t, [[0, SIT('shock')]]); }),
-  S(27, 0.78, 'bedroom', 'night', d => RIG.crane([-2.2, 2.0, -2.4], { az: -6, d: 6.8, h0: 2.4, h1: 4.4, fov: 40, dur: d }), (s, p, t, T, c) => { BEDG(c, t, [[0, BP('worried')], [1.0, BP('shock')]]); HP(s, c.pj, GC(T), { sc: 0.6, yaw: -0.1, glow: 4 }); }),
+  S(27, -0.557, 'kitchen', 'night', d => RIG.hold([DAN[0], 2.1, DAN[1]], { az: -20, d: 6.4, h: 2.4, fov: 36, dur: d }), (s, p, t, T, c) => { danK('shock', t, T); }),
+  S(27, -0.164, 'living', 'night', d => RIG.hold([MIA[0], 2.0, MIA[1]], { az: 28, d: 6.4, h: 2.4, fov: 36, dur: d }), (s, p, t, T, c) => { act(put(c.f2, MIA[0], MIA[1] + 0.2, 0.2), t, [[0, SIT('shock')]]); }),
+  S(27, 0.22, 'den', 'night', d => RIG.hold([LEO[0], 2.0, LEO[1]], { az: -28, d: 6.4, h: 2.4, fov: 36, dur: d }), (s, p, t, T, c) => { act(put(c.f3, LEO[0], LEO[1] + 1.2, 0.18), t, [[0, SIT('shock')]]); }),
+  S(27, 0.61, 'bedroom', 'night', d => RIG.crane([-2.2, 2.0, -2.4], { az: -6, d: 6.8, h0: 2.4, h1: 4.4, fov: 40, dur: d }), (s, p, t, T, c) => { BEDG(c, t, [[0, BP('worried')], [0.3, BP('shock', { tilt: 0.15 })]]); HP(s, c.pj, GC(T), { sc: 0.6, yaw: -0.1, glow: 4 }); }),
 ];
 // a voice that skips the title line: no title shot, the title rides on the first shot as a chip
 SHOTS[0].place = 'ALWAYS 5 MINUTES AWAY';
 SHOTS.sort((a, b) => a.at - b.at);
-for (const [l, set] of [[2, 'bedroom'], [8, 'restaurant'], [25, 'bedroom'], [26, 'bedroom']]) SHOTS.find(s => s.at === A(l, 0) && s.set === set).tight = true;   // phone inserts keep their close framing
+for (const [l, set] of [[2, 'bedroom'], [8, 'restaurant'], [24, 'bedroom'], [26, 'bedroom']]) SHOTS.find(s => s.at === A(l, 0) && s.set === set).tight = true;   // phone inserts keep their close framing
 SHOTS.forEach((s, i) => { s.start = s.at; s.dur = Math.max(0.3, (SHOTS[i + 1]?.at ?? DURATION) - s.at); s.keys = s.keysF(s.dur); if (!s.tight) { const Z = s.zoom ?? 1.3; const B = SETB[s.set], cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v)); s.keys = s.keys.map(([t, p, l, f]) => { const q = [l[0] + (p[0] - l[0]) * Z, l[1] + (p[1] - l[1]) * Z, l[2] + (p[2] - l[2]) * Z]; return [t, [cl(q[0], -B[0], B[0]), q[1], Math.min(q[2], B[1] + 3)], l, f]; }); } s.keys[s.keys.length - 1][0] = Math.max(s.keys[s.keys.length - 1][0], s.dur); });
 const WORDS = WJ.words;
 
