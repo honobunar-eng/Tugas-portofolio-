@@ -683,7 +683,7 @@ makeSet('restaurant', (set, sc) => {
   prop('potted_plant_01', sc, -6.4, -3.7, 2.0); prop('potted_plant_01', sc, 6.4, 3.6, 1.6);
   for (const x of [-4.0, -1.0, 2.5, 5.0]) { prop('modern_ceiling_lamp_01', sc, x, 0.3, 1.2, 0, 3.2); bulb(sc, [x, 3.35, 0.3], 0.18, '#ffd9a0', 2.4); halo(sc, [x, 3.3, 0.3], 1.8, '#ffc27a', 0.5); }
   // the friends' table: a tower of empty plates, four dead glasses, a bread basket, napkins
-  { const tw = set.tower = new THREE.Group(); sc.add(tw); const px = -1.8, py = 1.02, pz = 0.65, ts = 1.8; tw.scale.setScalar(ts); tw.position.set(px * (1 - ts), py * (1 - ts), pz * (1 - ts)); plate = paint('#f6f2ea', { roughness: 0.3 });
+  { const tw = set.tower = new THREE.Group(); sc.add(tw); const px = -1.8, py = 1.02, pz = 0.65, ts = 1.8; tw.scale.setScalar(ts); tw.position.set(px * (1 - ts), py * (1 - ts), pz * (1 - ts)); const plate = paint('#f6f2ea', { roughness: 0.3 });
     for (let i = 0; i < 11; i++) cyl(tw, 0.3 - 0.004 * i, 0.04, plate, [px + 0.1, py + 0.02 + i * 0.045, pz], { seg: 24 });
     for (const dx of [-0.55, -0.25, 0.4, 0.7]) { const g = cyl(tw, 0.09, 0.28, glassMat(0.35), [px + dx, py + 0.15, pz + (dx > 0 ? 0.25 : -0.2)], { seg: 14 }); }
     cyl(tw, 0.22, 0.12, paint('#c89a5a'), [px - 0.2, py + 0.07, pz + 0.3], { seg: 16 }); for (let i = 0; i < 4; i++) block(tw, 0.12, 0.05, 0.1, paint('#f1ead8'), [px + 0.55 + i * 0.1, py + 0.03 + i * 0.01, pz - 0.3], [0, 0.2 * i, 0]); }
