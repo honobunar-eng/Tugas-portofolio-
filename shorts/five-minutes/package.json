@@ -1,0 +1,20 @@
+{
+  "name": "five-minutes",
+  "version": "0.1.0",
+  "description": "The Guy Who Was Always 5 Minutes Away, a vertical Short in three.js",
+  "scripts": {
+    "preview": "npx http-server -c-1 -o /index.html",
+    "render": "node render.mjs",
+    "stills": "node stills.mjs stills",
+    "render:1080": "node render.mjs --scale 1.5"
+  },
+  "dependencies": {
+    "mp4-muxer": "^5.2.2",
+    "three": "^0.187.0"
+  },
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}
