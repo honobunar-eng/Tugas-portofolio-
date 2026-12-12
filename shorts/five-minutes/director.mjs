@@ -58,7 +58,9 @@ const shots = frames.map((row, i) => {
   // life: how much the main figure's pose changes between samples, in rig units (angles in radians)
   const poses = row.map(r => r.fi.people.sort((a, b) => b.hw - a.hw)[0]?.pose).filter(Boolean);
   let life = 0; for (let k = 1; k < poses.length; k++) life += poses[k].reduce((a, v, j) => a + Math.abs(v - poses[k - 1][j]), 0); life = poses.length > 1 ? life / ((poses.length - 1) * (s.dur * 0.76)) : null;
-  return { i, start: s.start, dur: s.dur, scale, size, type, move, fovChange, turn, heads, life, mean: avg(row, 'mean'), p5: avg(row, 'p5'), p95: avg(row, 'p95'), dark: avg(row, 'dark'), bright: avg(row, 'bright'), hiWarm: avg(row, 'hiWarm'), loWarm: avg(row, 'loWarm'), sat: avg(row, 'sat'),
+  const mains = row.map(r => r.fi.people.filter(p => !p.behind).sort((a, b) => b.hw - a.hw)[0]).filter(Boolean), mean1 = k => mains.length ? mains.reduce((a, p) => a + p[k], 0) / mains.length : null;
+  let floatN = 0; for (const r of row) { const ph = r.fi.phone; if (!ph || r.fi.phoneFree) continue; const hs = r.fi.people.flatMap(p => p.hands); if (!hs.length || Math.min(...hs.map(h => dist(h, ph))) > 0.9) floatN++; }
+  return { az: mean1('az'), el: mean1('el'), floatN, i, start: s.start, dur: s.dur, scale, size, type, move, fovChange, turn, heads, life, mean: avg(row, 'mean'), p5: avg(row, 'p5'), p95: avg(row, 'p95'), dark: avg(row, 'dark'), bright: avg(row, 'bright'), hiWarm: avg(row, 'hiWarm'), loWarm: avg(row, 'loWarm'), sat: avg(row, 'sat'),
     labels: Math.max(...row.map(r => Math.max(0, ...r.fi.labels.map(l => l.w)))), set: row[0].fi.set, mood: row[0].fi.mood, cctv: !!row[0].fi.cctv, people: Math.max(...row.map(r => r.fi.people.length)) };
 });
 function avg(row, k) { return row.reduce((a, r) => a + r[k], 0) / row.length; }
@@ -72,10 +74,13 @@ const N = shots.length;
 // scales: a spread of sizes, no three of one kind in a row, the hook is not a dead wide, enough close-ups for a voice-over short
 const cnt = k => shots.filter(s => s.scale === k).length;
 const closeShare = (cnt('ECU') + cnt('CU')) / N, wideShare = (cnt('WS') + cnt('EWS')) / N, insertShare = cnt('insert') / N;
-if (closeShare < 0.2) hit('scale', 2, null, `only ${(closeShare * 100).toFixed(0)} % of the shots are close-ups (the references are mostly medium and close; aim for 25 % or more)`);
-if (wideShare < 0.12) hit('scale', 1.5, null, `only ${(wideShare * 100).toFixed(0)} % wide shots: the viewer never gets the room`);
-if (wideShare > 0.4) hit('scale', 1.5, null, `${(wideShare * 100).toFixed(0)} % wide shots: the people are tiny`);
-if (cnt('ECU') / N > 0.2) hit('scale', 2, null, `${cnt('ECU')} extreme close-ups: faces and pom-poms fill the frame and nothing else tells the story`);
+// the references (P045, P075): shots start medium 39 %, wide 34 %, close 17 %, extreme wide 10 %; the head is ~22 % of the frame width (IQR 16-30 %)
+if (closeShare > 0.4) hit('scale', 2, null, `${(closeShare * 100).toFixed(0)} % of the shots are close-ups; theirs start close only 17 % of the time and heads are ~22 % of the width`);
+if (wideShare < 0.25) hit('scale', 1.5, null, `only ${(wideShare * 100).toFixed(0)} % wide shots (theirs 44 % wide or extreme wide at the start): the viewer never gets the room`);
+if (wideShare > 0.6) hit('scale', 1.5, null, `${(wideShare * 100).toFixed(0)} % wide shots: the people are tiny`);
+if (cnt('ECU') / N > 0.1) hit('scale', 2, null, `${cnt('ECU')} extreme close-ups: faces fill the frame and nothing else tells the story`);
+{ const sz = shots.filter(s => s.size > 0).map(s => s.size).sort((a, b) => a - b), med = sz[Math.floor(sz.length / 2)] ?? 0;
+  if (med > 0.33) hit('scale', 2, null, `the median head is ${(med * 100).toFixed(0)} % of the frame width (theirs 22 %, IQR 16-30 %): the camera is always too close`); }
 for (let i = 2; i < N; i++) if (shots[i].scale === shots[i - 1].scale && shots[i].scale === shots[i - 2].scale && shots[i].scale !== 'insert') hit('scale', 1, i, `three ${shots[i].scale} shots in a row (${i - 2}-${i})`);
 if (['ECU', 'insert'].includes(shots[0].scale)) hit('scale', 1, 0, 'the first frame is a tight detail: the viewer does not know where he is');
 
@@ -143,7 +148,25 @@ for (const w of words) { if (sentStart) starts.push({ t: w.t0, word: w.word }); 
 let missed = 0; for (const st of starts) { const near = info.shots.some(s => Math.abs(s.start - st.t) < 0.5); if (!near && st.t > 0.5) { missed++; hit('story', 0.6, null, `the sentence "${st.word} ..." at ${st.t.toFixed(1)} s starts in the middle of a shot`); } }
 const readable = shots.filter(s => s.labels > 0.08 || s.cctv).length; if (readable / N < 0.3) hit('story', 1.5, null, `only ${readable} of ${N} shots have readable in-world text (signs, notes, the shopping list)`);
 
-const cats = ['scale', 'camera', 'composition', 'light', 'colour', 'life', 'rhythm', 'story'];
+// variety: the same set / the same camera spot / the same eye-level front view again and again is what a viewer calls "the same shot"
+{ const per = {}; shots.forEach(s => per[s.set] = (per[s.set] || 0) + 1); const top = Object.entries(per).sort((a, b) => b[1] - a[1])[0];
+  if (top[1] / N > 0.4) hit('variety', 2.5, null, `${top[1]} of ${N} shots (${(top[1] / N * 100).toFixed(0)} %) are in the set "${top[0]}": the viewer is tired of the room; give every place its own set`);
+  else if (top[1] / N > 0.3) hit('variety', 1.2, null, `${(top[1] / N * 100).toFixed(0)} % of the shots are in "${top[0]}"`);
+  if (Object.keys(per).length < 4) hit('variety', 1.5, null, `only ${Object.keys(per).length} different sets in the film`);
+  let run = 1; for (let i = 1; i <= N; i++) { if (i < N && shots[i].set === shots[i - 1].set) run++; else { if (run >= 7) hit('variety', 1, i - run, `${run} shots in a row in "${shots[i - 1].set}"`); run = 1; } } }
+{ const withAz = shots.filter(s => s.az != null), front = withAz.filter(s => Math.abs(s.az) < 20).length / Math.max(1, withAz.length);
+  if (front > 0.75) hit('variety', 2, null, `${(front * 100).toFixed(0)} % of the shots look at the figure from the front (|azimuth| < 20 deg); theirs 61 % frontal, 31 % three-quarter, 12 % profile`);
+  const off = withAz.filter(s => s.el > 15 || s.el < -6).length / Math.max(1, withAz.length);
+  if (off < 0.2) hit('variety', 1.5, null, `only ${(off * 100).toFixed(0)} % of the shots are above or below eye level (theirs about 40 %, and the wide ones from above)`);
+  let same = 0; for (let i = 1; i < N; i++) { const a = shots[i - 1], b = shots[i]; if (a.az == null || b.az == null || a.set !== b.set) continue; if (Math.abs(a.az - b.az) < 10 && Math.abs(a.el - b.el) < 8 && Math.abs(a.size - b.size) < 0.1) { same++; if (same <= 4) hit('variety', 0.6, i, 'the camera is at the same spot and size as the shot before (a cut that changes nothing)'); } } }
+// cast: every character has its own body, headwear/hair and a face mark; a phone belongs to a hand
+{ const sigs = new Map(); frames.forEach(r => r.forEach(x => x.fi.people.forEach(p => sigs.set(p.who, p.sig))));
+  const list = [...sigs.entries()], shapes = new Set(list.map(([, s]) => s.split('|')[0])), marks = list.filter(([, s]) => s.split('|').slice(4).some(Boolean)).length;
+  if (list.length >= 3 && shapes.size < Math.min(3, list.length)) hit('cast', 2, null, `${list.length} characters share ${shapes.size} body shape(s): they read as one model in different colours`);
+  for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) if (list[i][1].split('|').slice(0, 3).join() === list[j][1].split('|').slice(0, 3).join()) hit('cast', 1.2, null, `two characters (${list[i][0]}, ${list[j][0]}) have the same body, headwear and hair`);
+  if (list.length >= 3 && marks / list.length < 0.3) hit('cast', 1, null, `only ${marks} of ${list.length} characters have a beard, moustache or glasses (theirs about half)`);
+  for (const s of shots) if (s.floatN >= 2) hit('cast', 1.2, s.i, `the phone floats ${s.floatN} of 5 samples more than 0.9 units from any hand: put it in a hand and move the camera to it`); }
+const cats = ['scale', 'camera', 'composition', 'light', 'colour', 'life', 'rhythm', 'story', 'variety', 'cast'];
 const sc = Object.fromEntries(cats.map(c => [c, score(c)])), total = cats.reduce((a, c) => a + sc[c], 0) / cats.length;
 const grade = total >= 9 ? 'A' : total >= 8 ? 'B' : total >= 7 ? 'C' : total >= 6 ? 'D' : 'F';
 
@@ -153,9 +176,9 @@ md += `Scale mix: ${['ECU', 'CU', 'MS', 'WS', 'EWS', 'insert'].map(k => `${k} ${
 md += '## What is wrong, worst first\n\n';
 const all = cats.flatMap(c => (pen[c] ?? []).map(p => ({ c, ...p }))).sort((a, b) => b.pts - a.pts);
 md += all.length ? all.map(p => `- **${p.c}** (−${p.pts.toFixed(1)})${p.shot != null ? ` shot ${p.shot} (${shots[p.shot].start.toFixed(1)} s)` : ''}: ${p.why}`).join('\n') : '- nothing the numbers can find. That does not mean it is good: they do not see drawing, acting or taste.';
-md += '\n\n## Per shot\n\n| # | start | dur | set/mood | scale | camera | head % | life | mean | p5-p95 | warm hi/lo |\n|---|---|---|---|---|---|---|---|---|---|---|\n';
-md += shots.map(s => `| ${s.i} | ${s.start.toFixed(1)} | ${s.dur.toFixed(1)} | ${s.set}/${s.mood} | ${s.scale} | ${s.type} | ${(s.size * 100).toFixed(0)} | ${s.life == null ? '-' : s.life.toFixed(2)} | ${s.mean.toFixed(2)} | ${s.p5.toFixed(2)}-${s.p95.toFixed(2)} | ${s.hiWarm.toFixed(2)}/${s.loWarm.toFixed(2)} |`).join('\n');
-md += '\n\n## What this cannot see\n\nDrawing quality, whether a gag is funny, whether the acting reads, the sound. Look at `director_sheet.png` yourself before believing the grade.\n';
+md += '\n\n## Per shot\n\n| # | start | dur | set/mood | scale | camera | az/el | head % | life | mean | p5-p95 | warm hi/lo |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n';
+md += shots.map(s => `| ${s.i} | ${s.start.toFixed(1)} | ${s.dur.toFixed(1)} | ${s.set}/${s.mood} | ${s.scale} | ${s.type} | ${s.az == null ? '-' : s.az.toFixed(0) + '/' + s.el.toFixed(0)} | ${(s.size * 100).toFixed(0)} | ${s.life == null ? '-' : s.life.toFixed(2)} | ${s.mean.toFixed(2)} | ${s.p5.toFixed(2)}-${s.p95.toFixed(2)} | ${s.hiWarm.toFixed(2)}/${s.loWarm.toFixed(2)} |`).join('\n');
+md += '\n\n## What this cannot see\n\nDrawing quality, whether a gag is funny, whether a set looks lived-in (it only counts how often a set is used), whether two faces look alike beyond shape/hat/hair/marks, whether the acting reads, the sound. Look at `director_sheet.png` yourself before believing the grade.\n';
 await writeFile(join(out, 'director_report.md'), md);
 await writeFile(join(out, 'director.json'), JSON.stringify({ total, grade, scores: sc, shots: shots.map(({ heads, ...r }) => r), penalties: pen }, null, 1));
 

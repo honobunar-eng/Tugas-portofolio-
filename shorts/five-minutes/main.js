@@ -1085,6 +1085,12 @@ const FR = { f1: [-2.7, -0.1], f2: [-1.8, -0.2], f3: [-0.9, -0.1] };
 const seat = (g, k, t, keys) => act(put(g, FR[k][0], FR[k][1], 0.25), t, keys);
 const PB = { pos: [-2.0, 2.35, -1.3], rot: [0, 0.12, 0], sc: 0.88 };
 const PHAND = { pos: [-1.75, 2.3, -2.1], rot: [0, 0.2, -0.1], sc: 0.55 };     // the phone in his hand, seen from afar
+// the phone lives in a hand: HP follows the figure's hand (rigPoints), handW gives the same spot to aim the camera at
+const HP = (s, g, st, o = {}) => { const u = g.userData, h = rigPoints(u.look, u.pose).arms[o.hand ?? 1].h, k = o.sc ?? 0.6; PH(s, { pos: [g.position.x + h[0], g.position.y + h[1] + 0.45 * k, g.position.z + 0.12], rot: [0, o.yaw ?? 0, 0], sc: k, glow: o.glow ?? 0 }, st); };
+const handW = (look, pose, pos, o = {}) => { const h = rigPoints(look, pose).arms[o.hand ?? 1].h; return [pos[0] + h[0], pos[1] + h[1] + 0.45 * (o.sc ?? 0.6), pos[2] + 0.12]; };
+const EAR = [{ a: 0.3, e: 0.9 }, { a: 2.4, e: 2.5 }], CHEST = [{ a: 0.3, e: 0.9 }, { a: 1.3, e: 1.4 }];
+const BC = (face, o = {}) => BP(face, { arms: EAR, ...o });                      // Ben with the phone at his ear
+const HW_BEN = handW(LOOKS.pj, BP('smug'), [-2.2, 0.55, -2.6], { sc: 0.9 }), F1CH = SIT('smug', { arms: CHEST }), HW_F1 = handW(LOOKS.f1, F1CH, [-2.7, 0.25, -0.1], { sc: 1.2 });
 const RT = [-1.8, 1.7, 0.5], BEDP = [-2.2, 2.0, -2.4];
 const DAN = [1.6, -0.5], MIA = [-0.2, -2.0], LEO = [-2.0, -2.3];
 const danK = (face, t, T, ph = true) => act(put(SETS.kitchen.cast.f1, DAN[0], DAN[1]), t, [[0, P('idle', { face, hold: [null, 'mobile'], arms: [{ a: 0.3, e: 0.3 }, { a: 2.4, e: 2.5 }] })]]);
@@ -1094,14 +1100,14 @@ const SHOTS = [
     const g = c.pj, kr = ramp(t, 0.3, 0.8), dive = ramp(t, 0.88, 1.25), land = ramp(t, 1.25, 1.6);
     if (t < 0.88) walkTo(put(g, lerp(3.4, 0.4, ramp(t, 0.3, 0.88)), lerp(0.3, -0.5, ramp(t, 0.3, 0.88))), t, P('idle', { dir: t < 0.3 ? 0 : -0.9, face: 'shock', lean: t < 0.3 ? -0.1 : -0.16, arms: t < 0.3 ? [{ a: 2.7, e: 0.4 }, { a: 0.3, e: 0.3 }] : [{ a: 0.9, e: 0.4 }, { a: 1.3, e: 0.3 }] }), 2.4, 1.5);
     else { act(put(g, lerp(0.4, -2.0, dive), lerp(-0.5, -2.2, dive), 0.55 + 1.0 * Math.sin(Math.PI * dive) - 0.3 * land), t, [[0, P('handsUp', { face: 'shock', dir: -0.5 })]]); g.userData.card.rotation.z = 1.35 * dive; }
-    const pp = fly([3.1, 2.9, 0.3], [-2.0, 1.45, -1.8], kr, 1.6); if (t > 0.3) PH(s, { pos: pp, rot: [6 * kr, 0.2, 5 * kr], sc: 1.0 }, GC(T)); }, { place: 'ALWAYS 5 MINUTES AWAY' }),
+    const pp = fly([3.1, 2.9, 0.3], [-2.0, 1.45, -1.8], kr, 1.6); if (t > 0.3) PH(s, { pos: pp, rot: [6 * kr, 0.2, 5 * kr], sc: 1.0 }, GC(T)); }, { place: 'ALWAYS 5 MINUTES AWAY', phoneFree: true }),
   // the contradiction: the restaurant from high above, a tower of plates, nobody at the table but empties
   S(1, 0.56, 'restaurant', 'golden', d => CH([[0, RT, 25, 12, 7.2, 42], [1, RT, 8, 7.4, 2.9, 38]])(d), (s, p, t, T, c) => {
     seat(c.f1, 'f1', t, [[0, SIT('neutral', { arms: [{ a: 0.3, e: 3.2 }, { a: 0.3, e: 0.5 }], tilt: 0.05 })], [1.0, SIT('lidded', { arms: [{ a: 0.3, e: 3.2 }, { a: 0.3, e: 0.5 }], tilt: 0.1 })]]);
     seat(c.f2, 'f2', t, [[0, SIT('worried')], [0.8, SIT('lidded')]]); seat(c.f3, 'f3', t, [[0, SIT('neutral')], [1.0, SIT('frown')]]); DIN(c, t, T); }, { place: '40 MINUTES WAITING' }),
   // 2-3: one long take in the bedroom: wide from above-left, round to a profile, in over his shoulder to the phone
-  S(2, 0, 'bedroom', 'golden', CH([[0, BEDP, -22, 7.0, 5.2, 40], [0.45, BEDP, -50, 4.6, 2.9, 36], [0.75, PB.pos, -34, 4.2, 2.6, 32], [1, PB.pos, -26, 3.0, 2.5, 28]]), (s, p, t, T, c) => {
-    BEDG(c, t, [[0, BP('smile')], [1.8, BP('smug')]]); PH(s, { ...PHAND, sc: lerp(0.6, 1.0, ramp(p, 0.55, 0.9)), pos: [lerp(-1.75, -1.9, ramp(p, 0.55, 0.9)), 2.3, lerp(-2.1, -1.6, ramp(p, 0.55, 0.9))] }, GC(T, { typed: typed("5 minutes away.", A(2, 0.45), A(3, 0.2), T), tap: { x: 318, y: 662, k: (T - A(3, 0.2)) / 0.3 } })); }, { dof: 0.1 }),
+  S(2, 0, 'bedroom', 'golden', CH([[0, BEDP, -22, 7.0, 5.2, 40], [0.45, BEDP, -50, 4.6, 2.9, 36], [0.75, HW_BEN, -34, 4.4, 2.7, 32], [1, HW_BEN, -26, 3.2, 2.7, 28]]), (s, p, t, T, c) => {
+    BEDG(c, t, [[0, BP('smile')], [1.8, BP('smug')]]); HP(s, c.pj, GC(T, { typed: typed("5 minutes away.", A(2, 0.45), A(3, 0.2), T), tap: { x: 318, y: 662, k: (T - A(3, 0.2)) / 0.3 } }), { sc: lerp(0.55, 0.9, ramp(p, 0.55, 0.9)), yaw: lerp(-0.4, -0.45, p) }); }, { dof: 0.1 }),
   // 4: Dan checks his watch: low angle from the side
   S(4, 0, 'restaurant', 'golden', CH([[0, [-2.4, 1.9, 0], -40, 5.6, 1.2, 38], [1, [-2.0, 2.1, 0], -30, 6.0, 1.9, 34]]), (s, p, t, T, c) => {
     seat(c.f1, 'f1', t, [[0, SIT('angry', { arms: [{ a: 0.3, e: 0.5 }, { a: 1.2, e: 2.9 }] })], [1.0, SIT('frown', { arms: [{ a: 0.3, e: 0.5 }, { a: 1.2, e: 2.9 }] })]]); seat(c.f2, 'f2', t, [[0, SIT('lidded')]]); seat(c.f3, 'f3', t, [[0, SIT('frown')]]); DIN(c, t, T); }),
@@ -1112,30 +1118,30 @@ const SHOTS = [
     act(put(c.guy, 0.2, 0.2), t, [[0, P('idle', { face: 'happy', arms: [{ a: 0.4, e: 0.3 }, { a: 2.7, e: 0.2 }] })], [1.2, P('present', { face: 'smile' })]]); }),
   // 7: the friends round the phone: high, from the front-right
   S(7, 0, 'restaurant', 'golden', CH([[0, [-1.8, 1.8, 0.2], 48, 9.0, 4.6, 38], [1, [-1.8, 2.0, 0.2], 30, 6.6, 3.2, 34]]), (s, p, t, T, c) => {
-    seat(c.f1, 'f1', t, [[0, SIT('think')]]); seat(c.f2, 'f2', t, [[0, SIT('worried')], [0.8, SIT('lidded')]]); seat(c.f3, 'f3', t, [[0, SIT('neutral')], [0.8, SIT('smug')]]); DIN(c, t, T); PH(s, { pos: [-1.8, 1.55, 1.2], rot: [-0.7, 0, 0], sc: 0.8 }, { screen: 'pic', T }); }),
+    seat(c.f1, 'f1', t, [[0, SIT('think', { arms: CHEST })]]); seat(c.f2, 'f2', t, [[0, SIT('worried')], [0.8, SIT('lidded')]]); seat(c.f3, 'f3', t, [[0, SIT('neutral')], [0.8, SIT('smug')]]); DIN(c, t, T); HP(s, c.f1, { screen: 'pic', T }, { sc: 0.7, yaw: 0.6 }); }),
   // 8: the stamp
-  S(8, 0, 'restaurant', 'golden', d => RIG.push([-1.8, 1.9, 1.2], { az: -22, d0: 4.2, d1: 2.8, h0: 2.4, h1: 2.0, fov0: 34, fov1: 28, dur: d }), (s, p, t, T, c) => {
-    seat(c.f2, 'f2', t, [[0, SIT('shock')]]); PH(s, { pos: [-1.8, 1.95, 1.2], rot: [0, 0.2, 0], sc: 1.3 }, { screen: 'pic', T, stamp: (t - 0.5) / 0.15 }); }, { place: 'LAST WEEKEND', dof: 0 }),
+  S(8, 0, 'restaurant', 'golden', d => RIG.push(HW_F1, { az: -22, d0: 4.6, d1: 3.0, h0: HW_F1[1] + 0.3, h1: HW_F1[1], fov0: 34, fov1: 28, dur: d }), (s, p, t, T, c) => {
+    seat(c.f1, 'f1', t, [[0, F1CH]]); seat(c.f2, 'f2', t, [[0, SIT('shock')]]); HP(s, c.f1, { screen: 'pic', T, stamp: (t - 0.5) / 0.15 }, { sc: 1.2, yaw: -0.38 }); }, { place: 'LAST WEEKEND', dof: 0 }),
   // 9: suspicion: a slow orbit round the table from a raised angle
   S(9, 0, 'restaurant', 'golden', d => RIG.orbit([-1.8, 2.1, -0.1], { az0: -55, az1: 35, d: 8.2, h: 3.8, fov: 36, dur: d }), (s, p, t, T, c) => {
     seat(c.f1, 'f1', t, [[0, SIT('smug', { dir: 0.2 })], [1.0, SIT('smug', { dir: -0.2, arms: [{ a: 0.3, e: 3.2 }, { a: 0.3, e: 0.5 }] })]]); seat(c.f2, 'f2', t, [[0, SIT('lidded', { dir: -0.3 })], [1.0, SIT('worried', { dir: 0.3 })]]); seat(c.f3, 'f3', t, [[0, SIT('frown', { dir: 0.2 })]]); DIN(c, t, T); }),
   // 10: the call, Dan, medium from the left
   S(10, 0, 'restaurant', 'golden', CH([[0, [-2.7, 2.0, -0.1], -38, 6.6, 2.0, 36], [1, [-2.7, 2.1, -0.1], -22, 5.4, 2.3, 32]]), (s, p, t, T, c) => {
-    seat(c.f1, 'f1', t, [[0, SIT('determined', { arms: [{ a: 0.3, e: 0.5 }, { a: 2.4, e: 2.5 }], hold: [null, 'mobile'] })]]); seat(c.f2, 'f2', t, [[0, SIT('worried')]]); PH(s, { pos: [-2.2, 1.75, 0.5], rot: [0, 0.3, 0], sc: 0.55 }, { screen: 'call', name: 'Ben', col: '#2f7f86', T }); DIN(c, t, T); }),
+    seat(c.f1, 'f1', t, [[0, SIT('determined', { arms: EAR })]]); seat(c.f2, 'f2', t, [[0, SIT('worried')]]); HP(s, c.f1, { screen: 'call', name: 'Ben', col: '#2f7f86', T }, { sc: 0.5, yaw: -0.5 }); DIN(c, t, T); }),
   // 11-12: one take in the bedroom: tight on the breathless answer, then pulling out to the wide: he is lying in bed
   S(11, 0, 'bedroom', 'golden', CH([[0, [-2.1, 2.4, -2.4], 24, 4.0, 2.6, 32], [0.4, [-2.1, 2.3, -2.4], 34, 6.4, 3.0, 36], [1, [-2.2, 2.0, -2.4], 40, 8.6, 5.0, 42]]), (s, p, t, T, c) => {
     const a = Math.sin(T * 14), fast = ramp(T, A(12, 0), A(12, 0.1));
-    BEDG(c, t, [[0, BP('shock')], [0.5, BP('worried', { lean: 0.05 })], [2.4, BP('laugh', { arms: [{ a: 1.0 + 0.6 * a * fast, e: 1.0 }, { a: 1.3, e: 1.4 }] })]]); c.pj.userData.pose.lean += 0.04 * Math.sin(T * 22) - 0.1 * fast; c.pj.position.y += 0.04 * Math.abs(a) * fast;
-    PH(s, { pos: [-1.95, 2.3, -2.2], rot: [0, 0.3, -0.2], sc: 0.6 }, { screen: 'call', name: 'Dan', active: true, timer: T < A(12, 0) ? '00:02' : '00:05', T }); }, { place: (t, d) => t > d * 0.45 ? 'ALLEGEDLY RUNNING' : null }),
+    BEDG(c, t, [[0, BC('shock')], [0.5, BC('worried', { lean: 0.05 })], [2.4, BC('laugh', { arms: [{ a: 1.0 + 0.6 * a * fast, e: 1.0 }, EAR[1]] })]]); c.pj.userData.pose.lean += 0.04 * Math.sin(T * 22) - 0.1 * fast; c.pj.position.y += 0.04 * Math.abs(a) * fast;
+    HP(s, c.pj, { screen: 'call', name: 'Dan', active: true, timer: T < A(12, 0) ? '00:02' : '00:05', T }, { sc: 0.55, yaw: 0.5 }); }, { place: (t, d) => t > d * 0.45 ? 'ALLEGEDLY RUNNING' : null }),
   // 13-14: Dan, low, the camera drifting in
   S(13, 0, 'restaurant', 'golden', CH([[0, [-2.6, 2.1, 0], 46, 7.2, 1.4, 38], [1, [-2.6, 2.2, 0], 22, 4.6, 2.2, 32]]), (s, p, t, T, c) => {
-    seat(c.f1, 'f1', t, [[0, SIT('smug', { arms: [{ a: 0.3, e: 0.5 }, { a: 2.4, e: 2.5 }], hold: [null, 'mobile'] })], [2.4, SIT('laugh', { arms: [{ a: 0.3, e: 0.5 }, { a: 2.4, e: 2.5 }], hold: [null, 'mobile'] })]]); seat(c.f2, 'f2', t, [[0, SIT('lidded')]]); seat(c.f3, 'f3', t, [[0, SIT('smug')]]); DIN(c, t, T); talk(c.f1.userData, T, [[A(14, 0), A(14, 0.7)]]); }),
+    seat(c.f1, 'f1', t, [[0, SIT('smug', { arms: EAR })], [2.4, SIT('laugh', { arms: EAR })]]); seat(c.f2, 'f2', t, [[0, SIT('lidded')]]); seat(c.f3, 'f3', t, [[0, SIT('smug')]]); HP(s, c.f1, { screen: 'call', name: 'Ben', col: '#2f7f86', active: true, T }, { sc: 0.5, yaw: 0.6 }); DIN(c, t, T); talk(c.f1.userData, T, [[A(14, 0), A(14, 0.7)]]); }),
   // 15-16: the vertigo on a high 3/4
   S(15, 0, 'bedroom', 'golden', d => RIG.dollyZoom([-2.2, 2.3, -2.6], { az: 28, d0: 4.6, d1: 7.6, h: 3.6, fov0: 36, dur: d }), (s, p, t, T, c) => {
-    BEDG(c, t, [[0, BP('shock')], [1.4, BP('worried', { tilt: 0.1 })], [2.0, BP('shock', { tilt: -0.1 })]]); c.pj.userData.pose.tilt += 0.06 * Math.sin(T * 9) * ramp(t, 1.2, 1.6); PH(s, PHAND, { screen: 'call', name: 'Dan', active: true, timer: '00:14', T }); }),
+    BEDG(c, t, [[0, BC('shock')], [1.4, BC('worried', { tilt: 0.1 })], [2.0, BC('shock', { tilt: -0.1 })]]); c.pj.userData.pose.tilt += 0.06 * Math.sin(T * 9) * ramp(t, 1.2, 1.6); HP(s, c.pj, { screen: 'call', name: 'Dan', active: true, timer: '00:14', T }, { sc: 0.55, yaw: 0.5 }); }),
   // 17: "still sitting at home": pulling up and back to a high wide
   S(17, 0, 'bedroom', 'golden', d => RIG.crane([-2.2, 2.0, -2.4], { az: 26, d: 8.4, h0: 2.2, h1: 6.2, fov: 42, dur: d }), (s, p, t, T, c) => {
-    BEDG(c, t, [[0, BP('worried')], [1.2, BP('lidded')]]); PH(s, PHAND, GC(T)); }, { place: 'STILL AT HOME' }),
+    BEDG(c, t, [[0, BP('worried')], [1.2, BP('lidded')]]); HP(s, c.pj, GC(T), { sc: 0.6, yaw: 0.45 }); }, { place: 'STILL AT HOME' }),
   // 18: Dan laughs (still at the restaurant, he thinks)
   S(18, 0, 'restaurant', 'golden', d => RIG.orbit([-2.7, 2.1, -0.1], { az0: 38, az1: 16, d: 6.4, h: 2.4, fov: 34, dur: d }), (s, p, t, T, c) => {
     seat(c.f1, 'f1', t, [[0, SIT('laugh', { lean: 0.1 })], [0.4, SIT('laugh', { lean: -0.1 })], [0.8, SIT('laugh', { lean: 0.1 })]]); c.f1.userData.pose.lean += 0.05 * Math.sin(T * 18); seat(c.f2, 'f2', t, [[0, SIT('lidded')]]); seat(c.f3, 'f3', t, [[0, SIT('smug')]]); DIN(c, t, T); }),
@@ -1145,7 +1151,7 @@ const SHOTS = [
   S(19, 0.5, 'kitchen', 'golden', d => RIG.push([1.6, 2.0, -0.4], { az: 38, d0: 9.6, d1: 6.4, h0: 3.2, h1: 2.2, fov0: 42, fov1: 36, dur: d }), (s, p, t, T, c) => { danK('laugh', t, T); }, { place: 'DAN: AT HOME' }),
   // 20-21: Ben, confused, from below and to the side; "What?" snaps in
   S(20, 0, 'bedroom', 'golden', CH([[0, [-2.1, 2.3, -2.5], -36, 6.0, 1.3, 36], [0.6, [-2.1, 2.3, -2.5], -24, 5.2, 1.8, 34], [0.62, [-2.1, 2.4, -2.5], 0, 3.2, 2.4, 28], [1, [-2.1, 2.4, -2.5], 0, 2.6, 2.4, 26]]), (s, p, t, T, c) => {
-    BEDG(c, t, [[0, BP('worried', { tilt: 0.12 })], [0.6, BP('worried', { tilt: -0.12 })], [1.0, BP('shock')]]); talk(c.pj.userData, T, [[A(21, 0), A(21, 1)]]); PH(s, PHAND, { screen: 'call', name: 'Dan', active: true, timer: '00:20', T }); }),
+    BEDG(c, t, [[0, BC('worried', { tilt: 0.12 })], [0.6, BC('worried', { tilt: -0.12 })], [1.0, BC('shock')]]); talk(c.pj.userData, T, [[A(21, 0), A(21, 1)]]); HP(s, c.pj, { screen: 'call', name: 'Dan', active: true, timer: '00:20', T }, { sc: 0.55, yaw: -0.3 }); }),
   // 22: Dan answers
   S(22, 0, 'kitchen', 'golden', d => RIG.hold([1.6, 2.1, -0.5], { az: -44, d: 7.0, h: 1.8, fov: 36, dur: d }), (s, p, t, T, c) => { danK('smug', t, T); }),
   // 23: three homes, three rooms
@@ -1156,17 +1162,17 @@ const SHOTS = [
   S(23, 0.66, 'kitchen', 'golden', d => RIG.push([DAN[0], 2.1, DAN[1]], { az: 14, d0: 8.2, d1: 6.2, h0: 4.4, h1: 2.6, fov0: 40, fov1: 36, dur: d }), (s, p, t, T, c) => { danK('smile', t, T); }, { place: 'DAN: AT HOME' }),
   // 24: the pause: night, a low wide
   S(24, 0, 'bedroom', 'night', d => RIG.push([-2.2, 2.0, -2.4], { az: 18, d0: 8.0, d1: 6.2, h0: 1.2, h1: 2.0, fov0: 42, fov1: 38, dur: d }), (s, p, t, T, c) => {
-    BEDG(c, t, [[0, BP('lidded')]]); PH(s, { ...PHAND, glow: 3 }, { screen: 'call', name: 'Dan', active: true, timer: '00:31', T }); }),
+    BEDG(c, t, [[0, BC('lidded')]]); HP(s, c.pj, { screen: 'call', name: 'Dan', active: true, timer: '00:31', T }, { sc: 0.55, yaw: 0.3, glow: 3 }); }),
   // 25-26: the final message: wide from the foot of the bed, in to the screen
-  S(25, 0, 'bedroom', 'night', CH([[0, BEDP, 42, 9.0, 3.8, 40], [0.5, PB.pos, 24, 5.0, 2.8, 34], [1, PB.pos, 20, 3.0, 2.5, 28]]), (s, p, t, T, c) => {
-    BEDG(c, t, [[0, BP('worried')], [1.4, BP('shock')]]); PH(s, { ...PB, sc: 1.0, glow: 5 }, GC(T, { dots: true })); }),
-  S(26, 0, 'bedroom', 'night', d => RIG.push(PB.pos, { az: -30, d0: 3.6, d1: 2.6, h0: 2.8, h1: 2.4, fov0: 30, fov1: 26, dur: d }), (s, p, t, T, c) => {
-    BEDG(c, t, [[0, BP('shock')]]); PH(s, { ...PB, sc: 1.05, glow: 5 }, GC(T, { hl: 0.5 + 0.5 * Math.sin(T * 6) })); }, { dof: 0 }),
+  S(25, 0, 'bedroom', 'night', CH([[0, BEDP, 42, 9.0, 3.8, 40], [0.5, HW_BEN, 24, 5.0, 2.9, 34], [1, HW_BEN, 20, 3.2, 2.7, 28]]), (s, p, t, T, c) => {
+    BEDG(c, t, [[0, BP('worried')], [1.4, BP('shock')]]); HP(s, c.pj, GC(T, { dots: true }), { sc: lerp(0.6, 0.9, ramp(p, 0.4, 0.9)), yaw: 0.35, glow: 5 }); }),
+  S(26, 0, 'bedroom', 'night', d => RIG.push(HW_BEN, { az: -30, d0: 3.6, d1: 2.7, h0: HW_BEN[1] + 0.3, h1: HW_BEN[1], fov0: 30, fov1: 26, dur: d }), (s, p, t, T, c) => {
+    BEDG(c, t, [[0, BP('shock')]]); HP(s, c.pj, GC(T, { hl: 0.5 + 0.5 * Math.sin(T * 6) }), { sc: 0.9, yaw: -0.52, glow: 5 }); }, { dof: 0 }),
   // 27: four rooms, four faces
   S(27, 0, 'kitchen', 'night', d => RIG.push([DAN[0], 2.1, DAN[1]], { az: -20, d0: 8.0, d1: 6.0, h0: 2.0, h1: 2.4, fov0: 38, fov1: 34, dur: d }), (s, p, t, T, c) => { danK('shock', t, T); }),
   S(27, 0.27, 'living', 'night', d => RIG.push([MIA[0], 2.0, MIA[1]], { az: 28, d0: 8.0, d1: 6.0, h0: 3.6, h1: 2.4, fov0: 38, fov1: 34, dur: d }), (s, p, t, T, c) => { act(put(c.f2, MIA[0], MIA[1] + 0.2, 0.2), t, [[0, SIT('shock')]]); }),
   S(27, 0.54, 'den', 'night', d => RIG.push([LEO[0], 2.0, LEO[1]], { az: -28, d0: 8.0, d1: 6.0, h0: 1.8, h1: 2.4, fov0: 38, fov1: 34, dur: d }), (s, p, t, T, c) => { act(put(c.f3, LEO[0], LEO[1] + 1.2, 0.18), t, [[0, SIT('shock')]]); }),
-  S(27, 0.78, 'bedroom', 'night', d => RIG.crane([-2.2, 2.0, -2.4], { az: -6, d: 6.8, h0: 2.4, h1: 4.4, fov: 40, dur: d }), (s, p, t, T, c) => { BEDG(c, t, [[0, BP('worried')], [1.0, BP('shock')]]); PH(s, { ...PHAND, glow: 4 }, GC(T)); }),
+  S(27, 0.78, 'bedroom', 'night', d => RIG.crane([-2.2, 2.0, -2.4], { az: -6, d: 6.8, h0: 2.4, h1: 4.4, fov: 40, dur: d }), (s, p, t, T, c) => { BEDG(c, t, [[0, BP('worried')], [1.0, BP('shock')]]); HP(s, c.pj, GC(T), { sc: 0.6, yaw: -0.1, glow: 4 }); }),
 ];
 // a voice that skips the title line: no title shot, the title rides on the first shot as a chip
 SHOTS[0].place = 'ALWAYS 5 MINUTES AWAY';
@@ -1399,12 +1405,14 @@ window.frameInfo = () => {
     if (!vis(g)) continue;
     g.userData.head.getWorldPosition(c); g.userData.head.getWorldScale(ws); g.getWorldPosition(f);
     const a = c.clone().project(camera); e.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(0.42 * ws.x).add(c); const b = e.clone().project(camera), ft = f.clone().project(camera), P = g.userData.pose;
-    people.push({ who: g.userData.look.body, hx: (a.x + 1) / 2, hy: (1 - a.y) / 2, hw: Math.abs(b.x - a.x), fy: (1 - ft.y) / 2, behind: a.z > 1,
+    const cp = camera.position, dx = cp.x - c.x, dz = cp.z - c.z, L = g.userData.look; const hands = rigPoints(L, P).arms.map(r => [g.position.x + r.h[0], g.position.y + r.h[1], g.position.z]);
+    people.push({ who: g.userData.look.body, az: Math.atan2(dx, dz) * 180 / Math.PI, el: Math.atan2(cp.y - c.y, Math.hypot(dx, dz)) * 180 / Math.PI, hands, sig: [L.shape || 'bean', L.hat || '-', L.hair || '-', L.garment, L.beard ? 'b' : '', L.glasses ? 'g' : '', L.stache ? 'm' : ''].join('|'), hx: (a.x + 1) / 2, hy: (1 - a.y) / 2, hw: Math.abs(b.x - a.x), fy: (1 - ft.y) / 2, behind: a.z > 1,
       pose: [...P.arms.flatMap(r => [r.a, r.e]), P.hb || 0, P.tilt, P.lean, P.mouth, P.bob, P.squash, P.dir || 0], face: P.face });
   }
   const labels = [];
   for (const m of set.labels ?? []) { if (!vis(m)) continue; m.getWorldPosition(c); const q = c.clone().project(camera); if (q.z > 1 || Math.abs(q.x) > 1 || Math.abs(q.y) > 1) continue;
     const w = m.geometry.parameters.width * m.getWorldScale(ws).x; e.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(w / 2).add(c); labels.push({ x: (q.x + 1) / 2, y: (1 - q.y) / 2, w: Math.abs(e.project(camera).x - q.x) }); }
   const d = camera.getWorldDirection(new THREE.Vector3());
-  return { shot: i, set: s.set, mood: set.moodName, cctv: !!s.cctv, people, labels, cam: { pos: camera.position.toArray(), dir: d.toArray(), fov: camera.fov } };
+  const ph = vis(set.phone) ? set.phone.getWorldPosition(new THREE.Vector3()).toArray() : null;
+  return { phone: ph, phoneFree: !!s.phoneFree, shot: i, set: s.set, mood: set.moodName, cctv: !!s.cctv, people, labels, cam: { pos: camera.position.toArray(), dir: d.toArray(), fov: camera.fov } };
 };
