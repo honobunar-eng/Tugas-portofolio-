@@ -1177,7 +1177,7 @@ const SHOTS = [
 SHOTS[0].place = 'ALWAYS 5 MINUTES AWAY';
 SHOTS.sort((a, b) => a.at - b.at);
 for (const [l, set] of [[2, 'bedroom'], [8, 'restaurant'], [24, 'bedroom'], [26, 'bedroom']]) SHOTS.find(s => s.at === A(l, 0) && s.set === set).tight = true;   // phone inserts keep their close framing
-SHOTS.forEach((s, i) => { s.start = s.at; s.dur = Math.max(0.3, (SHOTS[i + 1]?.at ?? DURATION) - s.at); s.keys = s.keysF(s.dur); if (!s.tight) { const Z = s.zoom ?? 1.3; const B = SETB[s.set], cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v)); s.keys = s.keys.map(([t, p, l, f]) => { const q = [l[0] + (p[0] - l[0]) * Z, l[1] + (p[1] - l[1]) * Z, l[2] + (p[2] - l[2]) * Z]; return [t, [cl(q[0], -B[0], B[0]), q[1], Math.min(q[2], B[1] + 3)], l, f]; }); } s.keys[s.keys.length - 1][0] = Math.max(s.keys[s.keys.length - 1][0], s.dur); });
+SHOTS.forEach((s, i) => { s.start = s.at; s.dur = Math.max(0.3, (SHOTS[i + 1]?.at ?? DURATION) - s.at); s.keys = s.keysF(s.dur); if (!s.tight) { const Z = s.zoom ?? 1.3; const B = SETB[s.set], cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v)); s.keys = s.keys.map(([t, p, l, f]) => { const q = [l[0] + (p[0] - l[0]) * Z, l[1] + (p[1] - l[1]) * Z, l[2] + (p[2] - l[2]) * Z]; return [t, [cl(q[0], -B[0], B[0]), q[1], Math.min(q[2], B[1] + 3)], l, Math.min(68, f * (Z > 1.5 ? 1.6 : 1.35))]; }); } s.keys[s.keys.length - 1][0] = Math.max(s.keys[s.keys.length - 1][0], s.dur); });
 const WORDS = WJ.words;
 
 const CAPTIONS = WORDS.map(([word, a, b], i) => ({ word, t0: a, t1: Math.min(WORDS[i + 1]?.[1] ?? b + 0.4, b + 0.5) }));
