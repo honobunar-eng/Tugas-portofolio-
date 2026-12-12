@@ -430,7 +430,7 @@ const SKY = { morning: skyTex('morning'), night: skyTex('night') };
 
 // lighting moods shared by the three rooms: a sun or a moon through the window, a sky/ground fill, the tint the cut-out figures get, the grade of the picture
 const MOOD = {
-  golden: { sun: ['#ffae55', 6.2, [-5, 6.2, -15]], sky: '#ffeccf', gnd: '#d9a070', hemi: 1.25, env: 0.95, exp: 1.25, tint: '#fff0d8', bgsky: 'morning', skyK: 2.4, practical: 0, gain: [1.07, 1.0, 0.9], lift: 0.06, shaft: ['#ffc070', 1.0] },
+  golden: { sun: ['#ffae55', 4.0, [-5, 6.2, -15]], sky: '#ffeccf', gnd: '#d9a070', hemi: 1.05, env: 0.85, exp: 1.1, tint: '#fff0d8', bgsky: 'morning', skyK: 1.5, practical: 0, gain: [1.07, 1.0, 0.9], lift: 0.06, shaft: ['#ffc070', 0.45] },
   night: { sun: ['#86a4ff', 3.0, [6, 9, -14]], sky: '#6a84d0', gnd: '#34406a', hemi: 1.25, env: 0.4, exp: 1.4, tint: '#e2e6f6', bgsky: 'night', skyK: 1.4, practical: 1, gain: [0.94, 0.99, 1.1], lift: 0.035, shaft: ['#8aa8ff', 0.7] },
   cctv: { sun: ['#ffffff', 0, [0, 8, -10]], sky: '#d8dde0', gnd: '#8a8f92', hemi: 2.3, env: 0.4, exp: 1.3, tint: '#ffffff', bgsky: 'night', skyK: 1.0, practical: 0, gain: [1, 1, 1], lift: 0.04, shaft: ['#ffffff', 0] },
 };
@@ -689,7 +689,7 @@ makeSet('restaurant', (set, sc) => {
     for (const dx of [-0.55, -0.25, 0.4, 0.7]) { const g = cyl(tw, 0.09, 0.28, glassMat(0.35), [px + dx, py + 0.15, pz + (dx > 0 ? 0.25 : -0.2)], { seg: 14 }); }
     cyl(tw, 0.22, 0.12, paint('#c89a5a'), [px - 0.2, py + 0.07, pz + 0.3], { seg: 16 }); for (let i = 0; i < 4; i++) block(tw, 0.12, 0.05, 0.1, paint('#f1ead8'), [px + 0.55 + i * 0.1, py + 0.03 + i * 0.01, pz - 0.3], [0, 0.2 * i, 0]); }
   set.shaft = lightShaft(set, sc, [-3.3, 4.0, Z0 + 0.2], [-1.0, 0, 1.0], 2.6, 9);
-  set.onMood = () => { set.sun.intensity *= 0.45; set.hemi.intensity *= 0.8; win.mat.color.setScalar(1.1); set.shaft.set('#ffc880', 0.18); };
+  set.onMood = () => { set.sun.intensity *= 0.65; set.hemi.intensity *= 0.9; win.mat.color.setScalar(0.9); set.shaft.set('#ffc880', 0.12); };
   set.setMood('golden');
   set.reset = () => { set.setMood('golden'); set.tower.visible = true; Object.values(set.cast).forEach(g => { g.visible = false; g.userData.card.rotation.z = 0; }); };
   set.frame = T => { set.shaft.frame(T); };
@@ -1094,6 +1094,7 @@ const HW_BEN = handW(LOOKS.pj, BP('smug'), [-2.2, 0.55, -2.6], { sc: 0.9 }), F1C
 const RT = [-1.8, 1.7, 0.5], BEDP = [-2.2, 2.0, -2.4];
 const DAN = [1.6, -0.5], MIA = [-0.2, -2.0], LEO = [-2.0, -2.3];
 const danK = (face, t, T, ph = true) => act(put(SETS.kitchen.cast.f1, DAN[0], DAN[1]), t, [[0, P('idle', { face, hold: [null, 'mobile'], arms: [{ a: 0.3, e: 0.3 }, { a: 2.4, e: 2.5 }] })]]);
+const SETB = { bedroom: [5.5, 4.2], restaurant: [6.5, 4.2], kitchen: [6.5, 4.2], living: [6.5, 4.2], den: [5.5, 4.2], street: [9.4, 8.6], hall: [8, 3] };   // the camera stays inside the walls (the cut-away looks like a diorama)
 const SHOTS = [
   // HOOK: from the doorway side, low: the phone sails over the bed and he dives after it
   S(1, 0, 'bedroom', 'golden', d => RIG.track([1.6, 1.6, -0.4], [-1.8, 1.6, -1.8], { az: 38, d: 8.4, h: 1.5, lead: 0.3, fov: 40, dur: d }), (s, p, t, T, c) => {
@@ -1178,7 +1179,7 @@ const SHOTS = [
 SHOTS[0].place = 'ALWAYS 5 MINUTES AWAY';
 SHOTS.sort((a, b) => a.at - b.at);
 for (const [l, set] of [[2, 'bedroom'], [8, 'restaurant'], [25, 'bedroom'], [26, 'bedroom']]) SHOTS.find(s => s.at === A(l, 0) && s.set === set).tight = true;   // phone inserts keep their close framing
-SHOTS.forEach((s, i) => { s.start = s.at; s.dur = Math.max(0.3, (SHOTS[i + 1]?.at ?? DURATION) - s.at); s.keys = s.keysF(s.dur); if (!s.tight) { const Z = s.zoom ?? 1.5; s.keys = s.keys.map(([t, p, l, f]) => [t, [l[0] + (p[0] - l[0]) * Z, l[1] + (p[1] - l[1]) * Z, l[2] + (p[2] - l[2]) * Z], l, f]); } s.keys[s.keys.length - 1][0] = Math.max(s.keys[s.keys.length - 1][0], s.dur); });
+SHOTS.forEach((s, i) => { s.start = s.at; s.dur = Math.max(0.3, (SHOTS[i + 1]?.at ?? DURATION) - s.at); s.keys = s.keysF(s.dur); if (!s.tight) { const Z = s.zoom ?? 1.3; const B = SETB[s.set], cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v)); s.keys = s.keys.map(([t, p, l, f]) => { const q = [l[0] + (p[0] - l[0]) * Z, l[1] + (p[1] - l[1]) * Z, l[2] + (p[2] - l[2]) * Z]; return [t, [cl(q[0], -B[0], B[0]), q[1], Math.min(q[2], B[1] + 3)], l, f]; }); } s.keys[s.keys.length - 1][0] = Math.max(s.keys[s.keys.length - 1][0], s.dur); });
 const WORDS = WJ.words;
 
 const CAPTIONS = WORDS.map(([word, a, b], i) => ({ word, t0: a, t1: Math.min(WORDS[i + 1]?.[1] ?? b + 0.4, b + 0.5) }));
