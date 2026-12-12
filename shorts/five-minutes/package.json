@@ -1,6 +1,6 @@
 {
   "name": "five-minutes",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Guy Who Was Always 5 Minutes Away, a vertical Short in three.js",
   "scripts": {
     "preview": "npx http-server -c-1 -o /index.html",

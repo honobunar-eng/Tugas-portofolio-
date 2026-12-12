@@ -477,13 +477,14 @@ function windowFrame(parent, cx, cy, w, h, z, { cols = 2, rows = 2, t = 0.1, d =
 
 // ================================================================ the kitchen (x -7..7, z -4.5..4.5, ceiling 4.4)
 const LOOKS = {
-  guy: { body: '#2f7f86', garment: 'shirt', hair: 'side', hairColor: '#3a2a1c', brows: '#2a1e14', collar: '#f1ead8' },
-  pj: { body: '#6283cf', garment: 'shirt', hair: 'side', hairColor: '#3a2a1c', brows: '#2a1e14', pattern: 'stripes', patternColor: '#eef1fb', hat: 'knit', hatColor: '#e8806a', collar: '#f1ead8' },
-  her: { body: '#d96a8a', garment: 'dress', build: 0.92, hair: 'bun', hairColor: '#4a2a1c', brows: '#2a1e14', blush: true },
-  f1: { body: '#e8873a', garment: 'shirt', hair: 'spiky', hairColor: '#2a1c12', brows: '#2a1e14', collar: '#f1ead8' },
-  f2: { body: '#9b59d0', garment: 'dress', build: 0.94, hair: 'pony', hairColor: '#1e1410', brows: '#2a1e14', blush: true },
-  f3: { body: '#3a9d5a', garment: 'shirt', hair: 'side', hairColor: '#5a3a22', brows: '#3a2a1c', hat: 'cap', hatColor: '#e8e2d2', collar: '#f1ead8' },
-  bro: { body: '#e8b93a', garment: 'shirt', build: 0.62, hair: 'spiky', hairColor: '#7a4a22', brows: '#4a2e18', blush: true },
+  guy: { body: '#2f7f86', shape: 'tall', garment: 'shirt', hair: 'side', hairColor: '#3a2a1c', brows: '#2a1e14', collar: '#f1ead8' },
+  pj: { body: '#6283cf', shape: 'tall', garment: 'shirt', hair: 'side', hairColor: '#3a2a1c', brows: '#2a1e14', pattern: 'stripes', patternColor: '#eef1fb', hat: 'knit', hatColor: '#e8806a', collar: '#f1ead8' },
+  f1: { body: '#e8873a', shape: 'wide', garment: 'coat', hair: 'spiky', hairColor: '#2a1c12', brows: '#2a1e14', beard: '#2a1c12', collar: '#f1ead8' },
+  f2: { body: '#9b59d0', shape: 'pear', garment: 'dress', hair: 'twinbuns', hairColor: '#1e1410', brows: '#2a1e14', glasses: '#2a2a30', blush: true },
+  f3: { body: '#3a9d5a', shape: 'round', garment: 'shirt', hat: 'straw', hatColor: '#d8b868', hair: 'short', hairColor: '#5a3a22', brows: '#3a2a1c', stache: true, pattern: 'check', patternColor: '#e8f5ea' },
+  w1: { body: '#c0407a', shape: 'tall', garment: 'dress', hair: 'curly', hairColor: '#2a1810', brows: '#2a1e14', blush: true },
+  w2: { body: '#55606e', shape: 'wide', garment: 'suit', hat: 'bowler', hatColor: '#2a2a30', hair: 'short', hairColor: '#8a8a90', brows: '#6a6a70', stache: true, tie: '#8a2a2a' },
+  w3: { body: '#d8c8a0', shape: 'bean', garment: 'shirt', hat: 'cap', hatColor: '#5a6b4c', hair: 'bowl', hairColor: '#151515', brows: '#151515', glasses: '#2a2a30' },
 };
 const mk = (sc, look, lod = 1) => { const g = figure(look, { lod }); sc.add(g); g.visible = false; return g; };
 makeSet('kitchen', (set, sc) => {
@@ -692,7 +693,7 @@ makeSet('restaurant', (set, sc) => {
   set.setMood('golden');
   set.reset = () => { set.setMood('golden'); set.tower.visible = true; Object.values(set.cast).forEach(g => { g.visible = false; g.userData.card.rotation.z = 0; }); };
   set.frame = T => { set.shaft.frame(T); };
-  set.cast = { f1: mk(sc, LOOKS.f1), f2: mk(sc, LOOKS.f2), f3: mk(sc, LOOKS.f3), pj: mk(sc, LOOKS.pj) };
+  set.cast = { f1: mk(sc, LOOKS.f1), f2: mk(sc, LOOKS.f2), f3: mk(sc, LOOKS.f3), w1: mk(sc, LOOKS.w1), w2: mk(sc, LOOKS.w2), w3: mk(sc, LOOKS.w3) };
 });
 
 // ================================================================ the street outside the restaurant (late afternoon, the sun low on the right)
@@ -723,6 +724,53 @@ makeSet('street', (set, sc) => {
   set.reset = () => { set.setMood('golden'); Object.values(set.cast).forEach(g => { g.visible = false; g.userData.card.rotation.z = 0; }); };
   set.frame = () => { };
   set.cast = { guy: mk(sc, LOOKS.guy), pj: mk(sc, LOOKS.pj) };
+});
+
+// ================================================================ Mia's living room (sage walls, sofa, TV, rug)
+function room(set, sc, { X0, X1, Z0, Z1, H = 4.4, floor, wall, ceil = '#efe6d4', wx0, wx1, wy0, wy1, cols = 2, rows = 2 }) {
+  const win = { mat: new THREE.MeshBasicMaterial({ map: SKY.morning }) };
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(46, 22), win.mat); back.position.set((wx0 + wx1) / 2, 5.2, Z0 - 9); sc.add(back);
+  addMoodLights(set, sc, win); floorPlane(sc, floor, X0, X1, Z0, Z1); ceilingPlane(sc, ceil, X0, X1, Z0, Z1, H);
+  wallRect(sc, wall, X0, Z0, wx0, Z0, 0, H, 0); wallRect(sc, wall, wx1, Z0, X1, Z0, 0, H, wx1 - X0); wallRect(sc, wall, wx0, Z0, wx1, Z0, 0, wy0, wx0 - X0); wallRect(sc, wall, wx0, Z0, wx1, Z0, wy1, H, wx0 - X0);
+  wallRect(sc, wall, X0, Z1, X0, Z0, 0, H, 0); wallRect(sc, wall, X1, Z0, X1, Z1, 0, H, 0);
+  windowFrame(sc, (wx0 + wx1) / 2, (wy0 + wy1) / 2, wx1 - wx0, wy1 - wy0, Z0 + 0.1, { cols, rows }); block(sc, X1 - X0, 0.22, 0.08, paint('#f4efe4'), [(X0 + X1) / 2, 0.11, Z0 + 0.04]);
+  return win;
+}
+const sofa = (sc, x, z, col, w = 3.4) => { const m = paint(col, { roughness: 0.95 }); block(sc, w, 0.55, 1.2, m, [x, 0.45, z]); block(sc, w, 0.9, 0.35, m, [x, 1.05, z - 0.45]); for (const s of [-1, 1]) block(sc, 0.32, 0.85, 1.2, m, [x + s * (w / 2 - 0.16), 0.62, z]); for (let i = 0; i < 3; i++) block(sc, (w - 0.8) / 3 - 0.04, 0.22, 0.95, paint(col, { roughness: 0.9 }), [x - (w - 0.8) / 3 + i * (w - 0.8) / 3, 0.85, z + 0.08]); block(sc, 0.5, 0.45, 0.14, paint('#e8b93a'), [x - w / 2 + 0.7, 1.15, z + 0.05], [0, 0.4, 0.2]); };
+makeSet('living', (set, sc) => {
+  const X0 = -7, X1 = 7, Z0 = -4.5, Z1 = 4.5;
+  const win = room(set, sc, { X0, X1, Z0, Z1, floor: SURF.floorWood, wall: SURF.wallBlue, wx0: -5.8, wx1: -2.2, wy0: 1.0, wy1: 3.8, cols: 3, rows: 2 });
+  drape(sc, 1.1, 3.4, paint('#c8553d', { side: THREE.DoubleSide, roughness: 0.95 }), [-6.2, 3.1, Z0 + 0.4], 0, 5, 0.09); drape(sc, 1.1, 3.4, paint('#c8553d', { side: THREE.DoubleSide, roughness: 0.95 }), [-1.8, 3.1, Z0 + 0.4], 0, 5, 0.09);
+  { const r = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 0.03, 40), paint('#d9b25a', { roughness: 0.95 })); r.scale.set(1.3, 1, 0.9); r.position.set(1.4, 0.02, 0.2); r.receiveShadow = true; sc.add(r); }
+  sofa(sc, 1.4, -2.7, '#3a7d8c', 3.6); block(sc, 1.8, 0.1, 0.9, paint('#8a5a36'), [1.4, 0.55, -0.8]); for (const dx of [-0.75, 0.75]) for (const dz of [-0.3, 0.3]) block(sc, 0.08, 0.5, 0.08, paint('#6a4026'), [1.4 + dx, 0.27, -0.8 + dz]); cyl(sc, 0.12, 0.2, paint('#e8806a'), [1.1, 0.7, -0.8]);
+  // TV on a low unit against the right wall
+  block(sc, 0.5, 0.7, 3.0, paint('#5a3a22'), [X1 - 0.5, 0.35, -0.6]); block(sc, 0.08, 1.35, 2.4, paint('#14161b'), [X1 - 0.4, 1.4, -0.6]); { const t = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 1.25), new THREE.MeshBasicMaterial({ color: new THREE.Color('#7fb0ff').multiplyScalar(1.0), toneMapped: false })); t.position.set(X1 - 0.35, 1.4, -0.6); t.rotation.y = -Math.PI / 2; sc.add(t); set.tv = t; }
+  prop('potted_plant_01', sc, X1 - 0.8, 2.0, 2.2, 0); prop('potted_plant_01', sc, -6.4, -3.6, 2.4, 0.5); prop('side_table_01', sc, 3.9, -3.6, 1.3, 0); place('wall_clock', sc, [4.6, 3.4, Z0 + 0.1], 0, 1.6);
+  for (const [x, c0, c1] of [[0.0, '#f2a65a', '#c0407a'], [1.3, '#3a7d8c', '#16213a'], [2.6, '#e8b93a', '#d8573c']]) plane(sc, 1.0, 1.4, mstd('#fff', { roughness: 0.9, map: canvasTex(200, 280, (c, w, h) => { const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, c0); g.addColorStop(1, c1); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(w * .5, h * .42, 44, 0, 7); c.fill(); }) }), [x, 3.0, Z0 + 0.05]);
+  cyl(sc, 0.05, 3.0, paint('#2a2d33'), [-3.6, 1.5, 0.4]); { const sh = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.6, 20, 1, true), paint('#f4e2b8', { side: THREE.DoubleSide })); sh.position.set(-3.6, 3.1, 0.4); sc.add(sh); bulb(sc, [-3.6, 2.95, 0.4], 0.14, '#ffd9a0', 2.4); }
+  set.shaft = lightShaft(set, sc, [-4.0, 3.9, Z0 + 0.2], [1.0, 0, 1.0], 2.6, 9);
+  set.onMood = () => { set.sun.intensity *= 0.6; };
+  set.setMood('golden'); set.reset = () => { set.setMood('golden'); Object.values(set.cast).forEach(g => { g.visible = false; g.userData.card.rotation.z = 0; }); }; set.frame = T => set.shaft.frame(T);
+  set.cast = { f2: mk(sc, LOOKS.f2) };
+});
+// ================================================================ Leo's den: dark walls, a two-monitor desk, LED strips, a neon sign
+makeSet('den', (set, sc) => {
+  const X0 = -6, X1 = 6, Z0 = -4.5, Z1 = 4.5;
+  room(set, sc, { X0, X1, Z0, Z1, floor: SURF.darkWood, wall: SURF.wallBlue, ceil: '#2a2d3a', wx0: 3.2, wx1: 5.2, wy0: 1.8, wy1: 3.6 });
+  const glowM = (c, k = 1.6) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), toneMapped: false });
+  block(sc, 3.2, 0.1, 1.5, paint('#1c1e26', { roughness: 0.5 }), [-2.0, 1.3, -3.6]); for (const dx of [-1.5, 1.5]) block(sc, 0.1, 1.3, 1.3, paint('#1c1e26'), [-2.0 + dx, 0.65, -3.6]);
+  for (const dx of [-0.85, 0.85]) { block(sc, 1.5, 0.9, 0.06, paint('#0e0f14'), [-2.0 + dx, 2.0, -4.05], [0, dx * -0.12, 0]); const sc2 = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.8), glowM(dx < 0 ? '#5a8cff' : '#ff5ac8', 1.3)); sc2.position.set(-2.0 + dx - dx * 0.01, 2.0, -4.0); sc2.rotation.y = dx * -0.12; sc.add(sc2); }
+  block(sc, 1.0, 0.1, 0.9, paint('#22242c'), [-2.0, 1.5, -3.2]); block(sc, 0.9, 0.9, 0.12, paint('#d8373a'), [-2.0, 0.95, -2.6]); block(sc, 0.9, 0.12, 0.8, paint('#d8373a'), [-2.0, 0.55, -2.3]); block(sc, 0.14, 0.55, 0.14, paint('#22242c'), [-2.0, 0.3, -2.3]);
+  for (const [x, c] of [[-1.0, '#5ad1ff'], [0.2, '#ff5ac8']]) { block(sc, 0.04, 0.04, 8.0, glowM(c, 2.2), [x * 0 + 5.95 - (x < 0 ? 0 : 0), 0.15, 0], [0, 0, 0]); }
+  block(sc, 8.0, 0.05, 0.05, glowM('#ff5ac8', 2.2), [0, 0.2, Z0 + 0.1]); block(sc, 8.0, 0.05, 0.05, glowM('#5ad1ff', 2.2), [0, 3.9, Z0 + 0.1]);
+  plane(sc, 2.6, 1.0, new THREE.MeshBasicMaterial({ map: canvasTex(512, 200, (c, w, h) => { c.clearRect(0, 0, w, h); c.font = '900 120px "Arial Black", Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = '#ff2fa8'; c.shadowBlur = 30; c.fillStyle = '#ffd6f2'; c.fillText('GG', w / 2, h / 2); }), transparent: true, toneMapped: false }), [0.8, 3.2, Z0 + 0.06]);
+  { const b = new THREE.Mesh(new THREE.SphereGeometry(0.85, 20, 14), paint('#3a9d5a', { roughness: 0.9 })); b.scale.set(1, 0.62, 1); b.position.set(2.2, 0.5, 1.2); b.castShadow = b.receiveShadow = true; sc.add(b); }
+  block(sc, 2.2, 0.08, 0.45, paint('#2d2f38'), [-4.3, 2.8, -4.26]); for (let i = 0; i < 7; i++) { const h = 0.3 + 0.1 * (i % 3); block(sc, 0.3, h, 0.26, paint(['#d8573c', '#5ad1ff', '#e8b93a', '#a06ae8', '#8fcdbd'][i % 5], { roughness: 0.4 }), [-5.1 + i * 0.3, 2.84 + h / 2, -4.26]); }
+  prop('potted_plant_01', sc, 5.3, -3.6, 1.8, 0); prop('drawer_cabinet', sc, -5.2, 0.4, 1.8, Math.PI / 2);
+  set.shaft = lightShaft(set, sc, [4.2, 3.7, Z0 + 0.2], [-1.0, 0, 1.0], 1.6, 8);
+  set.onMood = (n) => { set.sun.intensity *= 0.35; set.hemi.intensity *= 0.7; };
+  set.setMood('golden'); set.reset = () => { set.setMood('golden'); Object.values(set.cast).forEach(g => { g.visible = false; g.userData.card.rotation.z = 0; }); }; set.frame = T => set.shaft.frame(T);
+  set.cast = { f3: mk(sc, LOOKS.f3) };
 });
 
 // ================================================================ the stairs and the hall (side view: the staircase runs down to the right)
@@ -1025,122 +1073,100 @@ const MS = [
   { who: '???', text: "Guys, I'm 5 minutes away.", t: A(26, 0.05) },
 ];
 const GC = (T, o = {}) => ({ screen: 'gchat', T, msgs: MS.filter(m => T >= m.t), ...o });
-for (const n of ['kitchen', 'bedroom']) for (const k of ['f1', 'f2', 'f3']) SETS[n].cast[k] = mk(SETS[n].scene, LOOKS[k]);
+const onp = (p, az, d, h) => [p[0] + Math.sin(az * Math.PI / 180) * d, h, p[2] + Math.cos(az * Math.PI / 180) * d];
+// a long take: the camera travels through several framings; each stop is [fraction of the shot, target, azimuth, distance, height, fov]
+const CH = pts => dur => pts.map(([f, p, az, d, h, fov = 36]) => [f * dur, onp(p, az, d, h), p, fov]);
+const DIN = (c, t, T) => { act(put(c.w1, 3.4, 0.9, 0.25), t, [[0, SIT('smile', { dir: 0.2, arms: [{ a: 0.3, e: 1.2 }, { a: 0.3, e: 1.2 }] })], [1.2, SIT('happy', { dir: 0.2 })]]); act(put(c.w2, 5.0, -1.5, 0.25), t, [[0, SIT('neutral', { dir: -0.3 })], [1.5, SIT('lidded', { dir: -0.3 })]]); act(put(c.w3, -5.2, 0.5, 0.25), t, [[0, SIT('neutral', { dir: 0.3 })], [1.0, SIT('smile', { dir: 0.3 })]]); };
+for (const k of ['f1', 'f2', 'f3']) delete SETS.kitchen.cast[k]; SETS.kitchen.cast.f1 = mk(SETS.kitchen.scene, LOOKS.f1);
 const BEDG = (c, t, keys) => act(put(c.pj, -2.2, -2.6, 0.55), t, keys);
-const BP = (face, o = {}) => P('sit', { face, hold: [null, 'mobile'], arms: [{ a: 0.3, e: 0.9 }, { a: 1.3, e: 1.4 }], ...o });
+const BP = (face, o = {}) => P('sit', { face, arms: [{ a: 0.3, e: 0.9 }, { a: 1.3, e: 1.4 }], ...o });
 const SIT = (face, o = {}) => P('sit', { face, ...o });
-const FR = { f1: [-2.7, -0.1], f2: [-1.8, -0.2], f3: [-0.9, -0.1] };           // the friends behind their table
+const FR = { f1: [-2.7, -0.1], f2: [-1.8, -0.2], f3: [-0.9, -0.1] };
 const seat = (g, k, t, keys) => act(put(g, FR[k][0], FR[k][1], 0.25), t, keys);
 const PB = { pos: [-2.0, 2.35, -1.3], rot: [0, 0.12, 0], sc: 0.88 };
-const RT = [-1.8, 1.7, 0.5];
+const PHAND = { pos: [-1.75, 2.3, -2.1], rot: [0, 0.2, -0.1], sc: 0.55 };     // the phone in his hand, seen from afar
+const RT = [-1.8, 1.7, 0.5], BEDP = [-2.2, 2.0, -2.4];
+const DAN = [1.6, -0.5], MIA = [-0.2, -2.0], LEO = [-2.0, -2.3];
+const danK = (face, t, T, ph = true) => act(put(SETS.kitchen.cast.f1, DAN[0], DAN[1]), t, [[0, P('idle', { face, hold: [null, 'mobile'], arms: [{ a: 0.3, e: 0.3 }, { a: 2.4, e: 2.5 }] })]]);
 const SHOTS = [
-  // HOOK 0: the phone flies onto the bed and he dives after it
-  S(1, 0, 'bedroom', 'golden', d => RIG.track([1.6, 2.0, -0.4], [-1.8, 1.8, -1.8], { az: 0, d: 8.0, h: 2.8, lead: 0.3, fov: 40, dur: d }), (s, p, t, T, c) => {
+  // HOOK: from the doorway side, low: the phone sails over the bed and he dives after it
+  S(1, 0, 'bedroom', 'golden', d => RIG.track([1.6, 1.6, -0.4], [-1.8, 1.6, -1.8], { az: 38, d: 8.4, h: 1.5, lead: 0.3, fov: 40, dur: d }), (s, p, t, T, c) => {
     const g = c.pj, kr = ramp(t, 0.3, 0.8), dive = ramp(t, 0.88, 1.25), land = ramp(t, 1.25, 1.6);
     if (t < 0.88) walkTo(put(g, lerp(3.4, 0.4, ramp(t, 0.3, 0.88)), lerp(0.3, -0.5, ramp(t, 0.3, 0.88))), t, P('idle', { dir: t < 0.3 ? 0 : -0.9, face: 'shock', lean: t < 0.3 ? -0.1 : -0.16, arms: t < 0.3 ? [{ a: 2.7, e: 0.4 }, { a: 0.3, e: 0.3 }] : [{ a: 0.9, e: 0.4 }, { a: 1.3, e: 0.3 }] }), 2.4, 1.5);
     else { act(put(g, lerp(0.4, -2.0, dive), lerp(-0.5, -2.2, dive), 0.55 + 1.0 * Math.sin(Math.PI * dive) - 0.3 * land), t, [[0, P('handsUp', { face: 'shock', dir: -0.5 })]]); g.userData.card.rotation.z = 1.35 * dive; }
     const pp = fly([3.1, 2.9, 0.3], [-2.0, 1.45, -1.8], kr, 1.6); if (t > 0.3) PH(s, { pos: pp, rot: [6 * kr, 0.2, 5 * kr], sc: 1.0 }, GC(T)); }, { place: 'ALWAYS 5 MINUTES AWAY' }),
-  // HOOK 1: the contradiction: his friends have waited 40 minutes (the tower of empty plates)
-  S(1, 0.56, 'restaurant', 'golden', d => RIG.push(RT, { az: 8, d0: 9.4, d1: 6.0, h0: 3.4, h1: 2.4, fov0: 40, fov1: 36, dur: d }), (s, p, t, T, c) => {
+  // the contradiction: the restaurant from high above, a tower of plates, nobody at the table but empties
+  S(1, 0.56, 'restaurant', 'golden', d => CH([[0, RT, 25, 12, 7.2, 42], [1, RT, 8, 7.4, 2.9, 38]])(d), (s, p, t, T, c) => {
     seat(c.f1, 'f1', t, [[0, SIT('neutral', { arms: [{ a: 0.3, e: 3.2 }, { a: 0.3, e: 0.5 }], tilt: 0.05 })], [1.0, SIT('lidded', { arms: [{ a: 0.3, e: 3.2 }, { a: 0.3, e: 0.5 }], tilt: 0.1 })]]);
-    seat(c.f2, 'f2', t, [[0, SIT('worried')], [0.8, SIT('lidded')]]); seat(c.f3, 'f3', t, [[0, SIT('neutral')], [1.0, SIT('frown')]]); }, { place: '40 MINUTES WAITING' }),
-  // 2 "He kept texting the same thing"
-  S(2, 0, 'bedroom', 'golden', d => RIG.orbit([-2.1, 2.2, -2.0], { az0: 14, az1: -6, d: 5.4, h: 2.9, fov: 34, dur: d }), (s, p, t, T, c) => {
-    BEDG(c, t, [[0, BP('smile')], [1.2, BP('smug')]]); PH(s, { ...PB, glow: 0 }, GC(T, { typed: typed("5 minutes away.", A(2, 0.45), A(3, 0.2), T) })); }),
-  // 3 "5 minutes away."
-  S(3, 0, 'bedroom', 'golden', d => RIG.push(PB.pos, { az: -8, d0: 3.4, d1: 2.4, h0: 2.5, h1: 2.4, fov0: 34, fov1: 28, dur: d }), (s, p, t, T, c) => {
-    BEDG(c, t, [[0, BP('smug')]]); PH(s, { ...PB, sc: 1.1 }, GC(T, { tap: { x: 318, y: 662, k: (t - 0.3) / 0.3 } })); }, { dof: 0 }),
-  // 4a "stuck in traffic": the lie on the phone
-  S(4, 0, 'bedroom', 'golden', d => RIG.push(PB.pos, { az: 10, d0: 3.0, d1: 2.4, h0: 2.5, h1: 2.4, fov0: 32, fov1: 28, dur: d }), (s, p, t, T, c) => {
-    BEDG(c, t, [[0, BP('smile')]]); PH(s, { ...PB, sc: 1.1 }, GC(T)); }),
-  // 4b ...and Dan, checking his watch
-  S(4, 0.55, 'restaurant', 'golden', d => RIG.push([-2.7, 2.0, -0.1], { az: 10, d0: 5.4, d1: 3.6, h0: 2.6, h1: 2.4, fov0: 36, fov1: 32, dur: d }), (s, p, t, T, c) => {
-    seat(c.f1, 'f1', t, [[0, SIT('angry', { arms: [{ a: 0.3, e: 0.5 }, { a: 1.2, e: 2.9 }] })], [0.8, SIT('frown', { arms: [{ a: 0.3, e: 0.5 }, { a: 1.2, e: 2.9 }] })]]); seat(c.f2, 'f2', t, [[0, SIT('lidded')]]); }),
-  // 5a "couldn't find parking": he is lying with his feet up
-  S(5, 0, 'bedroom', 'golden', d => RIG.loom([-2.2, 2.4, -2.2], { az: -10, d0: 7.6, d1: 5.4, h: 2.8, fov: 36, dur: d }), (s, p, t, T, c) => {
-    BEDG(c, t, [[0, BP('smug', { lean: -0.12 })], [1.0, BP('laugh', { lean: -0.12 })]]); PH(s, { ...PB, glow: 0 }, GC(T)); }),
-  // 5b the parking he claims: a street where every space is taken
-  S(5, 0.5, 'street', 'golden', d => RIG.track([-6.0, 1.6, 2.4], [5.0, 1.6, 2.4], { az: 0, d: 9.0, h: 2.6, lead: 0.2, fov: 40, dur: d }), (s, p, t, T, c) => { }, { place: 'NO PARKING ANYWHERE', dof: 0.2 }),
-  // 6a "a picture of himself outside the restaurant" (last weekend)
-  S(6, 0, 'street', 'golden', d => RIG.push([0.2, 2.0, 0.2], { az: -10, d0: 6.4, d1: 4.4, h0: 2.2, h1: 2.4, fov0: 38, fov1: 34, dur: d }), (s, p, t, T, c) => {
-    act(put(c.guy, 0.2, 0.2), t, [[0, P('idle', { face: 'happy', arms: [{ a: 0.4, e: 0.3 }, { a: 2.7, e: 0.2 }] })], [1.0, P('present', { face: 'smile' })]]); }),
-  // 6b sending it
-  S(6, 0.5, 'bedroom', 'golden', d => RIG.push(PB.pos, { az: 8, d0: 3.2, d1: 2.4, h0: 2.5, h1: 2.4, fov0: 32, fov1: 27, dur: d }), (s, p, t, T, c) => {
-    BEDG(c, t, [[0, BP('smug')], [1.0, BP('happy')]]); PH(s, { ...PB, sc: 1.1 }, { screen: 'pic', T, tap: { x: 180, y: 654, k: (t - 0.9) / 0.3 } }); }),
-  // 7 "There was just one problem": the friends lean in
-  S(7, 0, 'restaurant', 'golden', d => RIG.push([-1.8, 2.0, -0.1], { az: 0, d0: 6.4, d1: 4.2, h0: 2.6, h1: 2.4, fov0: 36, fov1: 32, dur: d }), (s, p, t, T, c) => {
-    seat(c.f1, 'f1', t, [[0, SIT('think')]]); seat(c.f2, 'f2', t, [[0, SIT('worried')], [0.8, SIT('lidded')]]); seat(c.f3, 'f3', t, [[0, SIT('neutral')], [0.8, SIT('smug')]]); PH(s, { pos: [-1.8, 1.55, 1.2], rot: [-0.7, 0, 0], sc: 0.8 }, { screen: 'pic', T }); }),
-  // 8 "The picture was from last weekend": the stamp slams down
-  S(8, 0, 'restaurant', 'golden', d => RIG.push([-1.8, 1.9, 1.2], { az: 0, d0: 3.8, d1: 2.4, h0: 2.2, h1: 2.0, fov0: 34, fov1: 28, dur: d }), (s, p, t, T, c) => {
-    PH(s, { pos: [-1.8, 1.95, 1.2], rot: [0, 0, 0], sc: 1.3 }, { screen: 'pic', T, stamp: (t - 0.5) / 0.15 }); }, { place: 'LAST WEEKEND', dof: 0 }),
-  // 9 "His friends eventually got suspicious"
-  S(9, 0, 'restaurant', 'golden', d => RIG.orbit([-1.8, 2.1, -0.1], { az0: -16, az1: 14, d: 4.8, h: 2.5, fov: 34, dur: d }), (s, p, t, T, c) => {
-    seat(c.f1, 'f1', t, [[0, SIT('smug', { dir: 0.2 })], [1.0, SIT('smug', { dir: -0.2, arms: [{ a: 0.3, e: 3.2 }, { a: 0.3, e: 0.5 }] })]]); seat(c.f2, 'f2', t, [[0, SIT('lidded', { dir: -0.3 })], [1.0, SIT('worried', { dir: 0.3 })]]); seat(c.f3, 'f3', t, [[0, SIT('frown', { dir: 0.2 })]]); }),
-  // 10 "One of them called him"
-  S(10, 0, 'restaurant', 'golden', d => RIG.push([-2.7, 2.1, -0.1], { az: 12, d0: 4.2, d1: 3.2, h0: 2.5, h1: 2.4, fov0: 34, fov1: 30, dur: d }), (s, p, t, T, c) => {
-    seat(c.f1, 'f1', t, [[0, SIT('determined', { arms: [{ a: 0.3, e: 0.5 }, { a: 2.4, e: 2.5 }], hold: [null, 'mobile'] })]]); PH(s, { pos: [-2.2, 1.75, 0.5], rot: [0, 0.3, 0], sc: 0.55 }, { screen: 'call', name: 'Ben', col: '#2f7f86', T }); }),
-  // 11 "He answered immediately, pretending to be out of breath": still lying in bed
-  S(11, 0, 'bedroom', 'golden', d => RIG.push([-2.2, 2.4, -2.4], { az: 6, d0: 5.4, d1: 3.6, h0: 2.8, h1: 2.5, fov0: 36, fov1: 31, dur: d }), (s, p, t, T, c) => {
-    BEDG(c, t, [[0, BP('shock')], [0.5, BP('worried', { lean: 0.05 })], [1.4, BP('worried', { lean: 0.05 })]]); c.pj.userData.pose.lean += 0.04 * Math.sin(T * 22);
-    PH(s, { pos: [-1.95, 2.3, -2.2], rot: [0, 0.3, -0.2], sc: 0.6 }, { screen: 'call', name: 'Dan', active: true, timer: '00:02', T }); }),
-  // 12 "Bro, I'm literally running there!": wide on the bed, flailing
-  S(12, 0, 'bedroom', 'golden', d => RIG.push([-2.2, 2.2, -2.2], { az: -4, d0: 9.0, d1: 7.4, h0: 3.6, h1: 3.2, fov0: 40, fov1: 38, dur: d }), (s, p, t, T, c) => {
-    const a = Math.sin(T * 14); BEDG(c, t, [[0, BP('laugh', { arms: [{ a: 1.0 + 0.6 * a, e: 1.0 }, { a: 1.3, e: 1.4 }] })]]); c.pj.userData.pose.lean -= 0.1; c.pj.position.y += 0.04 * Math.abs(a);
-    PH(s, { pos: [-1.95, 2.3, -2.2], rot: [0, 0.3, -0.2], sc: 0.6 }, { screen: 'call', name: 'Dan', active: true, timer: '00:05', T }); }, { place: 'ALLEGEDLY RUNNING' }),
-  // 13 "Then his friend asked"
-  S(13, 0, 'restaurant', 'golden', d => RIG.push([-2.7, 2.1, -0.1], { az: -10, d0: 3.6, d1: 3.0, h0: 2.4, h1: 2.4, fov0: 32, fov1: 28, dur: d }), (s, p, t, T, c) => {
-    seat(c.f1, 'f1', t, [[0, SIT('smug', { arms: [{ a: 0.3, e: 0.5 }, { a: 2.4, e: 2.5 }], hold: [null, 'mobile'] })]]); PH(s, { pos: [-2.2, 1.75, 0.5], rot: [0, 0.3, 0], sc: 0.55 }, { screen: 'call', name: 'Ben', col: '#2f7f86', active: true, T }); }, { dof: 0.4 }),
-  // 14 "What's the name of the restaurant?"
-  S(14, 0, 'restaurant', 'golden', d => RIG.push([-2.7, 2.2, -0.1], { az: 4, d0: 3.4, d1: 2.2, h0: 2.4, h1: 2.4, fov0: 30, fov1: 26, dur: d }), (s, p, t, T, c) => {
-    seat(c.f1, 'f1', t, [[0, SIT('smug', { arms: [{ a: 0.3, e: 0.5 }, { a: 2.4, e: 2.5 }], hold: [null, 'mobile'] })], [1.4, SIT('laugh', { arms: [{ a: 0.3, e: 0.5 }, { a: 2.4, e: 2.5 }], hold: [null, 'mobile'] })]]); talk(c.f1.userData, T, [[A(14, 0), A(14, 0.7)]]); }),
-  // 15 "He went silent": the dolly-zoom
-  S(15, 0, 'bedroom', 'golden', d => RIG.dollyZoom([-2.2, 2.3, -2.6], { az: 0, d0: 3.4, d1: 6.8, h: 2.3, fov0: 36, dur: d }), (s, p, t, T, c) => {
-    BEDG(c, t, [[0, BP('shock')]]); PH(s, { pos: [-1.95, 2.3, -2.2], rot: [0, 0.3, -0.2], sc: 0.6 }, { screen: 'call', name: 'Dan', active: true, timer: '00:14', T }); }),
-  // 16 "He didn't know."
-  S(16, 0, 'bedroom', 'golden', d => RIG.push([-2.2, 2.3, -2.6], { az: -6, d0: 3.4, d1: 2.4, h0: 2.4, h1: 2.4, fov0: 32, fov1: 26, dur: d }), (s, p, t, T, c) => {
-    BEDG(c, t, [[0, BP('worried', { tilt: 0.1 })], [0.4, BP('shock', { tilt: -0.1 })]]); c.pj.userData.pose.tilt += 0.08 * Math.sin(T * 9); }, { dof: 0.3 }),
-  // 17 "Because he was still sitting at home": pull back, pyjamas and all
-  S(17, 0, 'bedroom', 'golden', d => RIG.crane([-2.2, 2.0, -2.4], { az: -8, d: 7.8, h0: 2.6, h1: 4.2, fov: 40, dur: d }), (s, p, t, T, c) => {
-    BEDG(c, t, [[0, BP('worried')], [1.2, BP('lidded')]]); }, { place: 'STILL AT HOME' }),
-  // 18 "His friend laughed"
-  S(18, 0, 'restaurant', 'golden', d => RIG.push([-2.7, 2.1, -0.1], { az: 10, d0: 3.6, d1: 2.6, h0: 2.4, h1: 2.4, fov0: 32, fov1: 28, dur: d }), (s, p, t, T, c) => {
-    seat(c.f1, 'f1', t, [[0, SIT('laugh', { lean: 0.1 })], [0.4, SIT('laugh', { lean: -0.1 })], [0.8, SIT('laugh', { lean: 0.1 })]]); c.f1.userData.pose.lean += 0.05 * Math.sin(T * 18); }),
-  // 19a "We're not even at the restaurant": the table is empty (no plates, nobody)
-  S(19, 0, 'restaurant', 'golden', d => RIG.push([-1.8, 1.6, 0.5], { az: 0, d0: 7.4, d1: 5.2, h0: 3.0, h1: 2.6, fov0: 40, fov1: 36, dur: d }), (s, p, t, T, c) => { s.tower.visible = false; }, { place: 'THE RESTAURANT: EMPTY' }),
-  // 19b ...Dan is at home in the kitchen
-  S(19, 0.35, 'kitchen', 'golden', d => RIG.push([1.6, 2.0, -0.3], { az: -8, d0: 8.0, d1: 5.4, h0: 3.6, h1: 2.6, fov0: 42, fov1: 36, dur: d }), (s, p, t, T, c) => {
-    act(put(c.f1, 1.6, -0.5), t, [[0, P('idle', { face: 'laugh', hold: [null, 'mobile'], arms: [{ a: 0.3, e: 0.3 }, { a: 2.4, e: 2.5 }] })], [1.5, P('idle', { face: 'smug', hold: [null, 'mobile'], arms: [{ a: 0.3, e: 0.3 }, { a: 2.4, e: 2.5 }] })]]); }, { place: 'DAN: AT HOME' }),
-  // 20 "The guy looked confused"
-  S(20, 0, 'bedroom', 'golden', d => RIG.push([-2.2, 2.3, -2.6], { az: 8, d0: 3.8, d1: 2.8, h0: 2.4, h1: 2.4, fov0: 32, fov1: 28, dur: d }), (s, p, t, T, c) => {
-    BEDG(c, t, [[0, BP('worried', { tilt: 0.12 })], [0.6, BP('worried', { tilt: -0.12 })]]); }),
-  // 21 "What?"
-  S(21, 0, 'bedroom', 'golden', d => RIG.hold([-2.2, 2.3, -2.6], { az: 0, d: 1.9, h: 2.35, fov: 26, dur: d }), (s, p, t, T, c) => { BEDG(c, t, [[0, BP('shock')]]); talk(c.pj.userData, T, [[A(21, 0), A(21, 1)]]); }, { dof: 0 }),
-  // 22 "His friend replied"
-  S(22, 0, 'kitchen', 'golden', d => RIG.hold([1.6, 2.2, -0.5], { az: 6, d: 3.4, h: 2.4, fov: 32, dur: d }), (s, p, t, T, c) => {
-    act(put(c.f1, 1.6, -0.5), t, [[0, P('idle', { face: 'smug', hold: [null, 'mobile'], arms: [{ a: 0.3, e: 0.3 }, { a: 2.4, e: 2.5 }] })]]); }),
-  // 23 "We're all still at home too": three homes
-  S(23, 0, 'kitchen', 'golden', d => RIG.push([1.6, 2.1, -0.5], { az: -12, d0: 4.4, d1: 3.4, h0: 2.5, h1: 2.4, fov0: 34, fov1: 30, dur: d }), (s, p, t, T, c) => {
-    act(put(c.f1, 1.6, -0.5), t, [[0, P('idle', { face: 'smug', arms: [{ a: 0.3, e: 0.3 }, { a: 2.4, e: 2.5 }], hold: [null, 'mobile'] })]]); talk(c.f1.userData, T, [[A(23, 0), A(23, 0.3)]]); }, { place: 'DAN: AT HOME' }),
-  S(23, 0.33, 'bedroom', 'golden', d => RIG.push([-4.6, 1.6, 2.2], { az: 16, d0: 6.2, d1: 4.4, h0: 2.8, h1: 2.4, fov0: 38, fov1: 34, dur: d }), (s, p, t, T, c) => {
-    act(put(c.f2, -4.4, 2.3, 0.2), t, [[0, SIT('laugh')], [1.0, SIT('happy', { tilt: 0.1 })]]); }, { place: 'MIA: AT HOME' }),
-  S(23, 0.66, 'kitchen', 'golden', d => RIG.push([-1.0, 1.8, 0.8], { az: 12, d0: 6.4, d1: 4.6, h0: 2.8, h1: 2.4, fov0: 38, fov1: 34, dur: d }), (s, p, t, T, c) => {
-    act(put(c.f3, -1.0, 0.8), t, [[0, P('idle', { face: 'smile', hold: ['cup', null], arms: [{ a: 1.0, e: 1.5 }, { a: 0.3, e: 0.3 }] })], [1.0, P('idle', { face: 'happy', hold: ['cup', null], arms: [{ a: 1.0, e: 1.5 }, { a: 0.3, e: 0.3 }] })]]); }, { place: 'LEO: AT HOME' }),
-  // 24 "There was a pause."
-  S(24, 0, 'bedroom', 'night', d => RIG.push([-2.2, 2.3, -2.6], { az: -4, d0: 6.6, d1: 4.2, h0: 2.8, h1: 2.4, fov0: 38, fov1: 32, dur: d }), (s, p, t, T, c) => {
-    BEDG(c, t, [[0, BP('lidded')]]); PH(s, { pos: [-1.95, 2.3, -2.2], rot: [0, 0.3, -0.2], sc: 0.6, glow: 3 }, { screen: 'call', name: 'Dan', active: true, timer: '00:31', T }); }),
-  // 25 "Then the group chat received one final message": someone is typing
-  S(25, 0, 'bedroom', 'night', d => RIG.push(PB.pos, { az: 6, d0: 4.2, d1: 2.6, h0: 2.6, h1: 2.4, fov0: 36, fov1: 28, dur: d }), (s, p, t, T, c) => {
-    BEDG(c, t, [[0, BP('worried')], [1.4, BP('shock')]]); PH(s, { ...PB, sc: 1.05, glow: 5 }, GC(T, { dots: true })); }),
-  // 26 "Guys, I'm 5 minutes away."
-  S(26, 0, 'bedroom', 'night', d => RIG.hold(PB.pos, { az: 0, d: 2.9, h: 2.4, fov: 26, dur: d }), (s, p, t, T, c) => {
+    seat(c.f2, 'f2', t, [[0, SIT('worried')], [0.8, SIT('lidded')]]); seat(c.f3, 'f3', t, [[0, SIT('neutral')], [1.0, SIT('frown')]]); DIN(c, t, T); }, { place: '40 MINUTES WAITING' }),
+  // 2-3: one long take in the bedroom: wide from above-left, round to a profile, in over his shoulder to the phone
+  S(2, 0, 'bedroom', 'golden', CH([[0, BEDP, -22, 7.0, 5.2, 40], [0.45, BEDP, -50, 4.6, 2.9, 36], [0.75, PB.pos, -34, 4.2, 2.6, 32], [1, PB.pos, -26, 3.0, 2.5, 28]]), (s, p, t, T, c) => {
+    BEDG(c, t, [[0, BP('smile')], [1.8, BP('smug')]]); PH(s, { ...PHAND, sc: lerp(0.6, 1.0, ramp(p, 0.55, 0.9)), pos: [lerp(-1.75, -1.9, ramp(p, 0.55, 0.9)), 2.3, lerp(-2.1, -1.6, ramp(p, 0.55, 0.9))] }, GC(T, { typed: typed("5 minutes away.", A(2, 0.45), A(3, 0.2), T), tap: { x: 318, y: 662, k: (T - A(3, 0.2)) / 0.3 } })); }, { dof: 0.1 }),
+  // 4: Dan checks his watch: low angle from the side
+  S(4, 0, 'restaurant', 'golden', CH([[0, [-2.4, 1.9, 0], -40, 5.6, 1.2, 38], [1, [-2.0, 2.1, 0], -30, 6.0, 1.9, 34]]), (s, p, t, T, c) => {
+    seat(c.f1, 'f1', t, [[0, SIT('angry', { arms: [{ a: 0.3, e: 0.5 }, { a: 1.2, e: 2.9 }] })], [1.0, SIT('frown', { arms: [{ a: 0.3, e: 0.5 }, { a: 1.2, e: 2.9 }] })]]); seat(c.f2, 'f2', t, [[0, SIT('lidded')]]); seat(c.f3, 'f3', t, [[0, SIT('frown')]]); DIN(c, t, T); }),
+  // 5: "couldn't find parking": the street, a travelling shot past every taken space
+  S(5, 0, 'street', 'golden', d => RIG.track([-6.0, 1.6, 2.4], [5.0, 1.6, 2.4], { az: 28, d: 9.0, h: 3.6, lead: 0.2, fov: 40, dur: d }), () => { }, { place: 'NO PARKING ANYWHERE' }),
+  // 6: the "picture outside the restaurant": a low three-quarter on the storefront, he poses, the camera swings round
+  S(6, 0, 'street', 'golden', CH([[0, [0.2, 1.9, 0.2], 40, 8.4, 1.4, 40], [1, [0.2, 2.0, 0.2], 12, 6.2, 1.9, 34]]), (s, p, t, T, c) => {
+    act(put(c.guy, 0.2, 0.2), t, [[0, P('idle', { face: 'happy', arms: [{ a: 0.4, e: 0.3 }, { a: 2.7, e: 0.2 }] })], [1.2, P('present', { face: 'smile' })]]); }),
+  // 7: the friends round the phone: high, from the front-right
+  S(7, 0, 'restaurant', 'golden', CH([[0, [-1.8, 1.8, 0.2], 48, 9.0, 4.6, 38], [1, [-1.8, 2.0, 0.2], 30, 6.6, 3.2, 34]]), (s, p, t, T, c) => {
+    seat(c.f1, 'f1', t, [[0, SIT('think')]]); seat(c.f2, 'f2', t, [[0, SIT('worried')], [0.8, SIT('lidded')]]); seat(c.f3, 'f3', t, [[0, SIT('neutral')], [0.8, SIT('smug')]]); DIN(c, t, T); PH(s, { pos: [-1.8, 1.55, 1.2], rot: [-0.7, 0, 0], sc: 0.8 }, { screen: 'pic', T }); }),
+  // 8: the stamp
+  S(8, 0, 'restaurant', 'golden', d => RIG.push([-1.8, 1.9, 1.2], { az: -22, d0: 4.2, d1: 2.8, h0: 2.4, h1: 2.0, fov0: 34, fov1: 28, dur: d }), (s, p, t, T, c) => {
+    seat(c.f2, 'f2', t, [[0, SIT('shock')]]); PH(s, { pos: [-1.8, 1.95, 1.2], rot: [0, 0.2, 0], sc: 1.3 }, { screen: 'pic', T, stamp: (t - 0.5) / 0.15 }); }, { place: 'LAST WEEKEND', dof: 0 }),
+  // 9: suspicion: a slow orbit round the table from a raised angle
+  S(9, 0, 'restaurant', 'golden', d => RIG.orbit([-1.8, 2.1, -0.1], { az0: -55, az1: 35, d: 8.2, h: 3.8, fov: 36, dur: d }), (s, p, t, T, c) => {
+    seat(c.f1, 'f1', t, [[0, SIT('smug', { dir: 0.2 })], [1.0, SIT('smug', { dir: -0.2, arms: [{ a: 0.3, e: 3.2 }, { a: 0.3, e: 0.5 }] })]]); seat(c.f2, 'f2', t, [[0, SIT('lidded', { dir: -0.3 })], [1.0, SIT('worried', { dir: 0.3 })]]); seat(c.f3, 'f3', t, [[0, SIT('frown', { dir: 0.2 })]]); DIN(c, t, T); }),
+  // 10: the call, Dan, medium from the left
+  S(10, 0, 'restaurant', 'golden', CH([[0, [-2.7, 2.0, -0.1], -38, 6.6, 2.0, 36], [1, [-2.7, 2.1, -0.1], -22, 5.4, 2.3, 32]]), (s, p, t, T, c) => {
+    seat(c.f1, 'f1', t, [[0, SIT('determined', { arms: [{ a: 0.3, e: 0.5 }, { a: 2.4, e: 2.5 }], hold: [null, 'mobile'] })]]); seat(c.f2, 'f2', t, [[0, SIT('worried')]]); PH(s, { pos: [-2.2, 1.75, 0.5], rot: [0, 0.3, 0], sc: 0.55 }, { screen: 'call', name: 'Ben', col: '#2f7f86', T }); DIN(c, t, T); }),
+  // 11-12: one take in the bedroom: tight on the breathless answer, then pulling out to the wide: he is lying in bed
+  S(11, 0, 'bedroom', 'golden', CH([[0, [-2.1, 2.4, -2.4], 24, 4.0, 2.6, 32], [0.4, [-2.1, 2.3, -2.4], 34, 6.4, 3.0, 36], [1, [-2.2, 2.0, -2.4], 40, 8.6, 5.0, 42]]), (s, p, t, T, c) => {
+    const a = Math.sin(T * 14), fast = ramp(T, A(12, 0), A(12, 0.1));
+    BEDG(c, t, [[0, BP('shock')], [0.5, BP('worried', { lean: 0.05 })], [2.4, BP('laugh', { arms: [{ a: 1.0 + 0.6 * a * fast, e: 1.0 }, { a: 1.3, e: 1.4 }] })]]); c.pj.userData.pose.lean += 0.04 * Math.sin(T * 22) - 0.1 * fast; c.pj.position.y += 0.04 * Math.abs(a) * fast;
+    PH(s, { pos: [-1.95, 2.3, -2.2], rot: [0, 0.3, -0.2], sc: 0.6 }, { screen: 'call', name: 'Dan', active: true, timer: T < A(12, 0) ? '00:02' : '00:05', T }); }, { place: (t, d) => t > d * 0.45 ? 'ALLEGEDLY RUNNING' : null }),
+  // 13-14: Dan, low, the camera drifting in
+  S(13, 0, 'restaurant', 'golden', CH([[0, [-2.6, 2.1, 0], 46, 7.2, 1.4, 38], [1, [-2.6, 2.2, 0], 22, 4.6, 2.2, 32]]), (s, p, t, T, c) => {
+    seat(c.f1, 'f1', t, [[0, SIT('smug', { arms: [{ a: 0.3, e: 0.5 }, { a: 2.4, e: 2.5 }], hold: [null, 'mobile'] })], [2.4, SIT('laugh', { arms: [{ a: 0.3, e: 0.5 }, { a: 2.4, e: 2.5 }], hold: [null, 'mobile'] })]]); seat(c.f2, 'f2', t, [[0, SIT('lidded')]]); seat(c.f3, 'f3', t, [[0, SIT('smug')]]); DIN(c, t, T); talk(c.f1.userData, T, [[A(14, 0), A(14, 0.7)]]); }),
+  // 15-16: the vertigo on a high 3/4
+  S(15, 0, 'bedroom', 'golden', d => RIG.dollyZoom([-2.2, 2.3, -2.6], { az: 28, d0: 4.6, d1: 7.6, h: 3.6, fov0: 36, dur: d }), (s, p, t, T, c) => {
+    BEDG(c, t, [[0, BP('shock')], [1.4, BP('worried', { tilt: 0.1 })], [2.0, BP('shock', { tilt: -0.1 })]]); c.pj.userData.pose.tilt += 0.06 * Math.sin(T * 9) * ramp(t, 1.2, 1.6); PH(s, PHAND, { screen: 'call', name: 'Dan', active: true, timer: '00:14', T }); }),
+  // 17: "still sitting at home": pulling up and back to a high wide
+  S(17, 0, 'bedroom', 'golden', d => RIG.crane([-2.2, 2.0, -2.4], { az: 26, d: 8.4, h0: 2.2, h1: 6.2, fov: 42, dur: d }), (s, p, t, T, c) => {
+    BEDG(c, t, [[0, BP('worried')], [1.2, BP('lidded')]]); PH(s, PHAND, GC(T)); }, { place: 'STILL AT HOME' }),
+  // 18: Dan laughs (still at the restaurant, he thinks)
+  S(18, 0, 'restaurant', 'golden', d => RIG.orbit([-2.7, 2.1, -0.1], { az0: 38, az1: 16, d: 6.4, h: 2.4, fov: 34, dur: d }), (s, p, t, T, c) => {
+    seat(c.f1, 'f1', t, [[0, SIT('laugh', { lean: 0.1 })], [0.4, SIT('laugh', { lean: -0.1 })], [0.8, SIT('laugh', { lean: 0.1 })]]); c.f1.userData.pose.lean += 0.05 * Math.sin(T * 18); seat(c.f2, 'f2', t, [[0, SIT('lidded')]]); seat(c.f3, 'f3', t, [[0, SIT('smug')]]); DIN(c, t, T); }),
+  // 19: the empty restaurant, high and wide
+  S(19, 0.12, 'restaurant', 'golden', d => RIG.crane(RT, { az: -30, d: 10.0, h0: 3.0, h1: 6.4, fov: 42, dur: d }), (s, p, t, T, c) => { s.tower.visible = false; }, { place: 'THE RESTAURANT: EMPTY' }),
+  // 19: Dan, at home: a long lens from the far side of his kitchen
+  S(19, 0.5, 'kitchen', 'golden', d => RIG.push([1.6, 2.0, -0.4], { az: 38, d0: 9.6, d1: 6.4, h0: 3.2, h1: 2.2, fov0: 42, fov1: 36, dur: d }), (s, p, t, T, c) => { danK('laugh', t, T); }, { place: 'DAN: AT HOME' }),
+  // 20-21: Ben, confused, from below and to the side; "What?" snaps in
+  S(20, 0, 'bedroom', 'golden', CH([[0, [-2.1, 2.3, -2.5], -36, 6.0, 1.3, 36], [0.6, [-2.1, 2.3, -2.5], -24, 5.2, 1.8, 34], [0.62, [-2.1, 2.4, -2.5], 0, 3.2, 2.4, 28], [1, [-2.1, 2.4, -2.5], 0, 2.6, 2.4, 26]]), (s, p, t, T, c) => {
+    BEDG(c, t, [[0, BP('worried', { tilt: 0.12 })], [0.6, BP('worried', { tilt: -0.12 })], [1.0, BP('shock')]]); talk(c.pj.userData, T, [[A(21, 0), A(21, 1)]]); PH(s, PHAND, { screen: 'call', name: 'Dan', active: true, timer: '00:20', T }); }),
+  // 22: Dan answers
+  S(22, 0, 'kitchen', 'golden', d => RIG.hold([1.6, 2.1, -0.5], { az: -44, d: 7.0, h: 1.8, fov: 36, dur: d }), (s, p, t, T, c) => { danK('smug', t, T); }),
+  // 23: three homes, three rooms
+  S(23, 0, 'living', 'golden', d => RIG.push([MIA[0], 2.0, MIA[1]], { az: -30, d0: 9.0, d1: 6.4, h0: 3.2, h1: 2.4, fov0: 40, fov1: 36, dur: d }), (s, p, t, T, c) => {
+    act(put(c.f2, MIA[0], MIA[1] + 0.2, 0.2), t, [[0, SIT('laugh', { dir: 0.1 })], [1.0, SIT('happy', { tilt: 0.1 })]]); }, { place: 'MIA: AT HOME' }),
+  S(23, 0.33, 'den', 'golden', d => RIG.push([LEO[0], 2.0, LEO[1]], { az: 36, d0: 8.8, d1: 6.2, h0: 1.6, h1: 2.4, fov0: 40, fov1: 36, dur: d }), (s, p, t, T, c) => {
+    act(put(c.f3, LEO[0], LEO[1] + 1.2, 0.18), t, [[0, SIT('smile', { dir: -0.1 })], [1.0, SIT('happy', { dir: -0.1 })]]); }, { place: 'LEO: AT HOME' }),
+  S(23, 0.66, 'kitchen', 'golden', d => RIG.push([DAN[0], 2.1, DAN[1]], { az: 14, d0: 8.2, d1: 6.2, h0: 4.4, h1: 2.6, fov0: 40, fov1: 36, dur: d }), (s, p, t, T, c) => { danK('smile', t, T); }, { place: 'DAN: AT HOME' }),
+  // 24: the pause: night, a low wide
+  S(24, 0, 'bedroom', 'night', d => RIG.push([-2.2, 2.0, -2.4], { az: 18, d0: 8.0, d1: 6.2, h0: 1.2, h1: 2.0, fov0: 42, fov1: 38, dur: d }), (s, p, t, T, c) => {
+    BEDG(c, t, [[0, BP('lidded')]]); PH(s, { ...PHAND, glow: 3 }, { screen: 'call', name: 'Dan', active: true, timer: '00:31', T }); }),
+  // 25-26: the final message: wide from the foot of the bed, in to the screen
+  S(25, 0, 'bedroom', 'night', CH([[0, BEDP, 42, 9.0, 3.8, 40], [0.5, PB.pos, 24, 5.0, 2.8, 34], [1, PB.pos, 20, 3.0, 2.5, 28]]), (s, p, t, T, c) => {
+    BEDG(c, t, [[0, BP('worried')], [1.4, BP('shock')]]); PH(s, { ...PB, sc: 1.0, glow: 5 }, GC(T, { dots: true })); }),
+  S(26, 0, 'bedroom', 'night', d => RIG.push(PB.pos, { az: -30, d0: 3.6, d1: 2.6, h0: 2.8, h1: 2.4, fov0: 30, fov1: 26, dur: d }), (s, p, t, T, c) => {
     BEDG(c, t, [[0, BP('shock')]]); PH(s, { ...PB, sc: 1.05, glow: 5 }, GC(T, { hl: 0.5 + 0.5 * Math.sin(T * 6) })); }, { dof: 0 }),
-  // 27 "Nobody knew who sent it.": four faces, four homes
-  S(27, 0, 'kitchen', 'night', d => RIG.push([1.6, 2.2, -0.5], { az: 0, d0: 4.4, d1: 3.4, h0: 2.5, h1: 2.4, fov0: 34, fov1: 30, dur: d }), (s, p, t, T, c) => {
-    act(put(c.f1, 1.6, -0.5), t, [[0, P('idle', { face: 'shock', arms: [{ a: 0.3, e: 0.3 }, { a: 0.3, e: 0.3 }] })]]); }),
-  S(27, 0.34, 'bedroom', 'night', d => RIG.push([-4.6, 1.8, 2.2], { az: 16, d0: 5.4, d1: 4.2, h0: 2.8, h1: 2.4, fov0: 36, fov1: 32, dur: d }), (s, p, t, T, c) => {
-    act(put(c.f2, -4.4, 2.3, 0.2), t, [[0, SIT('shock')]]); }),
-  S(27, 0.62, 'bedroom', 'night', d => RIG.crane([-2.2, 2.0, -2.4], { az: -4, d: 6.4, h0: 2.4, h1: 3.4, fov: 38, dur: d }), (s, p, t, T, c) => {
-    BEDG(c, t, [[0, BP('worried')], [1.0, BP('shock')]]); PH(s, { ...PB, sc: 0.9, glow: 4 }, GC(T)); }),
+  // 27: four rooms, four faces
+  S(27, 0, 'kitchen', 'night', d => RIG.push([DAN[0], 2.1, DAN[1]], { az: -20, d0: 8.0, d1: 6.0, h0: 2.0, h1: 2.4, fov0: 38, fov1: 34, dur: d }), (s, p, t, T, c) => { danK('shock', t, T); }),
+  S(27, 0.27, 'living', 'night', d => RIG.push([MIA[0], 2.0, MIA[1]], { az: 28, d0: 8.0, d1: 6.0, h0: 3.6, h1: 2.4, fov0: 38, fov1: 34, dur: d }), (s, p, t, T, c) => { act(put(c.f2, MIA[0], MIA[1] + 0.2, 0.2), t, [[0, SIT('shock')]]); }),
+  S(27, 0.54, 'den', 'night', d => RIG.push([LEO[0], 2.0, LEO[1]], { az: -28, d0: 8.0, d1: 6.0, h0: 1.8, h1: 2.4, fov0: 38, fov1: 34, dur: d }), (s, p, t, T, c) => { act(put(c.f3, LEO[0], LEO[1] + 1.2, 0.18), t, [[0, SIT('shock')]]); }),
+  S(27, 0.78, 'bedroom', 'night', d => RIG.crane([-2.2, 2.0, -2.4], { az: -6, d: 6.8, h0: 2.4, h1: 4.4, fov: 40, dur: d }), (s, p, t, T, c) => { BEDG(c, t, [[0, BP('worried')], [1.0, BP('shock')]]); PH(s, { ...PHAND, glow: 4 }, GC(T)); }),
 ];
 // a voice that skips the title line: no title shot, the title rides on the first shot as a chip
 SHOTS[0].place = 'ALWAYS 5 MINUTES AWAY';

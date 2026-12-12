@@ -1,4 +1,4 @@
-# The Guy Who Was Always 5 Minutes Away — v0.1.0
+# The Guy Who Was Always 5 Minutes Away — v0.1.1
 
 A vertical Short (720x1280, 30 fps) in the Rick's Clips style, three.js. Sets (from the 3D-world guide): a warm restaurant with a tower of empty plates, the street outside it (storefront, parked cars), a golden/night teen bedroom, a kitchen for the friends' homes. A live phone (group chat "Dinner crew", call screen, the photo with its LAST WEEKEND stamp) carries the story.
 
@@ -7,4 +7,6 @@ A vertical Short (720x1280, 30 fps) in the Rick's Clips style, three.js. Sets (f
 Timing comes from the voice (`audio/voice.mp3` = parking.mp3, aligned with Whisper into `audio/words.json`, 55.2 s). The voice skips the title line, so the title rides on the first shot as a chip.
 
 - `node stills.mjs out` — stills; `node director.mjs out` — the director's report; `node sfx.mjs out.wav` — effects.
-- Colab (T4): `five-minutes_render_v0.1.0.ipynb`. See `../LESSONS.md`.
+- Colab (T4): `five-minutes_render_v0.1.1.ipynb`. See `../LESSONS.md`.
+
+v0.1.1: every character has its own build, hat/hair and face marks (wide/pear/round/tall, beard, glasses, moustache, straw hat…); background diners; five sets (bedroom, restaurant, street, kitchen, living room, gamer den) instead of one; 3/4, profile, low and high camera angles and long takes that travel through several framings (the references: 61 % frontal, 40 % off eye level, long takes hold half the running time).
