@@ -1357,6 +1357,14 @@ for (const [l, fg] of [[5, [0.5, -0.32]], [9, [-0.52, -0.3]], [12, [0.48, 0.28, 
 for (const [l, r] of [[6, 0.07], [11, -0.06], [17, 0.08], [24, -0.07], [29, 0.05]]) SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6).roll = p => r * Math.sin(p * 3);
 for (const l of [3]) SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6).topdown = true;   // the cameras of this film are authored: no automatic pull-back, clamp or yaw
 SHOTS.sort((a, b) => a.at - b.at);
+// long takes: the reference holds 10-22 shots a minute and lets the camera travel through several framings. Neighbouring sentence shots are fused: the camera of the first runs on, a quick whip carries it to the framing of the second, the acting of each part stays its own.
+for (const [la, lb] of [[0, 1], [2, 3], [5, 6], [7, 8], [9, 10], [11, 12], [13, 14], [17, 18], [22, 23], [24, 25], [26, 27], [29, 30], [31, 32], [34, 35], [36, 37]]) {
+  const ia = SHOTS.findIndex(s => Math.abs(s.at - A(la, 0)) < 1e-6), ib = SHOTS.findIndex(s => Math.abs(s.at - A(lb, 0)) < 1e-6); if (ia < 0 || ib !== ia + 1) continue;
+  const a1 = SHOTS[ia], b1 = SHOTS[ib], da = b1.at - a1.at, WHIP = 0.32, db0 = Math.max(0.5, (SHOTS[ib + 1]?.at ?? DURATION) - b1.at);
+  SHOTS.splice(ia, 2, { ...a1, keysF: d => { const ka = a1.keysF(da), kb = b1.keysF(Math.max(0.6, d - da - WHIP)); return [...ka.map(k => [Math.min(k[0], da - 0.001), k[1], k[2], k[3]]), ...kb.map(k => [da + WHIP + k[0], k[1], k[2], k[3]])]; },
+    update(s, p, t, T) { if (T < b1.at) a1.update(s, t / da, t, T); else { const tb = T - b1.at; b1.update(s, tb / db0, tb, T); } }, pull: Math.max(a1.pull ?? 1.5, b1.pull ?? 1.5), fg: a1.fg ?? b1.fg, roll: a1.roll ?? b1.roll });
+}
+
 SHOTS.forEach((s, i) => { s.start = s.at; s.dur = Math.max(0.3, (SHOTS[i + 1]?.at ?? DURATION) - s.at); s.keys = s.keysF(s.dur); if (!s.tight) { const Z = s.zoom ?? 1.3; const B = SETB[s.set], R = WALLM[s.set] && ROOMB[s.set], cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v)); const YAWS = [0, -62, 48, 75, -40, 70, -75, 35, -70, 20], yw0 = YAWS[i % YAWS.length], yaw = (!R ? yw0 * 0.25 : Math.abs(yw0) > 100 && s.usesPhone ? yw0 * 0.4 : yw0) * Math.PI / 180, cy = Math.cos(yaw), sy = Math.sin(yaw);   // the camera goes round the subject (sides, three-quarter, reverse), not only from the front
     s.keys = s.keys.map(([t, p, l, f]) => { const q = [l[0] + (p[0] - l[0]) * Z, l[1] + (p[1] - l[1]) * Z, l[2] + (p[2] - l[2]) * Z]; { const dx = q[0] - l[0], dz = q[2] - l[2]; q[0] = l[0] + dx * cy + dz * sy; q[2] = l[2] - dx * sy + dz * cy; }
       if (R) return [t, [cl(q[0], R[0] + 1.7, R[1] - 1.7), cl(q[1], 0.7, 3.2), cl(q[2], R[2] + 1.7, R[3] - 1.7)], l, Math.min(68, f * (Z > 1.5 ? 1.6 : 1.35))];   // always inside the walls and under the ceiling

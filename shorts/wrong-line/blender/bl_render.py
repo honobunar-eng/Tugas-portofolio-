@@ -58,7 +58,10 @@ def compositor():
         else: gl.inputs['Type'].default_value = 'Fog Glow'; gl.inputs['Threshold'].default_value = 1.2; gl.inputs['Strength'].default_value = 0.4; gl.inputs['Size'].default_value = 0.5   # Blender 5: settings are inputs
         try: ld.inputs['Dispersion'].default_value = 0.004
         except Exception: ld.use_fit = False; ld.inputs[2].default_value = 0.004
-        ng.links.new(rl.outputs['Image'], gl.inputs['Image']); ng.links.new(gl.outputs['Image'], ld.inputs['Image']); ng.links.new(ld.outputs['Image'], go.inputs[0])
+        hs = ng.nodes.new('CompositorNodeHueSat')   # the references are more saturated than a plain AgX render
+        try: hs.inputs['Saturation'].default_value = 1.35
+        except Exception: hs.color_saturation = 1.35
+        ng.links.new(rl.outputs['Image'], gl.inputs['Image']); ng.links.new(gl.outputs['Image'], ld.inputs['Image']); ng.links.new(ld.outputs['Image'], hs.inputs['Image']); ng.links.new(hs.outputs['Image'], go.inputs[0])
         print('compositor: glare + dispersion on')
     except Exception as e: print('compositor skipped:', e)
 compositor()
@@ -165,7 +168,7 @@ def set_lights(mood):
         ar = bpy.data.objects.new('roomfill', bpy.data.lights.new('roomfill', 'AREA')); sc.collection.objects.link(ar); cur['lights'].append(ar)
         ar.data.shape = 'RECTANGLE'; ar.data.size = 18 if big else 11; ar.data.size_y = 20 if big else 7; ar.location = (0, -4.0 if big else 0, 4.4 if big else 4.15); ar.data.energy = 520 * (3.2 if big else 1) * m['hemi'] * m['env']; ar.data.color = lin(m['sky'])[:3]; ar.data.cycles.is_portal = False
     bg.inputs[0].default_value = (*lin(m['sky'])[:3], 1); bg.inputs[1].default_value = m['hemi'] * 0.55
-    sc.view_settings.exposure = math.log2(m['exp']) + 0.4
+    sc.view_settings.exposure = math.log2(m['exp']) - 0.1
     return m
 
 # ---------------------------------------------------------------- figures
