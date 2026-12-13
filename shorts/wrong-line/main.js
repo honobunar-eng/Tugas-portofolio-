@@ -876,7 +876,7 @@ makeSet('supermarket', (set, sc) => {
   for (let x = -8.4; x < 9; x += 2.4) { shelf(x, Z0 + 0.4, 2.3, 0); }
   for (let z = -4; z < 4; z += 2.4) { shelf(X0 + 0.4, z, 2.3, Math.PI / 2); shelf(X1 - 0.4, z, 2.3, -Math.PI / 2); }
   // the entrance wall: sliding glass doors, a welcome sign, cart bay
-  { block(sc, 5, 3.2, 0.12, paint('#9fc6e6', { roughness: 0.1 }), [0, 1.6, Z1 - 0.08]); block(sc, 0.14, 3.2, 0.2, steel, [0, 1.6, Z1 - 0.1]); block(sc, 5.2, 0.2, 0.2, steel, [0, 3.3, Z1 - 0.1]); const wt = canvasTex(512, 96, (c, w, h) => { c.fillStyle = '#17a350'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '900 60px Arial Black, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('WELCOME  •  EXIT', w / 2, h / 2 + 3); }); plane(sc, 3.2, 0.6, mstd('#fff', { map: wt }), [0, 3.75, Z1 - 0.2], [0, Math.PI, 0]); }
+  { block(sc, 5, 3.2, 0.12, paint('#9fc6e6', { roughness: 0.1 }), [0, 1.6, Z1 - 0.08]); block(sc, 0.14, 3.2, 0.2, paint('#c9ced4', { metalness: 0.6, roughness: 0.35 }), [0, 1.6, Z1 - 0.1]); block(sc, 5.2, 0.2, 0.2, paint('#c9ced4', { metalness: 0.6, roughness: 0.35 }), [0, 3.3, Z1 - 0.1]); const wt = canvasTex(512, 96, (c, w, h) => { c.fillStyle = '#17a350'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '900 60px Arial Black, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('WELCOME  •  EXIT', w / 2, h / 2 + 3); }); plane(sc, 3.2, 0.6, mstd('#fff', { map: wt }), [0, 3.75, Z1 - 0.2], [0, Math.PI, 0]); }
   // lanes: belt, register, cashier's counter, a pole sign with the lane number, a lamp
   set.dyn = {}; const belt = paint('#25272c', { roughness: 0.8 }), steel = paint('#c9ced4', { roughness: 0.35, metalness: 0.6 });
   for (const [k, L] of Object.entries(LX)) {
