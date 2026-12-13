@@ -44,10 +44,11 @@ assert 'L4' in r.stdout or 'NVIDIA' in r.stdout, 'GPU NVIDIA tidak terlihat oleh
          code("""# 6) render frame Cycles (dilanjutkan otomatis: frame yang sudah ada di Drive dilewati)
 import time
 SPP, SCALE, CH = 96, 1.0, 60   # sampel per piksel, skala (1.0 = 720x1280), frame per panggilan
+F0, F1 = 0, NF   # untuk tes cepat: render sebagian saja, mis. F0, F1 = 600, 840 (detik 20-28); sel 7 lalu hanya menggabung bagian itu
 FR = OUTDIR + '/frames'; os.makedirs(FR, exist_ok=True)
 t0 = time.time()
-for a in range(0, NF, CH):
-    b = min(NF, a + CH)
+for a in range(F0, F1, CH):
+    b = min(F1, a + CH)
     if all(os.path.exists(f'{FR}/f{f:05d}.png') for f in range(a, b)): continue
     r = subprocess.run(['/content/bpyenv/bin/python', 'blender/bl_render.py', BL, FR, str(a), str(b), '--spp', str(SPP), '--scale', str(SCALE), '--gpu'], cwd=P, capture_output=True, text=True)
     print(f'frame {a}-{b} selesai, total {(time.time()-t0)/60:.1f} menit, {len(glob.glob(FR + "/f*.png"))}/{NF}', flush=True)
@@ -56,7 +57,7 @@ for a in range(0, NF, CH):
 subprocess.run(['node', 'sfx.mjs', '/content/sfx.wav'], cwd=P, check=True)
 OUT = f'{OUTDIR}/five-minutes_{VER}_cycles.mp4'
 fc = "[0:v][1:v]overlay=0:0:format=auto,format=yuv420p[v];[2:a]acompressor=threshold=0.03:ratio=6:attack=4:release=200,aresample=48000,asplit=2[vo][vs];[3:a]volume=0.35[s0];[s0][vs]sidechaincompress=threshold=0.012:ratio=8:attack=10:release=450[sd];[vo][sd]amix=inputs=2:duration=first:normalize=0,acompressor=threshold=0.06:ratio=3:attack=20:release=400,loudnorm=I=-14:TP=-2.5:LRA=2.8[a]"
-subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '30', '-i', FR + '/f%05d.png', '-framerate', '30', '-i', BL + '/cap/%d.png', '-i', P + '/audio/voice.mp3', '-i', '/content/sfx.wav', '-filter_complex', fc, '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-crf', '16', '-preset', 'slow', '-c:a', 'aac', '-b:a', '160k', '-t', str(DUR), '-movflags', '+faststart', OUT], check=True)
+subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '30', '-start_number', str(F0), '-i', FR + '/f%05d.png', '-framerate', '30', '-start_number', str(F0), '-i', BL + '/cap/%d.png', '-ss', str(F0 / 30), '-i', P + '/audio/voice.mp3', '-ss', str(F0 / 30), '-i', '/content/sfx.wav', '-filter_complex', fc, '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-crf', '16', '-preset', 'slow', '-c:a', 'aac', '-b:a', '160k', '-t', str((F1 - F0) / 30), '-movflags', '+faststart', OUT], check=True)
 print('SELESAI:', OUT, os.path.getsize(OUT) // 1024 // 1024, 'MB')
 KECIL = OUT.replace('.mp4', '_kecil.mp4')
 subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', OUT, '-vf', 'scale=540:-2', '-r', '24', '-c:v', 'libx264', '-b:v', '1000k', '-maxrate', '1200k', '-bufsize', '2M', '-c:a', 'aac', '-b:a', '64k', KECIL], check=True)

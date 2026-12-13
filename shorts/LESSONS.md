@@ -65,3 +65,8 @@
 - `ik.js` arm IK round trip < 3e-5 over 1600 random targets; leg IK only checked loosely (seated thigh length differs).
 - Open: hero head cut off at the top in close-ups (framing helper needed), sets still plain, top-down shots need composition, no real-render verification by the research tools yet.
 - Camera depth: a set that is only 14 units deep forces every camera against the front wall, so all shots become close-ups. wrong-line's supermarket is 21.5 deep with an entrance wall; authored cameras are pulled back x1.5 (`s.pull`, 1 for deliberate close-ups; `s.zoom` is the engine's own FOV zoom, never reuse it) and kept inside the room. A head-framing rule raises the camera, then widens the lens, when a head centre rides above the top edge.
+
+## Checking a Cycles build with ricks-clips-check (no full render here)
+- Render an 8 s window at 30 fps, 252x448, 8 spp on CPU (~25 min, background), upscale to 720x1280 with ffmpeg, then `measure.py` + `compare.py`. A 10 fps preview with repeated frames is useless: the detector counts every repeat as a cut and the camera "stands still".
+- First window (T=20-28 s, long takes, saturation x1.35, exposure -0.1): 17 of 22 checks and 6 of 16 measured patterns inside the references; light, colour, animation rate, loudness like theirs; the camera moves 100 % of the time. Off: 37.5 shots/min in that dense window (the whole film is ~16/min), camera speed in the whip (0.45 s whips now), sharpness (only 252 px).
+- Not certified 1:1: the judged patterns (drawing, sets, acting) need side-by-side stills with the originals, and a full-length render on the L4.
