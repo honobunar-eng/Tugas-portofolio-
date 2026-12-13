@@ -1,7 +1,7 @@
 {
   "name": "five-minutes",
   "version": "0.2.1",
-  "serial": "FM261213-a8950b",
+  "serial": "FM261213-d76ab7",
   "description": "The Guy Who Was Always 5 Minutes Away, a vertical Short in three.js",
   "scripts": {
     "preview": "npx http-server -c-1 -o /index.html",
