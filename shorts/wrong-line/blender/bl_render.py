@@ -163,7 +163,7 @@ def set_lights(mood):
     big = cur['name'] == 'supermarket'
     if cur['name'] != 'street':   # the engine lights every room with a hemisphere + environment fill: one big soft panel under the ceiling does the same job
         ar = bpy.data.objects.new('roomfill', bpy.data.lights.new('roomfill', 'AREA')); sc.collection.objects.link(ar); cur['lights'].append(ar)
-        ar.data.shape = 'RECTANGLE'; ar.data.size = 18 if big else 11; ar.data.size_y = 12 if big else 7; ar.location = (0, 0, 4.4 if big else 4.15); ar.data.energy = 520 * (3.2 if big else 1) * m['hemi'] * m['env']; ar.data.color = lin(m['sky'])[:3]; ar.data.cycles.is_portal = False
+        ar.data.shape = 'RECTANGLE'; ar.data.size = 18 if big else 11; ar.data.size_y = 20 if big else 7; ar.location = (0, -4.0 if big else 0, 4.4 if big else 4.15); ar.data.energy = 520 * (3.2 if big else 1) * m['hemi'] * m['env']; ar.data.color = lin(m['sky'])[:3]; ar.data.cycles.is_portal = False
     bg.inputs[0].default_value = (*lin(m['sky'])[:3], 1); bg.inputs[1].default_value = m['hemi'] * 0.55
     sc.view_settings.exposure = math.log2(m['exp']) + 0.4
     return m

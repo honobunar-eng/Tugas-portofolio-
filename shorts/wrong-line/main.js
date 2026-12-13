@@ -854,7 +854,7 @@ makeSet('hall', (set, sc) => {
 const LX = { A: -6, B: -2.2, C: 1.6 }, KX = [5.6, 8.0];   // lane x, self-checkout x
 let SCR_STATE = { txt: '', col: '#2a8a4a' };
 makeSet('supermarket', (set, sc) => {
-  const X0 = -10, X1 = 10, Z0 = -6.5, Z1 = 8, H = 4.6;
+  const X0 = -10, X1 = 10, Z0 = -6.5, Z1 = 15, H = 4.6;
   const win = { mat: new THREE.MeshBasicMaterial({ map: SKY.morning }) };
   addMoodLights(set, sc, win);
   { const t = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#e9e7e1'; c.fillRect(0, 0, w, h); c.fillStyle = '#d2cfc6'; c.fillRect(0, 0, w / 2, h / 2); c.fillRect(w / 2, h / 2, w / 2, h / 2); c.strokeStyle = 'rgba(0,0,0,.12)'; c.lineWidth = 3; c.strokeRect(0, 0, w, h); });
@@ -863,7 +863,7 @@ makeSet('supermarket', (set, sc) => {
   const wall = paint('#ece7da', { roughness: 0.9 });
   wallRect(sc, SURF.wallBeige, X0, Z0, X1, Z0, 0, H, 0); wallRect(sc, SURF.wallBeige, X0, Z1, X0, Z0, 0, H, 0); wallRect(sc, SURF.wallBeige, X1, Z0, X1, Z1, 0, H, 0); wallRect(sc, SURF.wallBeige, X1, Z1, X0, Z1, 0, H, 0);
   // ceiling light panels (they light the room in Cycles) and a red sale banner on the back wall
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) block(sc, 2.4, 0.06, 0.7, paint('#fff', { emissive: '#fffbe8', emissiveIntensity: 3 }), [-7.5 + i * 5, H - 0.04, -4 + j * 5]);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) block(sc, 2.4, 0.06, 0.7, paint('#fff', { emissive: '#fffbe8', emissiveIntensity: 3 }), [-7.5 + i * 5, H - 0.04, -4 + j * 4.8]);
   block(sc, 9, 0.9, 0.08, paint('#d63a2f'), [0, 3.5, Z0 + 0.06]);
   { const t = canvasTex(1024, 128, (c, w, h) => { c.fillStyle = '#d63a2f'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '900 84px Arial Black, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('FRESH  •  SALE  •  FRESH', w / 2, h / 2 + 4); }); plane(sc, 9, 0.9, mstd('#fff', { map: t, roughness: 0.8 }), [0, 3.5, Z0 + 0.12]); }
   // shelves: back wall (two rows) and both side walls, packed with coloured products
@@ -875,6 +875,8 @@ makeSet('supermarket', (set, sc) => {
     return g; };
   for (let x = -8.4; x < 9; x += 2.4) { shelf(x, Z0 + 0.4, 2.3, 0); }
   for (let z = -4; z < 4; z += 2.4) { shelf(X0 + 0.4, z, 2.3, Math.PI / 2); shelf(X1 - 0.4, z, 2.3, -Math.PI / 2); }
+  // the entrance wall: sliding glass doors, a welcome sign, cart bay
+  { block(sc, 5, 3.2, 0.12, paint('#9fc6e6', { roughness: 0.1 }), [0, 1.6, Z1 - 0.08]); block(sc, 0.14, 3.2, 0.2, steel, [0, 1.6, Z1 - 0.1]); block(sc, 5.2, 0.2, 0.2, steel, [0, 3.3, Z1 - 0.1]); const wt = canvasTex(512, 96, (c, w, h) => { c.fillStyle = '#17a350'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '900 60px Arial Black, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('WELCOME  •  EXIT', w / 2, h / 2 + 3); }); plane(sc, 3.2, 0.6, mstd('#fff', { map: wt }), [0, 3.75, Z1 - 0.2], [0, Math.PI, 0]); }
   // lanes: belt, register, cashier's counter, a pole sign with the lane number, a lamp
   set.dyn = {}; const belt = paint('#25272c', { roughness: 0.8 }), steel = paint('#c9ced4', { roughness: 0.35, metalness: 0.6 });
   for (const [k, L] of Object.entries(LX)) {
@@ -941,7 +943,7 @@ makeSet('supermarket', (set, sc) => {
 const SCR = (m, lines, bg = '#183d5c', fg = '#9fe0ff', big = false) => { const t = m.material.map, c = t.image.getContext('2d'), w = t.image.width, h = t.image.height; c.fillStyle = bg; c.fillRect(0, 0, w, h); c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle'; lines.forEach((l, i) => { c.font = `800 ${big ? Math.round(h * 0.2) : Math.round(h * 0.14)}px Arial`; c.fillText(l, w / 2, h * (0.5 + (i - (lines.length - 1) / 2) * (big ? 0.28 : 0.2))); }); t.needsUpdate = true; };
 const LAMP = (m, col) => { m.material.color.set(col); m.material.emissive.set(col); };
 
-const ROOMB = { bedroom: [-6, 6, -4.5, 4.5], restaurant: [-7, 7, -4.5, 4.5], kitchen: [-7, 7, -4.5, 4.5], living: [-7, 7, -4.5, 4.5], den: [-5.5, 5.5, -4.5, 4.5], street: [-10, 10, -4.5, 9], hall: [-9, 9, -3.2, 3.2], supermarket: [-10, 10, -6.5, 8] };
+const ROOMB = { bedroom: [-6, 6, -4.5, 4.5], restaurant: [-7, 7, -4.5, 4.5], kitchen: [-7, 7, -4.5, 4.5], living: [-7, 7, -4.5, 4.5], den: [-5.5, 5.5, -4.5, 4.5], street: [-10, 10, -4.5, 9], hall: [-9, 9, -3.2, 3.2], supermarket: [-10, 10, -6.5, 15] };
 const FILL = { imag_sofa: 1.4, imag_sofa_teal: 1.4, imag_armchair: 1.5, imag_coffee_table: 0.9, imag_bookshelf: 2.7, imag_tv_unit: 1.4, imag_vase: 0.9, imag_floor_lamp: 2.1, imag_planter: 1.0, imag_stove: 1.5, imag_hydrant: 0.9, imag_trash_can: 1.1, imag_street_lamp: 4.5, potted_plant_01: 2.0, drawer_cabinet: 1.8, painted_wooden_cabinet: 2.0, dining_table: 1.0, dining_chair_02: 1.35 };
 function fillVoid(name, sc) {
   const [x0, x1, z0, z1] = ROOMB[name], out = name === 'street', names = Object.keys(FILL).filter(n => MODELS[n] && (out || (n !== 'imag_street_lamp' && n !== 'imag_hydrant')));
@@ -1346,13 +1348,13 @@ const SHOTS = [
   SM(37, 0, d => CH([[0, ctr(LX.A + 1.15, -0.45, 1.7), 8, 2.6, 1.8, 26], [0.7, ctr(LX.A + 1.15, -0.45, 1.7), 8, 2.1, 1.75, 22], [1, ctr(LX.A, 2.2, 1.5), 0, 11, 3.2, 40]])(d), (s, p, t, T, c) => { cashier(c, 'A', t, 'worried', { arms: [{ a: 0.45, e: 1.7 }, { a: 0.45, e: 1.7 }] }); stand(c.hero, LX.A, 3.5, t, 'lidded'); pushCart(s, c.hero); BELT(s, 'A', 5); LAMP(s.dyn.lampA, '#ff3b2f'); SCR(s.dyn.scrA, ['PLEASE WAIT', 'FOR AN', 'ATTENDANT'], '#b3261e', '#fff', true); }),
 ];
 
-SHOTS.forEach(s => { s.tight = true; }); for (const l of [4, 16, 21, 27, 29, 30, 31, 32, 36]) SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6).zoom = 1;   // deliberate close-ups; every other shot is pulled back to show the world for (const l of [3]) SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6).topdown = true;   // the cameras of this film are authored: no automatic pull-back, clamp or yaw
+SHOTS.forEach(s => { s.tight = true; }); for (const l of [4, 16, 21, 27, 29, 30, 31, 32, 36]) SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6).pull = 1;   // deliberate close-ups; every other shot is pulled back to show the world for (const l of [3]) SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6).topdown = true;   // the cameras of this film are authored: no automatic pull-back, clamp or yaw
 SHOTS.sort((a, b) => a.at - b.at);
 SHOTS.forEach((s, i) => { s.start = s.at; s.dur = Math.max(0.3, (SHOTS[i + 1]?.at ?? DURATION) - s.at); s.keys = s.keysF(s.dur); if (!s.tight) { const Z = s.zoom ?? 1.3; const B = SETB[s.set], R = WALLM[s.set] && ROOMB[s.set], cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v)); const YAWS = [0, -62, 48, 75, -40, 70, -75, 35, -70, 20], yw0 = YAWS[i % YAWS.length], yaw = (!R ? yw0 * 0.25 : Math.abs(yw0) > 100 && s.usesPhone ? yw0 * 0.4 : yw0) * Math.PI / 180, cy = Math.cos(yaw), sy = Math.sin(yaw);   // the camera goes round the subject (sides, three-quarter, reverse), not only from the front
     s.keys = s.keys.map(([t, p, l, f]) => { const q = [l[0] + (p[0] - l[0]) * Z, l[1] + (p[1] - l[1]) * Z, l[2] + (p[2] - l[2]) * Z]; { const dx = q[0] - l[0], dz = q[2] - l[2]; q[0] = l[0] + dx * cy + dz * sy; q[2] = l[2] - dx * sy + dz * cy; }
       if (R) return [t, [cl(q[0], R[0] + 1.7, R[1] - 1.7), cl(q[1], 0.7, 3.2), cl(q[2], R[2] + 1.7, R[3] - 1.7)], l, Math.min(68, f * (Z > 1.5 ? 1.6 : 1.35))];   // always inside the walls and under the ceiling
       return [t, [cl(q[0], -B[0], B[0]), q[1], Math.min(q[2], B[1] + 3)], l, Math.min(68, f * (Z > 1.5 ? 1.6 : 1.35))]; }); } s.keys[s.keys.length - 1][0] = Math.max(s.keys[s.keys.length - 1][0], s.dur); });
-SHOTS.forEach(s => { const R = ROOMB[s.set], cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), Z = s.zoom ?? 1.55; if (R) s.keys = s.keys.map(([t, p0, l, f]) => { const p = [l[0] + (p0[0] - l[0]) * Z, l[1] + (p0[1] - l[1]) * Z, l[2] + (p0[2] - l[2]) * Z]; return [t, [cl(p[0], R[0] + 0.7, R[1] - 0.7), cl(p[1], 0.45, s.topdown ? 4.3 : 4.0), cl(p[2], R[2] + 0.7, R[3] - 0.7)], l, f]; }); });   // authored cameras, only kept inside the room
+SHOTS.forEach(s => { const R = ROOMB[s.set], cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), Z = s.pull ?? 1.5; if (R) s.keys = s.keys.map(([t, p0, l, f]) => { const p = [l[0] + (p0[0] - l[0]) * Z, l[1] + (p0[1] - l[1]) * Z, l[2] + (p0[2] - l[2]) * Z]; return [t, [cl(p[0], R[0] + 0.7, R[1] - 0.7), cl(p[1], 0.45, s.topdown ? 4.3 : 4.0), cl(p[2], R[2] + 0.7, R[3] - 0.7)], l, f]; }); });   // authored cameras, only kept inside the room
 const WORDS = WJ.words;
 
 const CAPTIONS = WORDS.map(([word, a, b], i) => ({ word, t0: a, t1: Math.min(WORDS[i + 1]?.[1] ?? b + 0.4, b + 0.5) }));
