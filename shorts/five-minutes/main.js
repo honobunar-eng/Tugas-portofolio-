@@ -1110,6 +1110,9 @@ function makePhone(sc, set) {
   const g = new THREE.Group(); g.visible = false; sc.add(g);
   const body = block(g, 0.6, 1.22, 0.06, paint('#15171c', { roughness: 0.35 }), [0, 0, 0]);
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 1.08), new THREE.MeshBasicMaterial({ map: UIT, toneMapped: false })); scr.position.set(0, 0, 0.032); scr.material.color.setScalar(1.15); g.add(scr); (set.labels ??= []).push(scr);
+  const skin = new THREE.MeshStandardMaterial({ color: '#f4d9b4', roughness: 0.7 }), ink = new THREE.MeshBasicMaterial({ color: '#1a1412', side: THREE.BackSide });   // a cartoon fist: cream with a dark outline, gripping the phone's lower edge
+  const blob = (r, p, sc) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), skin), o = new THREE.Mesh(m.geometry, ink); o.scale.setScalar(1.12); m.add(o); m.position.set(...p); m.scale.set(...sc); g.add(m); return m; };
+  blob(0.2, [0, -0.46, 0.09], [1.05, 0.85, 0.7]); blob(0.07, [0.27, -0.42, 0.04], [1, 1.5, 1]); blob(0.07, [0.27, -0.28, 0.04], [1, 1.3, 1]); blob(0.07, [-0.27, -0.4, 0.04], [1, 1.5, 1]); blob(0.075, [-0.1, -0.28, 0.12], [1.4, 0.8, 0.9]);
   const light = plight(g, [0, 0, 0.5], '#c8dcff', 0, 5, false); set.phoneLight = light;
   const hearts = []; for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), new THREE.MeshBasicMaterial({ map: HEART(), transparent: true, toneMapped: false, depthWrite: false })); m.visible = false; g.add(m); hearts.push(m); } set.hearts = hearts;
   return g;
@@ -1187,7 +1190,7 @@ const seat = (g, k, t, keys) => act(put(g, FR[k][0], FR[k][1], 0.25), t, keys);
 const PB = { pos: [-2.0, 2.35, -1.3], rot: [0, 0.12, 0], sc: 0.88 };
 const PHAND = { pos: [-1.75, 2.3, -2.1], rot: [0, 0.2, -0.1], sc: 0.55 };     // the phone in his hand, seen from afar
 // the phone lives in a hand: HP follows the figure's hand (rigPoints), handW gives the same spot to aim the camera at
-const HP = (s, g, st, o = {}) => { const u = g.userData, h = rigPoints(u.look, u.pose).arms[o.hand ?? 1].h, k = o.sc ?? 0.6; PH(s, { pos: [g.position.x + h[0], g.position.y + h[1] + 0.45 * k, g.position.z + 0.12], rot: [0, o.yaw ?? 0, 0], sc: k, glow: o.glow ?? 0 }, st); };
+const HP = (s, g, st, o = {}) => { const u = g.userData, h = rigPoints(u.look, u.pose).arms[o.hand ?? 1].h, k = o.sc ?? 0.6; PH(s, { pos: [g.position.x + h[0], g.position.y + h[1] + 0.46 * k, g.position.z + 0.14], rot: [0, o.yaw ?? 0, 0], sc: k, glow: o.glow ?? 0 }, st); };
 const handW = (look, pose, pos, o = {}) => { const h = rigPoints(look, pose).arms[o.hand ?? 1].h; return [pos[0] + h[0], pos[1] + h[1] + 0.45 * (o.sc ?? 0.6), pos[2] + 0.12]; };
 const EAR = [{ a: 0.3, e: 0.9 }, { a: 2.4, e: 2.5 }], CHEST = [{ a: 0.3, e: 0.9 }, { a: 1.3, e: 1.4 }];
 const BC = (face, o = {}) => BP(face, { arms: EAR, ...o });                      // Ben with the phone at his ear
@@ -1277,8 +1280,8 @@ const SHOTS = [
 SHOTS[0].place = 'ALWAYS 5 MINUTES AWAY';
 SHOTS.sort((a, b) => a.at - b.at);
 for (const [l, set] of [[2, 'bedroom'], [8, 'restaurant'], [24, 'bedroom'], [26, 'bedroom']]) SHOTS.find(s => s.at === A(l, 0) && s.set === set).tight = true;   // phone inserts keep their close framing
-SHOTS.forEach((s, i) => { s.start = s.at; s.dur = Math.max(0.3, (SHOTS[i + 1]?.at ?? DURATION) - s.at); s.keys = s.keysF(s.dur); if (!s.tight) { const Z = s.zoom ?? 1.3; const B = SETB[s.set], R = WALLM[s.set] && ROOMB[s.set], cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v)); s.flip = !!R && i % 3 === 1 && !s.usesPhone;   // a reverse angle on every third indoor shot: the room has four dressed walls
-    s.keys = s.keys.map(([t, p, l, f]) => { const q = [l[0] + (p[0] - l[0]) * Z, l[1] + (p[1] - l[1]) * Z, l[2] + (p[2] - l[2]) * Z]; if (s.flip) q[2] = l[2] - (q[2] - l[2]);
+SHOTS.forEach((s, i) => { s.start = s.at; s.dur = Math.max(0.3, (SHOTS[i + 1]?.at ?? DURATION) - s.at); s.keys = s.keysF(s.dur); if (!s.tight) { const Z = s.zoom ?? 1.3; const B = SETB[s.set], R = WALLM[s.set] && ROOMB[s.set], cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v)); const YAWS = [0, -62, 48, 150, -40, 70, -150, 35, -75, 20], yw0 = YAWS[i % YAWS.length], yaw = (Math.abs(yw0) > 100 && (!R || s.usesPhone) ? yw0 * 0.4 : yw0) * Math.PI / 180, cy = Math.cos(yaw), sy = Math.sin(yaw);   // the camera goes round the subject (sides, three-quarter, reverse), not only from the front
+    s.keys = s.keys.map(([t, p, l, f]) => { const q = [l[0] + (p[0] - l[0]) * Z, l[1] + (p[1] - l[1]) * Z, l[2] + (p[2] - l[2]) * Z]; { const dx = q[0] - l[0], dz = q[2] - l[2]; q[0] = l[0] + dx * cy + dz * sy; q[2] = l[2] - dx * sy + dz * cy; }
       if (R) return [t, [cl(q[0], R[0] + 1, R[1] - 1), cl(q[1], 0.7, 3.8), cl(q[2], R[2] + 1, R[3] - 1)], l, Math.min(68, f * (Z > 1.5 ? 1.6 : 1.35))];   // always inside the walls and under the ceiling
       return [t, [cl(q[0], -B[0], B[0]), q[1], Math.min(q[2], B[1] + 3)], l, Math.min(68, f * (Z > 1.5 ? 1.6 : 1.35))]; }); } s.keys[s.keys.length - 1][0] = Math.max(s.keys[s.keys.length - 1][0], s.dur); });
 const WORDS = WJ.words;
