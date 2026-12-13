@@ -23,7 +23,11 @@ C = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene; r = sc.render
-r.engine = 'CYCLES'; r.resolution_x, r.resolution_y = round(720 * SCALE), round(1280 * SCALE); r.fps = 30
+EEVEE = opt('--engine', 'eevee') == 'eevee'   # EEVEE by default: a flat-lit film does not need path tracing, and a frame costs well under a second on a GPU
+for _e in (('BLENDER_EEVEE', 'BLENDER_EEVEE_NEXT') if EEVEE else ('CYCLES',)):
+    try: r.engine = _e; break
+    except Exception: continue
+r.resolution_x, r.resolution_y = round(720 * SCALE), round(1280 * SCALE); r.fps = 30
 cy = sc.cycles; cy.samples = SPP; cy.use_denoising = True; cy.max_bounces, cy.diffuse_bounces, cy.glossy_bounces, cy.transmission_bounces, cy.transparent_max_bounces = (8, 4, 4, 6, 16) if '--legacy' in args else (6, 3, 1, 3, 8)   # a flat-lit film: fewer bounces cost nothing visible
 cy.use_light_tree = True; cy.adaptive_min_samples = 16; cy.texture_limit_render = '2048'
 cy.caustics_reflective = cy.caustics_refractive = False; cy.sample_clamp_indirect = 8.0
@@ -35,14 +39,19 @@ sc.view_settings.view_transform = 'AgX'
 for lk in ('AgX - Medium High Contrast', 'Medium High Contrast', 'AgX - Punchy', 'Punchy'):
     try: sc.view_settings.look = lk; break
     except Exception: continue
-if GPU:
+if EEVEE:
+    ev = sc.eevee
+    for k, v in (('taa_render_samples', SPP), ('use_raytracing', True), ('use_shadows', True), ('shadow_ray_count', 2), ('shadow_step_count', 8), ('use_fast_gi', True), ('fast_gi_method', 'GLOBAL_ILLUMINATION'), ('fast_gi_quality', 0.6), ('gi_diffuse_bounces', 3), ('motion_blur_max', 96), ('bokeh_max_size', 48), ('use_overscan', False)):
+        try: setattr(ev, k, v)
+        except Exception as e: print('eevee setting skipped:', k, str(e)[:50])
+elif GPU:
     pref = bpy.context.preferences.addons['cycles'].preferences
     for t in ('OPTIX', 'CUDA'):
         try: pref.compute_device_type = t; pref.get_devices(); break
         except Exception: continue
     for d in pref.devices: d.use = d.type != 'CPU'
     sc.cycles.device = 'GPU'; cy.denoiser = 'OPENIMAGEDENOISE'
-else: cy.device = 'CPU'; cy.denoiser = 'OPENIMAGEDENOISE'
+elif not EEVEE: cy.device = 'CPU'; cy.denoiser = 'OPENIMAGEDENOISE'
 r.image_settings.file_format = 'PNG'; r.film_transparent = False
 
 def compositor():
@@ -98,6 +107,12 @@ def clear_set():
         for d in list(coll):
             if d.users == 0: coll.remove(d)
 
+def eevee_materials():
+    if not EEVEE: return
+    for m in bpy.data.materials:
+        try: m.surface_render_method = 'DITHERED'
+        except Exception: pass
+
 def fix_materials(objs):
     """Glass must not block the sun (no caustics): transparent for shadow rays. Textures stay as exported; everything gets a slight clearcoat of realism."""
     seen = set()
@@ -133,7 +148,7 @@ def load_set(name):
         fix_materials(got); cur['mov'][key] = em; cur['objs'] += got + [em]
     for o in new:   # the engine's fake light-shaft planes and other custom-shader meshes export without a material: Cycles lights the room for real
         if o.type == 'MESH' and not o.data.materials: o.hide_render = o.hide_viewport = True
-    outline_props(new)
+    outline_props(new); eevee_materials()
     for o in new:   # round the edges a little: bevel catches the light like real furniture
         if o.type == 'MESH' and len(o.data.polygons) < 40000 and not o.data.name.startswith('Plane'):
             try: md = o.modifiers.new('bevel', 'BEVEL'); md.width = 0.015; md.segments = 2; md.limit_method = 'ANGLE'; md.angle_limit = math.radians(40)
@@ -168,7 +183,7 @@ def set_lights(mood):
     if cur['name'] != 'street':   # the engine lights every room with a hemisphere + environment fill: one big soft panel under the ceiling does the same job
         ar = bpy.data.objects.new('roomfill', bpy.data.lights.new('roomfill', 'AREA')); sc.collection.objects.link(ar); cur['lights'].append(ar)
         ar.data.shape = 'RECTANGLE'; ar.data.size = 18 if big else 11; ar.data.size_y = 20 if big else 7; ar.location = (0, -4.0 if big else 0, 4.4 if big else 4.15); ar.data.energy = 520 * (3.2 if big else 1) * m['hemi'] * m['env']; ar.data.color = lin(m['sky'])[:3]; ar.data.cycles.is_portal = False
-    bg.inputs[0].default_value = (*lin(m['sky'])[:3], 1); bg.inputs[1].default_value = m['hemi'] * 0.55
+    bg.inputs[0].default_value = (*lin('#fff0d6' if EEVEE and cur['name'] != 'street' else m['sky'])[:3], 1)   # EEVEE lights rooms with the world colour: warm, or the whole set turns blue; bg.inputs[1].default_value = m['hemi'] * 0.55
     sc.view_settings.exposure = math.log2(m['exp']) - 0.1
     return m
 
@@ -207,6 +222,9 @@ def card_obj(pid):
     for l in ((tx.outputs[0], pb.inputs['Base Color']), (tx.outputs[0], em.inputs[0]), (pb.outputs[0], mx.inputs[1]), (em.outputs[0], mx.inputs[2]), (tx.outputs[1], am.inputs[0]), (tr.outputs[0], am.inputs[1]), (mx.outputs[0], am.inputs[2]), (am.outputs[0], out.inputs[0])): nt.links.new(*l)
     try: pb.inputs['Specular IOR Level'].default_value = 0.0
     except Exception: pass
+    if EEVEE:
+        try: m.surface_render_method = 'DITHERED'
+        except Exception: pass
     o.data.materials.append(m); cards[pid] = (o, tx); return cards[pid]
 
 # ---------------------------------------------------------------- frames
