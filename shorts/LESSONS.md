@@ -24,3 +24,8 @@
 - Looks live in `looks.js` (not main.js) so `sheet.mjs` and the film share one table. A flat zip must include looks.js, sheet.html, sheet.mjs.
 - Pastel (softened, not neon) garment colours; identity = shape + headwear/hair + garment colour + one mark (beard/stache/glasses). Check with the character sheet before rendering.
 - Sheet layout: tall shapes need px ≈ 95–110 at the front row, else heads leave the canvas.
+
+## five-minutes v0.1.3 — blank frame and furniture overlap
+- A camera at a wide azimuth (-50) with the global pull-back landed inside geometry: a flat brown frame. The director now samples every 0.25 s and flags luma spread < 12 (`flat frames`). Keep side azimuth ≤ ~35 in small rooms.
+- Place chairs from the table's measured Box3 (footprint + 0.34), never from hard-coded offsets.
+- Poly Haven downloads from this container were blocked (403 / policy); environment detail is limited to the 20 bundled models.

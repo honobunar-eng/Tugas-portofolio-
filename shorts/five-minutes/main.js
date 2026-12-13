@@ -432,7 +432,7 @@ const SKY = { morning: skyTex('morning'), night: skyTex('night') };
 const MOOD = {
   golden: { sun: ['#ffae55', 4.0, [-5, 6.2, -15]], sky: '#ffeccf', gnd: '#d9a070', hemi: 1.05, env: 0.85, exp: 1.1, tint: '#fff0d8', bgsky: 'morning', skyK: 1.5, practical: 0, gain: [1.07, 1.0, 0.9], lift: 0.06, shaft: ['#ffc070', 0.45] },
   overcast: { sun: ['#dfe8ff', 2.0, [-5, 6.2, -15]], sky: '#dfe8f5', gnd: '#9aa0a8', hemi: 1.3, env: 0.8, exp: 1.15, tint: '#eef2ff', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [0.97, 1.0, 1.05], lift: 0.05, shaft: ['#dfe8ff', 0.15] },
-  night: { sun: ['#86a4ff', 3.0, [6, 9, -14]], sky: '#6a84d0', gnd: '#34406a', hemi: 1.25, env: 0.4, exp: 1.4, tint: '#e2e6f6', bgsky: 'night', skyK: 1.4, practical: 1, gain: [0.94, 0.99, 1.1], lift: 0.035, shaft: ['#8aa8ff', 0.7] },
+  night: { sun: ['#86a4ff', 3.0, [6, 9, -14]], sky: '#6a84d0', gnd: '#34406a', hemi: 1.5, env: 0.5, exp: 1.6, tint: '#e2e6f6', bgsky: 'night', skyK: 1.4, practical: 1, gain: [0.94, 0.99, 1.1], lift: 0.035, shaft: ['#8aa8ff', 0.7] },
   cctv: { sun: ['#ffffff', 0, [0, 8, -10]], sky: '#d8dde0', gnd: '#8a8f92', hemi: 2.3, env: 0.4, exp: 1.3, tint: '#ffffff', bgsky: 'night', skyK: 1.0, practical: 0, gain: [1, 1, 1], lift: 0.04, shaft: ['#ffffff', 0] },
 };
 // give a set the sun/moon, the fill, the mood switch and the key-light vector the cut-out figures read
@@ -560,7 +560,7 @@ makeSet('kitchen', (set, sc) => {
   }
   // table, chairs, a pendant lamp and the snack box
   { const tab = prop('dining_table', sc, 1.6, 1.0, 1.0, 0); set.table = tab; const tb = new THREE.Box3().setFromObject(tab); set.tableTop = tb.max.y; set.tableC = [(tb.min.x + tb.max.x) / 2, (tb.min.z + tb.max.z) / 2];
-    prop('dining_chair_02', sc, 0.0, 2.3, 1.35, -2.6); prop('dining_chair_02', sc, 3.2, 2.4, 1.35, 2.8); prop('dining_chair_02', sc, 3.5, -0.3, 1.35, 1.2);
+    { const [cx, cz] = set.tableC, hx = (tb.max.x - tb.min.x) / 2, hz = (tb.max.z - tb.min.z) / 2; prop('dining_chair_02', sc, cx - 0.5 * hx, tb.max.z + 0.34, 1.35, 0.2); prop('dining_chair_02', sc, cx + 0.5 * hx, tb.max.z + 0.34, 1.35, -0.2); prop('dining_chair_02', sc, tb.max.x + 0.34, cz, 1.35, Math.PI / 2); }
     const lamp = prop('modern_ceiling_lamp_01', sc, 1.6, 1.0, 0.9, 0, 3.0); set.lamp = lamp; cyl(sc, 0.015, 0.9, paint('#222'), [1.6, 3.95, 1.0]);
     set.bulb = bulb(sc, [1.6, 3.2, 1.0], 0.16, '#fff1c8', 3.2); set.bulbHalo = halo(sc, [1.6, 3.3, 1.0], 1.8, '#ffd58a', 0.5); set.pendant = plight(sc, [1.6, 3.0, 1.0], '#ffbd70', 0, 12, false); }
   const TY = () => set.tableTop;
@@ -737,7 +737,7 @@ makeSet('living', (set, sc) => {
   sofa(sc, 1.4, -2.7, '#3a7d8c', 3.6); block(sc, 1.8, 0.1, 0.9, paint('#8a5a36'), [1.4, 0.55, -0.8]); for (const dx of [-0.75, 0.75]) for (const dz of [-0.3, 0.3]) block(sc, 0.08, 0.5, 0.08, paint('#6a4026'), [1.4 + dx, 0.27, -0.8 + dz]); cyl(sc, 0.12, 0.2, paint('#e8806a'), [1.1, 0.7, -0.8]);
   // TV on a low unit against the right wall
   block(sc, 0.5, 0.7, 3.0, paint('#5a3a22'), [X1 - 0.5, 0.35, -0.6]); block(sc, 0.08, 1.35, 2.4, paint('#14161b'), [X1 - 0.4, 1.4, -0.6]); { const t = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 1.25), new THREE.MeshBasicMaterial({ color: new THREE.Color('#7fb0ff').multiplyScalar(1.0), toneMapped: false })); t.position.set(X1 - 0.35, 1.4, -0.6); t.rotation.y = -Math.PI / 2; sc.add(t); set.tv = t; }
-  prop('potted_plant_01', sc, X1 - 0.8, 2.0, 2.2, 0); prop('potted_plant_01', sc, -6.4, -3.6, 2.4, 0.5); prop('side_table_01', sc, 3.9, -3.6, 1.3, 0); place('wall_clock', sc, [4.6, 3.4, Z0 + 0.1], 0, 1.6);
+  prop('potted_plant_01', sc, X1 - 0.8, 2.0, 2.2, 0); prop('potted_plant_01', sc, -6.4, -3.6, 2.4, 0.5); prop('side_table_01', sc, 3.9, -3.6, 1.3, 0); place('wall_clock', sc, [4.6, 3.4, Z0 + 0.1], 0, 1.6); { const cb = prop('painted_wooden_cabinet', sc, X0 + 0.8, 1.6, 2.3, Math.PI / 2); const cy = new THREE.Box3().setFromObject(cb).max.y; prop('potted_plant_01', sc, X0 + 0.8, 1.0, 1.3, 0.3, cy); prop('wooden_bowl_01', sc, X0 + 0.8, 2.2, 0.28, 0, cy); prop('bananas', sc, X0 + 0.8, 2.2, 0.2, 0.6, cy + 0.1); }
   for (const [x, c0, c1] of [[0.0, '#f2a65a', '#c0407a'], [1.3, '#3a7d8c', '#16213a'], [2.6, '#e8b93a', '#d8573c']]) plane(sc, 1.0, 1.4, mstd('#fff', { roughness: 0.9, map: canvasTex(200, 280, (c, w, h) => { const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, c0); g.addColorStop(1, c1); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(w * .5, h * .42, 44, 0, 7); c.fill(); }) }), [x, 3.0, Z0 + 0.05]);
   cyl(sc, 0.05, 3.0, paint('#2a2d33'), [-3.6, 1.5, 0.4]); { const sh = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.6, 20, 1, true), paint('#f4e2b8', { side: THREE.DoubleSide })); sh.position.set(-3.6, 3.1, 0.4); sc.add(sh); bulb(sc, [-3.6, 2.95, 0.4], 0.14, '#ffd9a0', 2.4); }
   set.shaft = lightShaft(set, sc, [-4.0, 3.9, Z0 + 0.2], [1.0, 0, 1.0], 2.6, 9);
@@ -748,7 +748,7 @@ makeSet('living', (set, sc) => {
 // ================================================================ Leo's den: dark walls, a two-monitor desk, LED strips, a neon sign
 makeSet('den', (set, sc) => {
   const X0 = -6, X1 = 6, Z0 = -4.5, Z1 = 4.5;
-  room(set, sc, { X0, X1, Z0, Z1, floor: SURF.darkWood, wall: SURF.wallBlue, ceil: '#2a2d3a', wx0: 3.2, wx1: 5.2, wy0: 1.8, wy1: 3.6 });
+  room(set, sc, { X0, X1, Z0, Z1, floor: SURF.darkWood, wall: SURF.wallBlue, ceil: '#7a82a6', wx0: 3.2, wx1: 5.2, wy0: 1.8, wy1: 3.6 });
   const glowM = (c, k = 1.6) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), toneMapped: false });
   block(sc, 3.2, 0.1, 1.5, paint('#1c1e26', { roughness: 0.5 }), [-2.0, 1.3, -3.6]); for (const dx of [-1.5, 1.5]) block(sc, 0.1, 1.3, 1.3, paint('#1c1e26'), [-2.0 + dx, 0.65, -3.6]);
   for (const dx of [-0.85, 0.85]) { block(sc, 1.5, 0.9, 0.06, paint('#0e0f14'), [-2.0 + dx, 2.0, -4.05], [0, dx * -0.12, 0]); const sc2 = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.8), glowM(dx < 0 ? '#5a8cff' : '#ff5ac8', 1.3)); sc2.position.set(-2.0 + dx - dx * 0.01, 2.0, -4.0); sc2.rotation.y = dx * -0.12; sc.add(sc2); }
@@ -760,7 +760,7 @@ makeSet('den', (set, sc) => {
   block(sc, 2.2, 0.08, 0.45, paint('#2d2f38'), [-4.3, 2.8, -4.26]); for (let i = 0; i < 7; i++) { const h = 0.3 + 0.1 * (i % 3); block(sc, 0.3, h, 0.26, paint(['#d8573c', '#5ad1ff', '#e8b93a', '#a06ae8', '#8fcdbd'][i % 5], { roughness: 0.4 }), [-5.1 + i * 0.3, 2.84 + h / 2, -4.26]); }
   prop('potted_plant_01', sc, 5.3, -3.6, 1.8, 0); prop('drawer_cabinet', sc, -5.2, 0.4, 1.8, Math.PI / 2);
   set.shaft = lightShaft(set, sc, [4.2, 3.7, Z0 + 0.2], [-1.0, 0, 1.0], 1.6, 8);
-  set.onMood = (n) => { if (n === 'night') { set.hemi.intensity *= 1.7; set.sun.intensity *= 1.2; } else { set.sun.intensity *= 0.35; set.hemi.intensity *= 0.7; } };
+  set.onMood = (n) => { if (n === 'night') { set.hemi.intensity *= 1.7; set.sun.intensity *= 1.2; } else { set.sun.intensity *= 0.75; set.hemi.intensity *= 1.0; } };
   set.setMood('golden'); set.reset = () => { set.setMood('golden'); Object.values(set.cast).forEach(g => { g.visible = false; g.userData.card.rotation.z = 0; }); }; set.frame = T => set.shaft.frame(T);
   set.cast = { f3: mk(sc, LOOKS.f3) };
 });
