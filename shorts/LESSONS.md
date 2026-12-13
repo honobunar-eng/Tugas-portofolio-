@@ -19,3 +19,8 @@
 - A phone in hand = the PH prop only; do not also give the figure `hold: 'mobile'` (two phones).
 - **Sun glare:** the golden mood (sun 6.2, window sky x2.4, shaft 1.0) blew out windows and faces. Now sun 4.0, sky x1.5, shaft 0.45; check every windowed set in a still before shipping, and check the director's "blown out / clipped white" lines.
 - **Save before a big change:** every delivered version gets a git tag (`<project>-vX.Y.Z`) pushed to the repo, so the user can go back (`git checkout five-minutes-v0.1.1`, or download that tag's folder). Tags so far: five-minutes-v0.1.0, five-minutes-v0.1.1, like-photo-v0.1.2.
+
+## five-minutes v0.1.2 — characters from the Rick's Clips analysis (mp_full.docx)
+- Looks live in `looks.js` (not main.js) so `sheet.mjs` and the film share one table. A flat zip must include looks.js, sheet.html, sheet.mjs.
+- Pastel (softened, not neon) garment colours; identity = shape + headwear/hair + garment colour + one mark (beard/stache/glasses). Check with the character sheet before rendering.
+- Sheet layout: tall shapes need px ≈ 95–110 at the front row, else heads leave the canvas.

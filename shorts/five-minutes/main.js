@@ -477,16 +477,7 @@ function windowFrame(parent, cx, cy, w, h, z, { cols = 2, rows = 2, t = 0.1, d =
 }
 
 // ================================================================ the kitchen (x -7..7, z -4.5..4.5, ceiling 4.4)
-const LOOKS = {
-  guy: { body: '#2f7f86', shape: 'tall', garment: 'shirt', hair: 'side', hairColor: '#3a2a1c', brows: '#2a1e14', collar: '#f1ead8' },
-  pj: { body: '#6283cf', shape: 'tall', garment: 'shirt', hair: 'side', hairColor: '#3a2a1c', brows: '#2a1e14', pattern: 'stripes', patternColor: '#eef1fb', hat: 'knit', hatColor: '#e8806a', collar: '#f1ead8' },
-  f1: { body: '#e8873a', shape: 'wide', garment: 'coat', hair: 'spiky', hairColor: '#2a1c12', brows: '#2a1e14', beard: '#2a1c12', collar: '#f1ead8' },
-  f2: { body: '#9b59d0', shape: 'pear', garment: 'dress', hair: 'twinbuns', hairColor: '#1e1410', brows: '#2a1e14', glasses: '#2a2a30', blush: true },
-  f3: { body: '#3a9d5a', shape: 'round', garment: 'shirt', hat: 'straw', hatColor: '#d8b868', hair: 'short', hairColor: '#5a3a22', brows: '#3a2a1c', stache: true, pattern: 'check', patternColor: '#e8f5ea' },
-  w1: { body: '#c0407a', shape: 'tall', garment: 'dress', hair: 'curly', hairColor: '#2a1810', brows: '#2a1e14', blush: true },
-  w2: { body: '#55606e', shape: 'wide', garment: 'suit', hat: 'bowler', hatColor: '#2a2a30', hair: 'short', hairColor: '#8a8a90', brows: '#6a6a70', stache: true, tie: '#8a2a2a' },
-  w3: { body: '#d8c8a0', shape: 'bean', garment: 'shirt', hat: 'cap', hatColor: '#5a6b4c', hair: 'bowl', hairColor: '#151515', brows: '#151515', glasses: '#2a2a30' },
-};
+import { LOOKS } from './looks.js';
 const mk = (sc, look, lod = 1) => { const g = figure(look, { lod }); sc.add(g); g.visible = false; return g; };
 makeSet('kitchen', (set, sc) => {
   const X0 = -7, X1 = 7, Z0 = -4.5, Z1 = 4.5, H = 4.4;
