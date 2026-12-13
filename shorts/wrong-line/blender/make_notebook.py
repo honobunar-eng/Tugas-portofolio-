@@ -5,9 +5,9 @@ md = lambda s: {'cell_type': 'markdown', 'metadata': {}, 'source': s.splitlines(
 code = lambda s: {'cell_type': 'code', 'metadata': {}, 'execution_count': None, 'outputs': [], 'source': s.splitlines(True)}
 cells = [md("""# wrong-line (The Guy Who Always Picks the Wrong Line) v@VER@ — Blender **Cycles** di GPU L4 (Colab)
 Runtime → Change runtime type → **L4 GPU** (lalu *Run all*). Upload `wrong-line_v@VER@-<serial>.zip` ke `/content`.
-Alur: sel 4 mengekspor set dan animasi dari mesin three.js (CPU, ±10 menit), sel 5 memasang Blender (`bpy 5.3.1`), sel 6 mengetes GPU, sel 7 merender frame (bisa dilanjutkan: frame yang sudah ada dilewati), sel 8 menggabung frame + teks + suara jadi mp4.
+Alur: sel 1 sampai 2 menyiapkan zip, suara, Node dan Chromium; sel 3 mengekspor set dan animasi dari mesin three.js (CPU, ±10 menit); sel 4 memasang Blender (`bpy 5.3.1`, cache `uv` disimpan di Drive); sel 5 mengetes GPU; sel 6 merender frame (bisa dilanjutkan, ditulis dulu ke SSD lokal lalu disalin ke Drive); sel 7 menggabung frame + teks + suara jadi mp4 (encoder NVENC bila ada).
 Hasil di `Drive/Claude(2.5D)/v@VER@-<serial>/` : `frames/` (PNG), `wrong-line_..._cycles.mp4`. Atur kualitas di sel 7 (`SPP`, `SCALE`)."""),
-         code(C(1)), code(C(2)), code(C(3)),
+         code(C(1)), code(C(2)), code(C(3).replace("sh('npm install --no-audit --no-fund')", "sh('[ -d node_modules/three ] || npm install --no-audit --no-fund')").replace("sh('npx playwright install-deps chromium', must=False)\nsh('npx playwright install chromium')", "import os\nif not os.path.isdir(os.path.expanduser('~/.cache/ms-playwright')):\n    sh('npx playwright install-deps chromium', must=False)\n    sh('npx playwright install chromium')")),
          code("""# 3) ekspor set (GLB) + animasi per frame dari mesin three.js. Chromium CPU cukup; 3 proses paralel.
 import subprocess, os, glob, math, json
 P = '/content/wrong-line'; BL = '/content/bl'; os.makedirs(BL, exist_ok=True)
@@ -28,8 +28,11 @@ print('data siap:', len(glob.glob(BL + '/*.glb')), 'set,', len(glob.glob(BL + '/
 import subprocess
 def sh(c):
     r = subprocess.run(c, shell=True, capture_output=True, text=True); print('$', c, '->', r.returncode); print((r.stdout + r.stderr)[-700:]); assert r.returncode == 0; return r
-sh('pip install -q uv')
-sh('uv venv /content/bpyenv --python 3.13 -q && uv pip install -q --python /content/bpyenv/bin/python bpy==5.3.1 numpy')
+import os
+os.environ['UV_CACHE_DIR'] = '/content/drive/MyDrive/Claude(2.5D)/.uv-cache'   # the 400 MB wheel is downloaded once, later sessions reuse it
+if subprocess.run('/content/bpyenv/bin/python -c "import bpy"', shell=True, capture_output=True).returncode != 0:
+    sh('pip install -q uv')
+    sh('uv venv /content/bpyenv --python 3.13 -q && uv pip install -q --python /content/bpyenv/bin/python bpy==5.3.1 numpy')
 sh('/content/bpyenv/bin/python -c "import bpy; print(bpy.app.version_string)"')"""),
          code("""# 5) tes GPU: harus ada perangkat OPTIX/CUDA (NVIDIA L4)
 t = '''
@@ -43,24 +46,35 @@ r = subprocess.run(['/content/bpyenv/bin/python', '-c', t], capture_output=True,
 assert 'L4' in r.stdout or 'NVIDIA' in r.stdout, 'GPU NVIDIA tidak terlihat oleh Blender: ganti runtime ke L4 lalu Run all'"""),
          code("""# 6) render frame Cycles (dilanjutkan otomatis: frame yang sudah ada di Drive dilewati)
 import time
-SPP, SCALE, CH = 96, 1.0, 60   # sampel per piksel, skala (1.0 = 720x1280), frame per panggilan
+SPP, SCALE, CH = 96, 1.0, 150   # sampel per piksel, skala (1.0 = 720x1280), frame per panggilan (besar: aset dimuat sekali per panggilan)
 F0, F1 = 0, NF   # untuk tes cepat: render sebagian saja, mis. F0, F1 = 600, 840 (detik 20-28); sel 7 lalu hanya menggabung bagian itu
-FR = OUTDIR + '/frames'; os.makedirs(FR, exist_ok=True)
+FRD = OUTDIR + '/frames'; FR = '/content/frames'; os.makedirs(FRD, exist_ok=True); os.makedirs(FR, exist_ok=True)
+subprocess.run(f'cp -n "{FRD}"/f*.png {FR}/ 2>/dev/null', shell=True)   # resume: bring back what is already on Drive
 t0 = time.time()
 for a in range(F0, F1, CH):
     b = min(F1, a + CH)
     if all(os.path.exists(f'{FR}/f{f:05d}.png') for f in range(a, b)): continue
     r = subprocess.run(['/content/bpyenv/bin/python', 'blender/bl_render.py', BL, FR, str(a), str(b), '--spp', str(SPP), '--scale', str(SCALE), '--gpu'], cwd=P, capture_output=True, text=True)
+    subprocess.run(f'cp -n {FR}/f*.png "{FRD}"/', shell=True)   # one bulk copy to Drive per chunk (writing frame by frame to Drive is slow)
     print(f'frame {a}-{b} selesai, total {(time.time()-t0)/60:.1f} menit, {len(glob.glob(FR + "/f*.png"))}/{NF}', flush=True)
     if r.returncode: print(r.stdout[-1500:], r.stderr[-1500:]); raise SystemExit('render gagal (salin output ke Claude)')"""),
          code("""# 7) frame + teks (overlay dari mesin) + suara -> mp4
 subprocess.run(['node', 'sfx.mjs', '/content/sfx.wav'], cwd=P, check=True)
 OUT = f'{OUTDIR}/wrong-line_{VER}_cycles.mp4'
 fc = "[0:v][1:v]overlay=0:0:format=auto,format=yuv420p[v];[2:a]acompressor=threshold=0.03:ratio=6:attack=4:release=200,aresample=48000,asplit=2[vo][vs];[3:a]volume=0.35[s0];[s0][vs]sidechaincompress=threshold=0.012:ratio=8:attack=10:release=450[sd];[vo][sd]amix=inputs=2:duration=first:normalize=0,acompressor=threshold=0.06:ratio=3:attack=20:release=400,loudnorm=I=-14:TP=-2.5:LRA=2.8[a]"
-subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '30', '-start_number', str(F0), '-i', FR + '/f%05d.png', '-framerate', '30', '-start_number', str(F0), '-i', BL + '/cap/%d.png', '-ss', str(F0 / 30), '-i', P + '/audio/voice.mp3', '-ss', str(F0 / 30), '-i', '/content/sfx.wav', '-filter_complex', fc, '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-crf', '16', '-preset', 'slow', '-c:a', 'aac', '-b:a', '160k', '-t', str((F1 - F0) / 30), '-movflags', '+faststart', OUT], check=True)
-print('SELESAI:', OUT, os.path.getsize(OUT) // 1024 // 1024, 'MB')
-KECIL = OUT.replace('.mp4', '_kecil.mp4')
-subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', OUT, '-vf', 'scale=540:-2', '-r', '24', '-c:v', 'libx264', '-b:v', '1000k', '-maxrate', '1200k', '-bufsize', '2M', '-c:a', 'aac', '-b:a', '64k', KECIL], check=True)
-print('KECIL:', KECIL, round(os.path.getsize(KECIL) / 1024 / 1024, 1), 'MB')""")]
+nv = 'h264_nvenc' in subprocess.run(['ffmpeg', '-hide_banner', '-encoders'], capture_output=True, text=True).stdout
+enc = ['-c:v', 'h264_nvenc', '-preset', 'p4', '-cq', '18'] if nv else ['-c:v', 'libx264', '-crf', '17', '-preset', 'medium']
+KECIL = OUT.replace('.mp4', '_kecil.mp4'); print('encoder:', 'NVENC (GPU)' if nv else 'libx264 (CPU)')
+# one run, two outputs: the master (full size) and the small copy (< 10 MB) share the decode, so the PNGs are read once
+fc2 = fc.replace('format=yuv420p[v]', 'format=yuv420p,split=2[v][vb];[vb]scale=540:-2,fps=24[vsm]') + ';[a]asplit=2[a1][a2]'
+dur = str((F1 - F0) / 30)
+def _enc(e):
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '30', '-start_number', str(F0), '-i', FR + '/f%05d.png', '-framerate', '30', '-start_number', str(F0), '-i', BL + '/cap/%d.png', '-ss', str(F0 / 30), '-i', P + '/audio/voice.mp3', '-ss', str(F0 / 30), '-i', '/content/sfx.wav', '-filter_complex', fc2,
+    '-map', '[v]', '-map', '[a1]', *e, '-c:a', 'aac', '-b:a', '160k', '-t', dur, '-movflags', '+faststart', OUT,
+    '-map', '[vsm]', '-map', '[a2]', '-c:v', 'libx264', '-b:v', '1000k', '-maxrate', '1200k', '-bufsize', '2M', '-c:a', 'aac', '-b:a', '64k', '-t', dur, KECIL], check=True)
+try: _enc(enc)
+except subprocess.CalledProcessError:   # NVENC listed but no usable GPU encoder: fall back to the CPU
+    print('NVENC gagal, pakai libx264'); _enc(['-c:v', 'libx264', '-crf', '17', '-preset', 'medium'])
+print('SELESAI:', OUT, os.path.getsize(OUT) // 1024 // 1024, 'MB'); print('KECIL:', KECIL, round(os.path.getsize(KECIL) / 1024 / 1024, 1), 'MB')""")]
 json.dump({'cells': cells, 'metadata': {'colab': {'name': 'five_minutes_cycles.ipynb', 'gpuType': 'L4'}, 'accelerator': 'GPU', 'kernelspec': {'name': 'python3', 'display_name': 'Python 3'}}, 'nbformat': 4, 'nbformat_minor': 0}, open('render_cycles.ipynb', 'w'), indent=1)
 print('ok', len(cells))
