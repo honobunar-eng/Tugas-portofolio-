@@ -142,6 +142,10 @@ const cv = Math.sqrt(durs.reduce((a, d) => a + (d - mean) ** 2, 0) / N) / mean; 
 // tech: a dark-and-dead frame (no picture) every 0.4 s, and a figure's feet hanging in the air (the sleep-on-the-bed bug)
 { const dead = await pg.evaluate(async D => { const o = []; for (let T = 0.1; T < D; T += 0.4) { window.seek(T); if (window.frameLuma() < 1.5) o.push(+T.toFixed(1)); } return o; }, info.duration ?? 64);
   if (dead.length) hit('rhythm', 2, null, `black frames at ${dead.slice(0, 8).join(', ')} s: a picture that goes black reads as lag`); }
+// flat frame: a coloured wall/furniture filling the screen (camera inside geometry) has almost no contrast: luma spread < 12 of 255, every 0.25 s
+{ const flat = await pg.evaluate(async D => { const o = []; const c = document.createElement('canvas'); c.width = 36; c.height = 64; const g = c.getContext('2d', { willReadFrequently: true });
+    for (let T = 0.1; T < D; T += 0.25) { window.seek(T); g.drawImage(window.PIPE.renderer.domElement, 0, 0, 36, 64); const d = g.getImageData(0, 0, 36, 64).data; let m = 0, q = 0, n = d.length / 4; for (let i = 0; i < d.length; i += 4) { const y = (d[i] + d[i + 1] + d[i + 2]) / 3; m += y; q += y * y; } m /= n; if (Math.sqrt(q / n - m * m) < 12 && m > 3) o.push(+T.toFixed(2)); } return o; }, info.duration ?? 64);
+  if (flat.length) hit('composition', 3, null, `flat frames (camera inside a wall or piece of furniture) at ${flat.slice(0, 10).join(', ')} s`); }
 // story: every sentence of the voice starts a shot (the references cut on the sentence), and the place is readable
 const words = info.captions; const starts = []; let sentStart = true;
 for (const w of words) { if (sentStart) starts.push({ t: w.t0, word: w.word }); sentStart = /[.?!]$/.test(w.word); }

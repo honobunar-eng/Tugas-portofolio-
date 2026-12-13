@@ -671,7 +671,7 @@ makeSet('restaurant', (set, sc) => {
   block(sc, 0.6, 0.5, 0.5, steel(), [6.0, 1.45, Z0 + 0.9]); block(sc, 4.0, 0.07, 0.35, paint('#7a5232'), [4.6, 2.5, Z0 + 0.25]);
   for (let i = 0; i < 9; i++) cyl(sc, 0.09, 0.3 + 0.08 * (i % 3), paint(['#8fcdbd', '#e8b93a', '#d8573c', '#f1ead8'][i % 4], { roughness: 0.25 }), [2.9 + i * 0.4, 2.7 + 0.04 * (i % 3), Z0 + 0.25]);
   // tables and chairs
-  const T = (x, z, rot = 0) => { prop('dining_table', sc, x, z, 1.0, rot); for (const [dx, dz, r] of [[-0.75, 0.5, 0.3], [0.75, 0.5, -0.3], [-0.75, -0.55, Math.PI - 0.3], [0.75, -0.55, Math.PI + 0.3]]) prop('dining_chair_02', sc, x + dx, z + dz, 1.35, r); };
+  const T = (x, z, rot = 0) => { const tb = new THREE.Box3().setFromObject(prop('dining_table', sc, x, z, 1.0, rot)), hx = (tb.max.x - tb.min.x) / 2, hz = (tb.max.z - tb.min.z) / 2, g = 0.34; for (const [dx, dz, r] of [[-0.5 * hx, hz + g, 0.2], [0.5 * hx, hz + g, -0.2], [-0.5 * hx, -hz - g, Math.PI - 0.2], [0.5 * hx, -hz - g, Math.PI + 0.2]]) prop('dining_chair_02', sc, x + dx, z + dz, 1.35, r); };   // chairs stand just outside the table's measured footprint
   T(-1.8, 0.7); T(3.2, 1.6); T(5.0, -0.8); T(-5.2, 1.2);
   prop('potted_plant_01', sc, -6.4, -3.7, 2.0); prop('potted_plant_01', sc, 6.4, 3.6, 1.6);
   for (const x of [-4.0, -1.0, 2.5, 5.0]) { prop('modern_ceiling_lamp_01', sc, x, 0.3, 1.2, 0, 3.2); bulb(sc, [x, 3.35, 0.3], 0.18, '#ffd9a0', 2.4); halo(sc, [x, 3.3, 0.3], 1.8, '#ffc27a', 0.5); }
@@ -1100,7 +1100,7 @@ const SHOTS = [
     seat(c.f1, 'f1', t, [[0, SIT('neutral', { arms: [{ a: 0.3, e: 3.2 }, { a: 0.3, e: 0.5 }], tilt: 0.05 })], [1.0, SIT('lidded', { arms: [{ a: 0.3, e: 3.2 }, { a: 0.3, e: 0.5 }], tilt: 0.1 })]]);
     seat(c.f2, 'f2', t, [[0, SIT('worried')], [0.8, SIT('lidded')]]); seat(c.f3, 'f3', t, [[0, SIT('neutral')], [1.0, SIT('frown')]]); DIN(c, t, T); }, { place: '40 MINUTES WAITING', zoom: 1.9 }),
   // 2-3: one long take in the bedroom: wide from above-left, round to a profile, in over his shoulder to the phone
-  S(2, 0, 'bedroom', 'golden', CH([[0, BEDP, -22, 7.0, 5.2, 40], [0.45, BEDP, -50, 5.6, 2.9, 36], [0.75, HW_BEN, -34, 5.0, 2.7, 32], [1, HW_BEN, -26, 3.8, 2.7, 28]]), (s, p, t, T, c) => {
+  S(2, 0, 'bedroom', 'golden', CH([[0, BEDP, -22, 7.0, 5.2, 40], [0.45, BEDP, -32, 5.2, 3.0, 36], [0.75, HW_BEN, -34, 5.0, 2.7, 32], [1, HW_BEN, -26, 3.8, 2.7, 28]]), (s, p, t, T, c) => {
     BEDG(c, t, [[0, BP('smile')], [1.8, BP('smug')]]); HP(s, c.pj, GC(T, { typed: typed("5 minutes away.", A(2, 0.45), A(3, 0.2), T), tap: { x: 318, y: 662, k: (T - A(3, 0.2)) / 0.3 } }), { sc: lerp(0.55, 0.9, ramp(p, 0.55, 0.9)), yaw: lerp(-0.4, -0.45, p) }); }, { dof: 0.1 }),
   // 4: Dan checks his watch: low angle from the side
   S(4, 0, 'restaurant', 'golden', CH([[0, [-2.4, 1.9, 0], -40, 5.6, 1.2, 38], [1, [-2.0, 2.1, 0], -30, 6.0, 1.9, 34]]), (s, p, t, T, c) => {
