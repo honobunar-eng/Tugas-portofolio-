@@ -5,9 +5,9 @@ export const IMAGINE_SERIAL = 'IM-1';
 export function imagine(THREE, RBG) {
   const tex = (w, h, draw, rep = [1, 1]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.repeat.set(...rep); return t; };
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const wood = (base, dark) => { const m = tex(512, 512, (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); for (let i = 0; i < 140; i++) { g.strokeStyle = dark + (0.05 + rnd() * 0.18) + ')'; g.lineWidth = 0.6 + rnd() * 2.2; g.beginPath(); const y = rnd() * h; g.moveTo(0, y); g.bezierCurveTo(w * 0.3, y + (rnd() - 0.5) * 18, w * 0.7, y + (rnd() - 0.5) * 18, w, y + (rnd() - 0.5) * 8); g.stroke(); } });
+  const wood = (base, dark) => { const m = tex(2048, 2048, (g, w, h) => { const q = w / 512; g.fillStyle = base; g.fillRect(0, 0, w, h); for (let i = 0; i < 700; i++) { g.strokeStyle = dark + (0.05 + rnd() * 0.18) + ')'; g.lineWidth = (0.6 + rnd() * 2.2) * q; g.beginPath(); const y = rnd() * h; g.moveTo(0, y); g.bezierCurveTo(w * 0.3, y + (rnd() - 0.5) * 18 * q, w * 0.7, y + (rnd() - 0.5) * 18 * q, w, y + (rnd() - 0.5) * 8 * q); g.stroke(); } });
     return new THREE.MeshStandardMaterial({ map: m, bumpMap: m, bumpScale: 0.6, roughness: 0.55, metalness: 0 }); };
-  const fabric = (col, o = {}) => { const m = tex(256, 256, (g, w, h) => { g.fillStyle = col; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 3) { g.fillStyle = `rgba(0,0,0,${0.05 + rnd() * 0.05})`; g.fillRect(0, y, w, 1); } for (let x = 0; x < w; x += 3) { g.fillStyle = `rgba(255,255,255,${0.03 + rnd() * 0.04})`; g.fillRect(x, 0, 1, h); } }, [3, 3]);
+  const fabric = (col, o = {}) => { const m = tex(1024, 1024, (g, w, h) => { const q = w / 256; g.fillStyle = col; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 3 * q) { g.fillStyle = `rgba(0,0,0,${0.05 + rnd() * 0.05})`; g.fillRect(0, y, w, q); } for (let x = 0; x < w; x += 3 * q) { g.fillStyle = `rgba(255,255,255,${0.03 + rnd() * 0.04})`; g.fillRect(x, 0, q, h); } }, [3, 3]);
     return new THREE.MeshStandardMaterial({ map: m, bumpMap: m, bumpScale: 0.8, roughness: 0.95, ...o }); };
   const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.5, ...o });
   const add = (g, geo, m, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1]) => { const o = new THREE.Mesh(geo, m); o.position.set(...p); o.rotation.set(...r); o.scale.set(...s); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
@@ -66,12 +66,12 @@ export function imagine(THREE, RBG) {
     add(g, new THREE.SphereGeometry(0.05, 24, 16), new THREE.MeshBasicMaterial({ color: '#fff1c8' }), [0, 1.32, 0]); out.imag_floor_lamp = g; }
   // ---- street lamp
   { const g = new THREE.Group(), m = mat('#2f3a40', { metalness: 0.7, roughness: 0.4 });
-    add(g, lathe([[0.001, 0], [0.16, 0], [0.16, 0.12], [0.1, 0.22], [0.07, 0.5], [0.05, 0.8], [0.05, 3.6], [0.001, 3.6]], 256), m);
+    add(g, lathe([[0.001, 0], [0.16, 0], [0.16, 0.12], [0.1, 0.22], [0.07, 0.5], [0.05, 0.8], [0.05, 3.6], [0.001, 3.6]], 512), m);
     add(g, new THREE.TorusGeometry(0.4, 0.035, 12, 32, Math.PI / 2), m, [0.4, 3.6, 0], [0, 0, Math.PI / 2]); add(g, lathe([[0.001, 0], [0.22, 0], [0.26, 0.1], [0.2, 0.22], [0.001, 0.26]], 192), m, [0.62, 3.9, 0], [0, 0, Math.PI]);
     add(g, new THREE.SphereGeometry(0.11, 24, 16), new THREE.MeshBasicMaterial({ color: '#fff0c0' }), [0.62, 3.78, 0]); out.imag_street_lamp = g; }
   // ---- fire hydrant
   { const g = new THREE.Group(), m = mat('#d9553f', { roughness: 0.45 });
-    add(g, lathe([[0.001, 0], [0.18, 0], [0.18, 0.04], [0.13, 0.06], [0.13, 0.5], [0.15, 0.54], [0.15, 0.6], [0.1, 0.66], [0.05, 0.68], [0.001, 0.7]], 320), m); for (const s of [-1, 1]) { add(g, new THREE.CylinderGeometry(0.05, 0.05, 0.14, 96), m, [s * 0.17, 0.4, 0], [0, 0, Math.PI / 2]); add(g, new THREE.CylinderGeometry(0.065, 0.065, 0.03, 32), mat('#9a3a2a', { metalness: 0.5 }), [s * 0.25, 0.4, 0], [0, 0, Math.PI / 2]); }
+    add(g, lathe([[0.001, 0], [0.18, 0], [0.18, 0.04], [0.13, 0.06], [0.13, 0.5], [0.15, 0.54], [0.15, 0.6], [0.1, 0.66], [0.05, 0.68], [0.001, 0.7]], 512), m); for (const s of [-1, 1]) { add(g, new THREE.CylinderGeometry(0.05, 0.05, 0.14, 96), m, [s * 0.17, 0.4, 0], [0, 0, Math.PI / 2]); add(g, new THREE.CylinderGeometry(0.065, 0.065, 0.03, 32), mat('#9a3a2a', { metalness: 0.5 }), [s * 0.25, 0.4, 0], [0, 0, Math.PI / 2]); }
     add(g, new THREE.CylinderGeometry(0.06, 0.06, 0.08, 32), m, [0, 0.4, 0.15], [Math.PI / 2, 0, 0]); out.imag_hydrant = g; }
   // ---- trash can: ribbed lathe body, rim, domed lid, handle
   { const g = new THREE.Group(), m = mat('#8c98a0', { metalness: 0.8, roughness: 0.35 }); const pts = [[0.001, 0.0]]; for (let i = 0; i <= 40; i++) pts.push([0.26 + (i % 2 ? 0.008 : 0) + 0.02 * i / 40, 0.02 + i / 40 * 0.7]); pts.push([0.29, 0.74], [0.001, 0.74]);
@@ -94,7 +94,7 @@ export function imagine(THREE, RBG) {
     const art = new THREE.MeshStandardMaterial({ map: tex(256, 192, (c, w, h) => { const gr = c.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#f2a65a'); gr.addColorStop(1, '#4a8a92'); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.fillStyle = '#f4efe4'; c.beginPath(); c.arc(w * 0.68, h * 0.35, h * 0.16, 0, 7); c.fill(); c.fillStyle = '#2f4a52'; c.beginPath(); c.moveTo(0, h); c.lineTo(w * 0.35, h * 0.5); c.lineTo(w * 0.7, h); c.fill(); }), roughness: 0.8 });
     add(g, new THREE.PlaneGeometry(W - 0.2, H - 0.2), art, [0, 0, 0.006]); g.position.y = 0; g.children.forEach(o => o.position.y += H / 2); out.imag_frame = g; }
   // ---- rug: flat disc with a woven pattern
-  { const g = new THREE.Group(); const m = tex(512, 512, (c, w, h) => { c.fillStyle = '#d9b25a'; c.fillRect(0, 0, w, h); for (let i = 0; i < 6; i++) { c.strokeStyle = ['#3a7d8c', '#e8806a', '#f4efe4'][i % 3]; c.lineWidth = 14; c.beginPath(); c.arc(w / 2, h / 2, 40 + i * 38, 0, 7); c.stroke(); } for (let y = 0; y < h; y += 2) { c.fillStyle = 'rgba(0,0,0,.05)'; c.fillRect(0, y, w, 1); } });
+  { const g = new THREE.Group(); const m = tex(2048, 2048, (c, w, h) => { const q = w / 512; c.fillStyle = '#d9b25a'; c.fillRect(0, 0, w, h); for (let i = 0; i < 6; i++) { c.strokeStyle = ['#3a7d8c', '#e8806a', '#f4efe4'][i % 3]; c.lineWidth = 14 * q; c.beginPath(); c.arc(w / 2, h / 2, (40 + i * 38) * q, 0, 7); c.stroke(); } for (let y = 0; y < h; y += 2 * q) { c.fillStyle = 'rgba(0,0,0,.05)'; c.fillRect(0, y, w, q); } });
     add(g, lathe([[0.001, 0.025], [0.95, 0.025], [0.985, 0.018], [1, 0.01], [0.985, 0.002], [0.001, 0.002]], 1100), new THREE.MeshStandardMaterial({ map: m, roughness: 1, bumpMap: m, bumpScale: 0.5 })); out.imag_rug = g; }
   for (const [k, g] of Object.entries(out)) { g.name = k; g.userData.imagined = true; }
   return out;

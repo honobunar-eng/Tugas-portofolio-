@@ -160,15 +160,39 @@ function place(name, parent, p, ry = 0, s = 1.25) {
   const m = MODELS[name].clone(true);
   m.position.set(...p); m.rotation.y = ry; m.scale.setScalar(s);
   m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
-  parent.add(m); return m;
+  parent.add(m); lodReg(parent, m, name); return m;
 }
 
+// ---- distance and view culling: beyond FAR units a model is replaced by one baked picture (a sprite), and a model outside the lens is hidden
+const FAR = 40, LODS = [], IMPS = {}, _fr = new THREE.Frustum(), _pm = new THREE.Matrix4(), _v3 = new THREE.Vector3();
+function bakeImp(name) {
+  if (IMPS[name]) return IMPS[name];
+  const m = MODELS[name].clone(true), b = new THREE.Box3().setFromObject(m), sz = b.getSize(new THREE.Vector3()), ctr = b.getCenter(new THREE.Vector3()), S = Math.max(sz.x, sz.y, sz.z) * 1.06;
+  const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#fff4e0', '#8a7a6a', 2.2)); const dl = new THREE.DirectionalLight('#ffffff', 2.4); dl.position.set(ctr.x + 3, ctr.y + 5, ctr.z + 6); sc.add(dl, m);
+  const cam = new THREE.OrthographicCamera(-S / 2, S / 2, S / 2, -S / 2, 0.1, 100); cam.position.set(ctr.x, ctr.y, ctr.z + 20); cam.lookAt(ctr);
+  const rt = new THREE.WebGLRenderTarget(256, 256, { samples: 4 }), old = renderer.getRenderTarget(), oc = renderer.getClearColor(new THREE.Color()), oa = renderer.getClearAlpha();
+  renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(sc, cam); renderer.setRenderTarget(old); renderer.setClearColor(oc, oa);
+  return IMPS[name] = { tex: rt.texture, S, h: sz.y };
+}
+const PROTO_H = {};
+function lodReg(parent, m, name) {
+  if (!parent.isScene) return;
+  m.updateWorldMatrix(true, true); const box = new THREE.Box3().setFromObject(m), h = PROTO_H[name] ??= new THREE.Box3().setFromObject(MODELS[name]).getSize(_v3).y;
+  LODS.push({ sc: parent, obj: m, name, box: box.clone().expandByScalar(3), ctr: box.getCenter(new THREE.Vector3()), k: box.getSize(_v3).y / h, sprite: null });   // the box is padded: a model just outside the frame still casts its shadow in
+}
+function updateLOD(sc) {
+  camera.updateMatrixWorld(); _pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _fr.setFromProjectionMatrix(_pm);
+  for (const e of LODS) { if (e.sc !== sc) continue;
+    const inV = _fr.intersectsBox(e.box), far = e.ctr.distanceTo(camera.position) > FAR; e.obj.visible = inV && !far;
+    if (far && inV) { if (!e.sprite) { const im = bakeImp(e.name); e.sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: im.tex, transparent: true, alphaTest: 0.04, fog: false })); e.sprite.scale.setScalar(im.S * e.k); e.sprite.position.copy(e.ctr); sc.add(e.sprite); } e.sprite.visible = true; }
+    else if (e.sprite) e.sprite.visible = false; }
+}
 // a model scaled to a height (world units) and set down with its centre at x,z and its base at y
 function prop(name, parent, x, z, h, ry = 0, y = 0) {
   const m = MODELS[name].clone(true); m.rotation.y = ry; m.updateMatrixWorld(true);
   const b = new THREE.Box3().setFromObject(m), k = h / (b.max.y - b.min.y); m.scale.setScalar(k); m.updateMatrixWorld(true);
   const b2 = new THREE.Box3().setFromObject(m); m.position.set(x - (b2.min.x + b2.max.x) / 2, y - b2.min.y, z - (b2.min.z + b2.max.z) / 2);
-  m.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); parent.add(m); return m;
+  m.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); parent.add(m); lodReg(parent, m, name); return m;
 }
 
 // ---------------------------------------------------------------- 2D figures (character rig from character-lab)
@@ -215,10 +239,10 @@ function headY(look, P) {
 // nobody is ever still: a slow breath in the head, a sway in the torso, a little drift in both arms, each figure on its own phase
 function alive(g, T) {
   const u = g.userData, p = u.pose, ph = u.phase || 0, sp = clamp01((p.mouth || 0) / 0.4);   // sp: how hard this figure is talking right now
-  u.pose = { ...p, hb: (p.hb || 0) + 0.014 * Math.sin(T * 2.3 + ph) + sp * 0.03 * Math.abs(Math.sin(T * 5.6 + ph)),   // breath, and a nod on every stressed syllable
-    tilt: p.tilt + 0.035 * Math.sin(T * 0.9 + ph * 1.7) + sp * 0.04 * Math.sin(T * 3.1 + ph), lean: p.lean + 0.02 * Math.sin(T * 1.2 + ph * 0.7) + sp * 0.02 * Math.sin(T * 2.2 + ph),
-    squash: p.squash + 0.012 * Math.sin(T * 1.4 + ph * 2.1),   // a slow weight shift
-    arms: p.arms.map((a, i) => ({ a: a.a + 0.07 * Math.sin(T * 1.6 + ph + i * 1.9) + (a.a < 0.7 ? sp * 0.45 * Math.sin(T * 4.1 + i * 2.3 + ph) : 0), e: a.e + 0.09 * Math.sin(T * 2.1 + ph * 1.3 + i) + (a.a < 0.7 ? sp * 0.3 * Math.sin(T * 4.7 + i) : 0) })) };   // talking hands
+  u.pose = { ...p, hb: (p.hb || 0) + 0.005 * Math.sin(T * 2.3 + ph) + sp * 0.03 * Math.abs(Math.sin(T * 5.6 + ph)),   // breath, and a nod on every stressed syllable
+    tilt: p.tilt + 0.012 * Math.sin(T * 0.9 + ph * 1.7) + sp * 0.04 * Math.sin(T * 3.1 + ph), lean: p.lean + 0.007 * Math.sin(T * 1.2 + ph * 0.7) + sp * 0.02 * Math.sin(T * 2.2 + ph),
+    squash: p.squash + 0.004 * Math.sin(T * 1.4 + ph * 2.1),   // a slow weight shift
+    arms: p.arms.map((a, i) => ({ a: a.a + 0.022 * Math.sin(T * 1.6 + ph + i * 1.9) + (a.a < 0.7 ? sp * 0.45 * Math.sin(T * 4.1 + i * 2.3 + ph) : 0), e: a.e + 0.028 * Math.sin(T * 2.1 + ph * 1.3 + i) + (a.a < 0.7 ? sp * 0.3 * Math.sin(T * 4.7 + i) : 0) })) };   // talking hands
 }
 function drawFigure(g, T) {
   const u = g.userData, c = u.ctx, px = u.px, cw = u.cv.width, ch = u.cv.height;
@@ -795,6 +819,18 @@ makeSet('hall', (set, sc) => {
   set.cast = { pj: mk(sc, LOOKS.pj) };
 });
 
+// ---------------------------------------------------------------- the world around each set: nothing in the frame is ever empty void
+const ROOMB = { bedroom: [-6, 6, -4.5, 4.5], restaurant: [-7, 7, -4.5, 4.5], kitchen: [-7, 7, -4.5, 4.5], living: [-7, 7, -4.5, 4.5], den: [-5.5, 5.5, -4.5, 4.5], street: [-10, 10, -4.5, 9], hall: [-9, 9, -3.2, 3.2] };
+const FILL = { imag_sofa: 1.4, imag_sofa_teal: 1.4, imag_armchair: 1.5, imag_coffee_table: 0.9, imag_bookshelf: 2.7, imag_tv_unit: 1.4, imag_vase: 0.9, imag_floor_lamp: 2.1, imag_planter: 1.0, imag_stove: 1.5, imag_hydrant: 0.9, imag_trash_can: 1.1, imag_street_lamp: 4.5, potted_plant_01: 2.0, drawer_cabinet: 1.8, painted_wooden_cabinet: 2.0, dining_table: 1.0, dining_chair_02: 1.35 };
+function fillVoid(name, sc) {
+  const [x0, x1, z0, z1] = ROOMB[name], out = name === 'street', names = Object.keys(FILL).filter(n => MODELS[n] && (out || (n !== 'imag_street_lamp' && n !== 'imag_hydrant')));
+  floorPlane(sc, paint(out ? '#454850' : '#4a3a2c', { roughness: 1 }), -160, 160, -160, 160, -0.04);   // ground to the horizon under and around the set
+  let sd = name.length * 977; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647; let n = 0;
+  for (let i = 0; i < 160 && n < 56; i++) { const r = 10 + rnd() * 70, a = rnd() * Math.PI * 2, x = (x0 + x1) / 2 + Math.cos(a) * r * 1.4, z = (z0 + z1) / 2 + Math.sin(a) * r; if (x > x0 - 2.5 && x < x1 + 2.5 && z > z0 - 2.5 && z < z1 + 2.5) continue;
+    const k = names[Math.floor(rnd() * names.length)], m = prop(k, sc, x, z, FILL[k] * (1.5 + rnd() * 1.2), rnd() * Math.PI * 2); m.traverse(o => { if (o.isMesh) o.castShadow = false; }); n++; }
+}
+for (const [name, set] of Object.entries(SETS)) if (ROOMB[name]) fillVoid(name, set.scene);
+
 // ---------------------------------------------------------------- drawing
 const ease = p => 0.7 * p + 0.3 * (0.5 - 0.5 * Math.cos(Math.PI * clamp01(p)));   // near-constant speed, never at rest
 const settle = p => 1 - (1 - clamp01(p)) ** 3;
@@ -841,6 +877,7 @@ function drawShot(i, T, target) {
     drawFigure(g, T);
   }
   for (const g of GLINTS) g.scale.setScalar(g.userData.size * (0.55 + 0.45 * Math.abs(Math.sin(T * 3.1 + g.userData.phase))));
+  updateLOD(set.scene);
   target.rp.scene = target.ao.scene = set.scene;
   renderer.shadowMap.needsUpdate = true;
   target.render();
@@ -1046,13 +1083,18 @@ for (const set of Object.values(SETS)) { set.phone = makePhone(set.scene, set); 
   block(ks, 2.0, 0.07, 0.4, paint('#7a5232'), [-2.3, 3.0, -4.3]); for (let i = 0; i < 6; i++) { const c = ['#e8b93a', '#d8573c', '#8fcdbd', '#f1ead8', '#b98a5a', '#5a6fae'][i]; cyl(ks, 0.13, 0.36 + 0.06 * (i % 3), paint(c, { roughness: 0.3 }), [-3.1 + i * 0.32, 3.07 + 0.18 + 0.03 * (i % 3), -4.3]); }
 })();
 // ---------------------------------------------------------------- shots (each starts on its line of the script, so any voice timing works)
+// lip-sync: the quoted lines are spoken by a character (line index -> cast key); the mouth opens once per syllable inside each word and closes between words
+const SPK = { 12: 'pj', 14: 'f1', 19: 'f1', 21: 'pj', 23: 'f1' };
+const SPW = {}; for (const li of Object.keys(SPK)) { const [a, b] = WJ.lines[li]; SPW[li] = WJ.words.filter(w => w[1] >= a - 0.03 && w[2] <= b + 0.08); }
+function lipsync(set, T) { for (const [li, key] of Object.entries(SPK)) { const g = set.cast[key]; if (!g || !g.visible) continue; const w = SPW[li].find(w => T >= w[1] && T <= w[2]); if (!w) continue;
+  const k = (T - w[1]) / Math.max(0.06, w[2] - w[1]), syl = Math.max(1, Math.round(w[0].length / 3)); g.userData.pose.mouth = 0.15 + 0.6 * Math.abs(Math.sin(Math.PI * syl * k)); } }
 const talk = (u, T, spans) => { if (spans.some(([a, b]) => T > a && T < b)) u.pose.mouth = 0.25 + 0.45 * Math.abs(Math.sin(T * 13 + Math.sin(T * 5))); };
 const put = (g, x, z = 0, y = 0) => { g.visible = true; g.position.set(x, y, z); return g; };
 const K = (t, cx, cy, cz, lx, ly, lz, fov = 42) => [t, [cx, cy, cz], [lx, ly, lz], fov];
 const ramp = (t, a, b) => smooth((t - a) / (b - a));
 // S(line, fraction of the line, set, mood, camera(dur), acting(set, p, t, T, cast), extras)
 const wiggle = (g, T, k = 1) => { const q = g.userData.pose; q.tilt = (q.tilt || 0) + k * 0.1 * Math.sin(T * 2.6); q.lean = (q.lean || 0) + k * 0.08 * Math.sin(T * 1.7 + 1); if (q.arms) q.arms = q.arms.map((a, i) => a && { ...a, a: a.a + k * 0.22 * Math.sin(T * 3.3 + i * 2), e: a.e + k * 0.12 * Math.sin(T * 2.3 + i) }); };
-const S = (line, fr, set, mood, cam, fn, ex = {}) => ({ at: A(line, fr), set, keysF: cam, cut: true, dof: /PH\(s/.test(fn.toString()) ? 0 : 0.3, dofY: 0.5, ...ex, update(s, p, t, T) { s.setMood(mood); fn(s, p, t, T, s.cast); for (const g of Object.values(s.cast)) if (g.visible && g.userData.pose.dir !== 0.9) wiggle(g, T, 1.9); } });
+const S = (line, fr, set, mood, cam, fn, ex = {}) => ({ at: A(line, fr), set, keysF: cam, cut: true, dof: /PH\(s/.test(fn.toString()) ? 0 : 0.3, dofY: 0.5, ...ex, update(s, p, t, T) { s.setMood(mood); fn(s, p, t, T, s.cast); lipsync(s, T); for (const g of Object.values(s.cast)) if (g.visible && g.userData.pose.dir !== 0.9) wiggle(g, T, 1.9); } });
 const HOLD = (g, a, b = null) => { g.userData.pose.hold = [a, b]; };
 const IN_BED = [-2.2, -2.6, 0.55], PHONE_BED = { pos: [-2.0, 2.35, -1.3], rot: [0, 0.12, 0], sc: 0.88 };
 const IN_K = { pos: [1.5, 2.2, 0.8], rot: [0, -0.1, 0], sc: 0.88 };
@@ -1133,7 +1175,7 @@ const SHOTS = [
   S(13, 0, 'restaurant', 'golden', CH([[0, [-2.6, 2.1, 0], 46, 7.2, 1.4, 38], [1, [-2.6, 2.2, 0], 22, 4.6, 2.2, 32]]), (s, p, t, T, c) => {
     seat(c.f1, 'f1', t, [[0, SIT('smug', { arms: EAR })], [2.4, SIT('laugh', { arms: EAR })]]); seat(c.f2, 'f2', t, [[0, SIT('lidded')]]); seat(c.f3, 'f3', t, [[0, SIT('smug')]]); HP(s, c.f1, { screen: 'call', name: 'Ben', col: '#2f7f86', active: true, T }, { sc: 0.5, yaw: 0.6 }); DIN(c, t, T); talk(c.f1.userData, T, [[A(14, 0), A(14, 0.7)]]); }),
   // 15-16: the vertigo on a high 3/4
-  S(15, 0, 'bedroom', 'golden', CH([[0, [-2.2, 2.3, -2.6], 28, 4.4, 3.6, 36], [0.4, [-2.2, 2.3, -2.6], 30, 6.0, 3.3, 36], [1, [-2.2, 2.0, -2.4], 26, 8.0, 6.0, 42]]), (s, p, t, T, c) => {
+  S(15, 0, 'bedroom', 'golden', CH([[0, [-2.2, 2.3, -2.6], 28, 4.4, 3.6, 36], [0.4, [-2.2, 2.3, -2.6], 30, 6.0, 3.3, 36], [1, [-2.2, 2.0, -2.4], 26, 7.0, 4.4, 42]]), (s, p, t, T, c) => {
     const late = T >= A(17, 0); BEDG(c, t, late ? [[0, BP('lidded')]] : [[0, BC('shock')], [1.4, BC('worried', { tilt: 0.1 })], [2.0, BC('shock', { tilt: -0.1 })]]); c.pj.userData.pose.tilt += 0.06 * Math.sin(T * 9) * (late ? 0 : 1);
     HP(s, c.pj, late ? GC(T) : { screen: 'call', name: 'Dan', active: true, timer: '00:14', T }, { sc: 0.55, yaw: 0.5 }); }, { place: (t, d) => t > d * 0.6 ? 'STILL AT HOME' : null }),
   // 18: Dan laughs (still at the restaurant, he thinks)

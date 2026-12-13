@@ -33,3 +33,9 @@
 ## five-minutes v0.1.4 — the imaginer and serial names
 - When model downloads are blocked, `imagine.js` builds high-poly props from code (lathe/rounded-box/capsule + generated wood and fabric textures); `node imagine.mjs out` checks polygon count (>= 6000), base on y=0, NaN and size, and draws `imagine_sheet.png`. Add a model there, not in main.js.
 - Every pack gets a serial: `./pack.sh <version>` -> `five-minutes_v<version>-FM<yymmdd>-<hash>.zip` + notebook with the same id; the notebook reads `serial` from package.json, so the Drive folder is unique per build.
+
+## five-minutes v0.1.5 — user feedback on v0.1.4
+- Black frames (6 frames at 35.7 s) got past render_fast's retry because the caption is drawn in the same GL canvas, so a black picture still read luma ~2 (> 1.5). Blank threshold is now 6. Never judge "blank" with a threshold lower than what the overlay alone produces.
+- `bodyPattern` rotated the pattern by -lean while the body rotates by +lean: stripes/checks tilted against the garment. Same sign as `rot()`.
+- Idle motion that is visible as "wiggle" is amplitude > ~1 % of the body; breathing needs only 0.005. Talking motion is driven by pose.mouth (`lipsync`, per word from words.json), not by a clock.
+- Void fix = ground to the horizon + props scattered 10-80 units out (`fillVoid`); props are registered in LODS: > 40 units -> baked sprite, outside the (padded) frustum -> hidden.

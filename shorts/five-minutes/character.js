@@ -848,7 +848,7 @@ function patternFill(c, kind, x0, y0, x1, y1, base, col, col2, step) {
 }
 function bodyPattern(c, L, g) {
   const { X, Y, px, wm, hip, bodyTop, bot, lean } = g;
-  c.save(); c.translate(X(0), Y(hip)); c.rotate(-lean);
+  c.save(); c.translate(X(0), Y(hip)); c.rotate(lean);   // same direction as the body's own lean, or the stripes tilt against the garment
   patternFill(c, L.pattern, -wm * 1.3 * px, -(bodyTop - hip + 0.1) * px, wm * 1.3 * px, (hip - bot + 0.2) * px, L.body, L.patternColor || shade(L.body, -0.45), L.pattern2 || '#f0e8d8', 0.13 * px);
   c.restore();
 }

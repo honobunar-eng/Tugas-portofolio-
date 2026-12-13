@@ -1,4 +1,4 @@
-# The Guy Who Was Always 5 Minutes Away — v0.1.4
+# The Guy Who Was Always 5 Minutes Away — v0.1.5
 
 A vertical Short (720x1280, 30 fps) in the Rick's Clips style, three.js. Sets (from the 3D-world guide): a warm restaurant with a tower of empty plates, the street outside it (storefront, parked cars), a golden/night teen bedroom, a kitchen for the friends' homes. A live phone (group chat "Dinner crew", call screen, the photo with its LAST WEEKEND stamp) carries the story.
 
@@ -7,7 +7,9 @@ A vertical Short (720x1280, 30 fps) in the Rick's Clips style, three.js. Sets (f
 Timing comes from the voice (`audio/voice.mp3` = parking.mp3, aligned with Whisper into `audio/words.json`, 55.2 s). The voice skips the title line, so the title rides on the first shot as a chip.
 
 - `node stills.mjs out` — stills; `node director.mjs out` — the director's report; `node sfx.mjs out.wav` — effects.
-- Colab (T4): `five-minutes_render_v0.1.4.ipynb`. See `../LESSONS.md`.
+- Colab (T4): `five-minutes_render_v0.1.5.ipynb`. See `../LESSONS.md`.
+
+v0.1.5: idle motion x0.35, lip-sync on the five quoted lines (words.json), striped/checked shirts rotate with the body (were tilted against it), the world around every set is filled with ~56 models and ground, models farther than 40 units become one baked picture and models outside the lens are hidden, imaginer textures 2048 and every model >= 8000 triangles, black-frame guard in render_fast (threshold 6).
 
 v0.1.4: the IMAGINER (`imagine.js`, critic `imagine.mjs`): 15 procedural high-poly props (sofas, armchair, bookshelf with 70 books, TV unit, vase of flowers, floor lamp, hydrant, trash can, planter, stove, frame, rug; ~340k triangles) placed in living room, den, bedroom and street. Builds are named `v<version>-<serial>` (serial FM<yymmdd>-<hash>, see `pack.sh`).
 
