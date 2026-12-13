@@ -93,6 +93,8 @@ def load_set(name):
     clear_set(); before = set(sc.objects)
     bpy.ops.import_scene.gltf(filepath=f'{DATA}/{name}.glb')
     new = [o for o in sc.objects if o not in before]; cur['objs'] = new; cur['name'] = name; fix_materials(new)
+    for o in new:   # the engine's fake light-shaft planes and other custom-shader meshes export without a material: Cycles lights the room for real
+        if o.type == 'MESH' and not o.data.materials: o.hide_render = o.hide_viewport = True
     for o in new:   # round the edges a little: bevel catches the light like real furniture
         if o.type == 'MESH' and len(o.data.polygons) < 40000 and not o.data.name.startswith('Plane'):
             try: md = o.modifiers.new('bevel', 'BEVEL'); md.width = 0.012; md.segments = 2; md.limit_method = 'ANGLE'; md.angle_limit = math.radians(40)
@@ -105,8 +107,11 @@ def set_lights(mood):
     d = -bv(m['sun'][2]); sun.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler(); sun.data.color = lin(m['sun'][0])[:3]; sun.data.energy = m['sun'][1] * 0.9; sun.data.angle = math.radians(2.5)
     fl = bpy.data.objects.new('fill', bpy.data.lights.new('fill', 'SUN')); sc.collection.objects.link(fl); cur['lights'].append(fl)
     fl.rotation_euler = Vector((0.5, 0.6, -0.5)).to_track_quat('-Z', 'Y').to_euler(); fl.data.color = lin('#b0d4ff')[:3]; fl.data.energy = 0.3 * m['sun'][1] * 0.5; fl.data.angle = math.radians(20)
+    if cur['name'] != 'street':   # the engine lights every room with a hemisphere + environment fill: one big soft panel under the ceiling does the same job
+        ar = bpy.data.objects.new('roomfill', bpy.data.lights.new('roomfill', 'AREA')); sc.collection.objects.link(ar); cur['lights'].append(ar)
+        ar.data.shape = 'RECTANGLE'; ar.data.size = 11; ar.data.size_y = 7; ar.location = (0, 0, 4.15); ar.data.energy = 520 * m['hemi'] * m['env']; ar.data.color = lin(m['sky'])[:3]; ar.data.cycles.is_portal = False
     bg.inputs[0].default_value = (*lin(m['sky'])[:3], 1); bg.inputs[1].default_value = m['hemi'] * 0.55
-    sc.view_settings.exposure = math.log2(m['exp']) + 0.15
+    sc.view_settings.exposure = math.log2(m['exp']) + 0.4
     return m
 
 # ---------------------------------------------------------------- figures

@@ -43,3 +43,10 @@
 ## five-minutes v0.1.6 — white haze and the HD shell
 - The director never saw the white haze at 45.7-46.8 s (v0.1.4-0.1.5) because its flat-frame test needs a low luma spread; a washed-out frame is bright AND low-contrast. Bisect with `window.DBG.SETS[set].scene.children`: hide one child at a time and watch `frameLuma()`. The culprit was a thin lathe rug (GTAO). Use plain cylinders for flat floor props.
 - Pasted "MASTER TECHNICAL SPECIFICATION" (Blender style: 1080x1920 60fps, shots 1.2-2.2 s, f/2.8) was applied only where it fits this three.js engine: talking bounce, cool fill light. Not applied: 60 fps, 1.2-2.2 s shots (conflicts with the Rick's Clips long-take research), Blender-only settings.
+
+## five-minutes v0.2.0: Blender Cycles pipeline
+- three.js stays the "director": `blender/export_sets.mjs` writes each set as GLB (GLTFExporter; LOD models forced visible, BackSide -> DoubleSide), `blender/export_anim.mjs` writes per frame the camera, figures (look + pose + world pos), phone (+ screen PNG), mood and the caption overlay PNG. `blender/bl_render.py` (bpy 5.3.1, Python 3.13 via uv in Colab) rebuilds the scene, lights it from the MOOD table and renders with Cycles.
+- Cycles has no backface culling and no custom shaders: three `FrontSide` materials need a Backfacing->Transparent mix; sky planes and bulbs (unlit) must not cast shadows (they blocked the sun); glass must be transparent to shadow rays; meshes that export with no material (the fake light-shaft planes) show up as big white wedges: hide them.
+- Interiors need a soft panel light under the ceiling (the engine had hemisphere + env light); exposure +0.4 EV over the MOOD value looked right with AgX.
+- Characters are real 3D (char_rig.py, rigged): seen from behind they are blank white heads, so camera yaw is capped at 75 degrees.
+- Not verified: render time on an L4 (CPU 24 spp at 360x640 took ~25 s), the Colab install of bpy via uv, dissolves/whip pans/bloom of the engine (not in Cycles frames; captions are overlaid from PNGs), animated props (food, doors) are static in the GLB.
