@@ -51,3 +51,9 @@
 - Characters are real 3D (char_rig.py, rigged): seen from behind they are blank white heads, so camera yaw is capped at 75 degrees.
 - Not verified: render time on an L4 (CPU 24 spp at 360x640 took ~25 s), the Colab install of bpy via uv, dissolves/whip pans/bloom of the engine (not in Cycles frames; captions are overlaid from PNGs), animated props (food, doors) are static in the GLB.
 - v0.2.1 (master prompt for Cycles/L4 applied where the pipeline allows): adaptive sampling 0.02, OIDN with albedo+normal, persistent data, AgX Medium High Contrast, camera motion blur (shutter 0.45, keys at f-1/f/f+1 inside a shot), fog-glow glare + 0.004 dispersion in the compositor (Blender 5 stores node settings as inputs), bevel 0.015, key sun 2 degrees (#FFF2DC), blue fill at 25 %. NOT applied: 1080x1920@60 fps (set SCALE=1.5 in the notebook for 1080p; 60 fps doubles the time), shots of 1.5-2.5 s (conflicts with Rick's long takes), paper-cutout characters (the rigged 3D ones stay), rim spot, stepped expressions per keyframe, saving a .blend.
+
+## wrong-line v0.1.0 (THE GUY WHO ALWAYS PICKS THE WRONG LINE)
+- New project folder `wrong-line/` = the five-minutes engine + Cycles pipeline with a new set (`supermarket`: 3 lanes, 2 self-checkouts, shelves, light panels) and 38 shots built from `script.mjs` lines; voice `audio/voice.mp3` (84 s) timed with `align.py` (whisper base, 224 words).
+- Anything that moves or changes in the scene (carts, coupons, groceries, register/kiosk screens, lamp colours) is invisible to a static GLB: moving props are exported as one GLB each (`<set>__<key>.glb`) and placed per frame, screens as PNGs (flipped vertically: the importer needs it), lamp colours as hex. Name them in main.js (`MOV_`, `ITEM_`, `SCR_`, `LAMP_`).
+- `set.reset` must hide the set's cast, or figures from the previous shot stay on screen.
+- Not verified: render time on an L4, the Colab install, lip-sync of "Next!" (only cashier A is mapped).
