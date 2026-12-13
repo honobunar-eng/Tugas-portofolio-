@@ -24,7 +24,8 @@ C = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene; r = sc.render
 r.engine = 'CYCLES'; r.resolution_x, r.resolution_y = round(720 * SCALE), round(1280 * SCALE); r.fps = 30
-cy = sc.cycles; cy.samples = SPP; cy.use_denoising = True; cy.max_bounces = 8; cy.diffuse_bounces = 4; cy.glossy_bounces = 4; cy.transmission_bounces = 6; cy.transparent_max_bounces = 16
+cy = sc.cycles; cy.samples = SPP; cy.use_denoising = True; cy.max_bounces, cy.diffuse_bounces, cy.glossy_bounces, cy.transmission_bounces, cy.transparent_max_bounces = (8, 4, 4, 6, 16) if '--legacy' in args else (6, 3, 1, 3, 8)   # a flat-lit film: fewer bounces cost nothing visible
+cy.use_light_tree = True; cy.adaptive_min_samples = 16; cy.texture_limit_render = '2048'
 cy.caustics_reflective = cy.caustics_refractive = False; cy.sample_clamp_indirect = 8.0
 cy.use_adaptive_sampling = True; cy.adaptive_threshold = 0.02; r.use_persistent_data = True   # spec: adaptive sampling, geometry cached in VRAM between frames
 r.use_motion_blur = True; r.motion_blur_shutter = 0.45; r.motion_blur_position = 'CENTER'

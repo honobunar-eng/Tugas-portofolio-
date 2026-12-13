@@ -53,20 +53,21 @@ for t in ('OPTIX', 'CUDA'):
 '''
 r = subprocess.run(['/content/bpyenv/bin/python', '-c', t], capture_output=True, text=True); print(r.stdout[-1500:], r.stderr[-800:])
 assert 'L4' in r.stdout or 'NVIDIA' in r.stdout, 'GPU NVIDIA tidak terlihat oleh Blender: ganti runtime ke L4 lalu Run all'"""),
-         code("""# 6) render frame Cycles (dilanjutkan otomatis: frame yang sudah ada di Drive dilewati)
+         code("""# 6) render frame Cycles. Dua proses Blender berbagi satu L4 (CPU satu proses bekerja saat GPU proses lain menggambar), tiap proses satu rentang panjang
 import time
-SPP, SCALE, CH = 96, 1.0, 150   # sampel per piksel, skala (1.0 = 720x1280), frame per panggilan (besar: aset dimuat sekali per panggilan)
+SPP, SCALE, WORKERS = 64, 1.0, 2   # sampel per piksel (denoiser OIDN menutup noise), skala (1.0 = 720x1280), proses paralel
 F0, F1 = 0, NF   # untuk tes cepat: render sebagian saja, mis. F0, F1 = 600, 840 (detik 20-28); sel 7 lalu hanya menggabung bagian itu
 FRD = OUTDIR + '/frames'; FR = '/content/frames'; os.makedirs(FRD, exist_ok=True); os.makedirs(FR, exist_ok=True)
 subprocess.run(f'cp -n "{FRD}"/f*.png {FR}/ 2>/dev/null', shell=True)   # resume: bring back what is already on Drive
-t0 = time.time()
-for a in range(F0, F1, CH):
-    b = min(F1, a + CH)
-    if all(os.path.exists(f'{FR}/f{f:05d}.png') for f in range(a, b)): continue
-    r = subprocess.run(['/content/bpyenv/bin/python', 'blender/bl_render.py', BL, FR, str(a), str(b), '--spp', str(SPP), '--scale', str(SCALE), '--gpu'], cwd=P, capture_output=True, text=True)
-    subprocess.run(f'cp -n {FR}/f*.png "{FRD}"/', shell=True)   # one bulk copy to Drive per chunk (writing frame by frame to Drive is slow)
-    print(f'frame {a}-{b} selesai, total {(time.time()-t0)/60:.1f} menit, {len(glob.glob(FR + "/f*.png"))}/{NF}', flush=True)
-    if r.returncode: print(r.stdout[-1500:], r.stderr[-1500:]); raise SystemExit('render gagal (salin output ke Claude)')"""),
+t0 = time.time(); per = math.ceil((F1 - F0) / WORKERS)
+procs = [subprocess.Popen(['/content/bpyenv/bin/python', 'blender/bl_render.py', BL, FR, str(a), str(min(F1, a + per)), '--spp', str(SPP), '--scale', str(SCALE), '--gpu'], cwd=P, stdout=open(f'{BL}/render{k}.log', 'w'), stderr=subprocess.STDOUT) for k, a in enumerate(range(F0, F1, per))]
+while any(p.poll() is None for p in procs):
+    time.sleep(60); subprocess.run(f'cp -n {FR}/f*.png "{FRD}"/ 2>/dev/null', shell=True)   # bulk copy to Drive every minute (frame-by-frame writes to Drive are slow)
+    n = len(glob.glob(FR + '/f*.png')); print(f'{n}/{NF} frame, {(time.time() - t0) / 60:.1f} menit', flush=True)
+subprocess.run(f'cp -n {FR}/f*.png "{FRD}"/ 2>/dev/null', shell=True)
+for k, p in enumerate(procs):
+    if p.returncode: print(open(f'{BL}/render{k}.log').read()[-2500:]); raise SystemExit('render gagal (salin output ke Claude)')
+print('selesai', len(glob.glob(FR + '/f*.png')), 'frame')"""),
          code("""# 7) frame + teks (overlay dari mesin) + suara -> mp4
 subprocess.run(['node', 'sfx.mjs', '/content/sfx.wav'], cwd=P, check=True)
 OUT = f'{OUTDIR}/five-minutes_{VER}_cycles.mp4'
