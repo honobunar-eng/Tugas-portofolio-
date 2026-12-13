@@ -426,7 +426,6 @@ function floorPlane(parent, mat, x0, x1, z0, z1, y = 0) {
 }
 function ceilingPlane(parent, color, x0, x1, z0, z1, y) {   // seen from below only; from above (the aerial shots) you look straight into the room, but it still blocks the sun
   const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), mstd(color, { side: THREE.BackSide, roughness: 1 })); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); m.castShadow = m.receiveShadow = true; parent.add(m);
-  if (y > 3 && x1 - x0 > 6 && x1 - x0 < 30) { const n = 3; for (let i = 1; i <= n; i++) block(parent, x1 - x0, 0.2, 0.16, WOODTRIM, [(x0 + x1) / 2, y - 0.1, z0 + (z1 - z0) * i / (n + 1)]); }   // exposed ceiling beams
   return m;
 }
 const cyl = (parent, r, h, mat, p, o = {}) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(o.rt ?? r, r, h, o.seg ?? 40), mat); m.position.set(...p); if (o.r) m.rotation.set(...o.r); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
@@ -851,7 +850,33 @@ function fillVoid(name, sc) {
   for (let i = 0; i < 160 && n < 56; i++) { const r = 10 + rnd() * 70, a = rnd() * Math.PI * 2, x = (x0 + x1) / 2 + Math.cos(a) * r * 1.4, z = (z0 + z1) / 2 + Math.sin(a) * r; if (x > x0 - 2.5 && x < x1 + 2.5 && z > z0 - 2.5 && z < z1 + 2.5) continue;
     const k = names[Math.floor(rnd() * names.length)], m = prop(k, sc, x, z, FILL[k] * (1.5 + rnd() * 1.2), rnd() * Math.PI * 2); m.traverse(o => { if (o.isMesh) o.castShadow = false; }); n++; }
 }
-for (const [name, set] of Object.entries(SETS)) if (ROOMB[name]) fillVoid(name, set.scene);
+// every room gets its fourth wall: the camera may stand anywhere inside, so the "front" is a dressed wall, never an opening onto nothing
+const WALLM = { kitchen: SURF.wallBlue, bedroom: SURF.wallBeige, restaurant: SURF.wallBeige, living: SURF.wallBlue, den: SURF.wallBlue };
+function enclose(name, set) {
+  const [x0, x1, z0, z1] = ROOMB[name], H = 4.4, cx = (x0 + x1) / 2, sc = set.front = new THREE.Group(); set.scene.add(sc);   // grouped, so a close-up that stands outside can hide it { const fm = WALLM[name].clone(); fm.side = THREE.FrontSide; wallRect(sc, fm, x1, z1, x0, z1, 0, H, 0); }   // one-sided: a close-up camera that sits outside it sees through, not a wall's back
+  const dx = name === 'den' ? 2.8 : -3.4, dm = paint('#8a5a36', { roughness: 0.5 });   // a door, framed, with a brass handle
+  block(sc, 1.5, 3.2, 0.08, dm, [dx, 1.6, z1 - 0.06]); block(sc, 1.7, 0.12, 0.16, TRIM, [dx, 3.28, z1 - 0.08]); for (const s of [-1, 1]) block(sc, 0.1, 3.3, 0.16, TRIM, [dx + s * 0.8, 1.65, z1 - 0.08]); cyl(sc, 0.05, 0.1, brass(), [dx + 0.55, 1.5, z1 - 0.14], { r: [Math.PI / 2, 0, 0] });
+  prop('imag_frame', sc, cx + 1.8, z1 - 0.05, 1.1, Math.PI, 1.9); prop('imag_frame', sc, cx + 3.2, z1 - 0.05, 0.9, Math.PI, 2.0);
+  prop('imag_bookshelf', sc, cx - 0.2, z1 - 0.3, 2.5, Math.PI); prop('potted_plant_01', sc, dx + 1.6, z1 - 0.6, 1.8, 0.5); prop('imag_floor_lamp', sc, cx + 4.4, z1 - 0.5, 2.0);
+}
+for (const [name, set] of Object.entries(SETS)) if (ROOMB[name]) { if (WALLM[name]) enclose(name, set); fillVoid(name, set.scene); }
+// the city: both sides of the street are lined with buildings, a skyline stands behind them
+{ const sc = SETS.street.scene, [, , z0] = ROOMB.street, BR2 = brickMaps(THREE); let sd = 91; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const win = new THREE.MeshStandardMaterial({ color: '#2f4458', roughness: 0.25, metalness: 0.2 }), lit = new THREE.MeshStandardMaterial({ color: '#ffe2a8', emissive: '#ffb860', emissiveIntensity: 1.2, roughness: 0.4 });
+  const bm = (col, rx, ry) => { const m = BR2.map.clone(), b = BR2.bump.clone(); for (const t of [m, b]) { t.repeat.set(rx, ry); t.needsUpdate = true; } return new THREE.MeshStandardMaterial({ color: col, map: m, bumpMap: b, bumpScale: 2, roughness: 0.92 }); };
+  const COLS = ['#c9906a', '#d9c3a0', '#a9b4c0', '#c8644a', '#b8a58a', '#9fb0a0', '#d4a8a0'];
+  const bld = (cx, cz, w, d, h, face) => { const g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = { '+z': 0, '-z': Math.PI, '+x': Math.PI / 2, '-x': -Math.PI / 2 }[face]; sc.add(g);   // local +z is the street face
+    const col = COLS[Math.floor(rnd() * COLS.length)]; block(g, w, h, d, bm(col, w / 1.6, h / 1.6), [0, h / 2, 0]); block(g, w + 0.3, 0.26, d + 0.3, TRIM, [0, h + 0.1, 0]); block(g, w + 0.1, 0.5, d + 0.1, paint('#3a3f48', { roughness: 0.7 }), [0, 0.25, 0]);
+    const cols = Math.max(1, Math.floor(w / 1.5)), fl = Math.max(2, Math.floor((h - 1.2) / 1.7)); for (let f = 0; f < fl; f++) for (let c = 0; c < cols; c++) { const x = -w / 2 + (c + 0.5) * w / cols, y = f === 0 ? 1.3 : 1.2 + f * 1.7, on = rnd() < 0.45;
+      block(g, 0.95, 1.15, 0.1, TRIM, [x, y, d / 2 + 0.02]); const p = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.95), on ? lit : win); p.position.set(x, y, d / 2 + 0.085); g.add(p); block(g, 1.1, 0.07, 0.22, TRIM, [x, y - 0.62, d / 2 + 0.1]); }
+    if (rnd() < 0.6) block(g, 1.2, 0.8, 1.0, paint('#7a7f86', { roughness: 0.8 }), [(rnd() - 0.5) * w * 0.5, h + 0.62, 0]); return g; };
+  for (let x = 12; x < 44; x += 5.2) for (const sg of [-1, 1]) bld(sg * (x + rnd()), z0 - 2.3, 4.6 + rnd() * 1.2, 4, 6 + rnd() * 9, '+z');   // the restaurant's side of the street, further out
+  for (let x = -40; x < 42; x += 5.6) bld(x + rnd(), 17, 5 + rnd(), 4, 6 + rnd() * 10, '-z');   // the far side of the street, behind the camera
+  const tower = new THREE.MeshStandardMaterial({ color: '#8f9db0', roughness: 0.5, emissive: '#ffcf80', emissiveIntensity: 0.25, emissiveMap: canvasTex(256, 512, (c, w, h) => { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); for (let y = 8; y < h; y += 22) for (let x = 8; x < w; x += 28) if (Math.abs(Math.sin(x * 7.1 + y * 3.3)) > 0.45) { c.fillStyle = '#ffd890'; c.fillRect(x, y, 14, 12); } }) });
+  for (let i = 0; i < 9; i++) block(sc, 6 + rnd() * 4, 16 + rnd() * 14, 6, tower, [-48 + i * 12 + rnd() * 4, 12, z0 - 24 - rnd() * 8]);
+  const road = paint('#4a4d55', { roughness: 0.95 }), walk = paint('#b9b4aa', { roughness: 0.9 }); block(sc, 90, 0.04, 8.4, road, [0, -0.02, 8.6]); block(sc, 90, 0.05, 2.8, walk, [0, 0, 14.2]); block(sc, 60, 0.05, 3.6, walk, [-40, 0, z0 + 1.8]); block(sc, 60, 0.05, 3.6, walk, [40, 0, z0 + 1.8]); block(sc, 60, 0.04, 9.6, road, [-40, -0.02, 4.0]); block(sc, 60, 0.04, 9.6, road, [40, -0.02, 4.0]);
+  for (const x of [-9, -4, 3, 8]) prop('imag_street_lamp', sc, x, 13.2, 4.5);
+}
 
 // ---------------------------------------------------------------- drawing
 const ease = p => 0.7 * p + 0.3 * (0.5 - 0.5 * Math.cos(Math.PI * clamp01(p)));   // near-constant speed, never at rest
@@ -899,6 +924,7 @@ function drawShot(i, T, target) {
     drawFigure(g, T);
   }
   for (const g of GLINTS) g.scale.setScalar(g.userData.size * (0.55 + 0.45 * Math.abs(Math.sin(T * 3.1 + g.userData.phase))));
+  if (set.front) set.front.visible = !s.tight;
   updateLOD(set.scene);
   target.rp.scene = target.ao.scene = set.scene;
   renderer.shadowMap.needsUpdate = true;
@@ -1106,17 +1132,17 @@ for (const set of Object.values(SETS)) { set.phone = makePhone(set.scene, set); 
 })();
 // ---------------------------------------------------------------- shots (each starts on its line of the script, so any voice timing works)
 // lip-sync: the quoted lines are spoken by a character (line index -> cast key); the mouth opens once per syllable inside each word and closes between words
-const SPK = { 12: 'pj', 14: 'f1', 19: 'f1', 21: 'pj', 23: 'f1' };
+const SPK = { 12: ['pj'], 14: ['f1'], 19: ['f1'], 21: ['pj'], 23: ['f1', 'f2', 'f3'] };
 const SPW = {}; for (const li of Object.keys(SPK)) { const [a, b] = WJ.lines[li]; SPW[li] = WJ.words.filter(w => w[1] >= a - 0.03 && w[2] <= b + 0.08); }
-function lipsync(set, T) { for (const g of Object.values(set.cast)) g.scale.y = 1; for (const [li, key] of Object.entries(SPK)) { const g = set.cast[key]; if (!g || !g.visible) continue; const w = SPW[li].find(w => T >= w[1] && T <= w[2]); if (!w) continue;
-  const k = (T - w[1]) / Math.max(0.06, w[2] - w[1]), syl = Math.max(1, Math.round(w[0].length / 3)); g.userData.pose.mouth = 0.15 + 0.6 * Math.abs(Math.sin(Math.PI * syl * k)); g.scale.y = 1 + 0.06 * Math.abs(Math.sin(Math.PI * T * 30 / 7)); } }   // talking bounce: a 6% hop every ~7 frames
+function lipsync(set, T) { for (const g of Object.values(set.cast)) g.scale.y = 1; for (const [li, keys] of Object.entries(SPK)) for (const key of keys) { const g = set.cast[key]; if (!g || !g.visible) continue; const w = SPW[li].find(w => T >= w[1] && T <= w[2]); if (!w) continue;
+  const k = (T - w[1]) / Math.max(0.06, w[2] - w[1]), syl = Math.max(1, Math.round(w[0].length / 3)); g.userData.pose.mouth = 0.3 + 0.65 * Math.abs(Math.sin(Math.PI * syl * k)); g.scale.y = 1 + 0.06 * Math.abs(Math.sin(Math.PI * T * 30 / 7)); } }   // talking bounce: a 6% hop every ~7 frames
 const talk = (u, T, spans) => { if (spans.some(([a, b]) => T > a && T < b)) u.pose.mouth = 0.25 + 0.45 * Math.abs(Math.sin(T * 13 + Math.sin(T * 5))); };
 const put = (g, x, z = 0, y = 0) => { g.visible = true; g.position.set(x, y, z); return g; };
 const K = (t, cx, cy, cz, lx, ly, lz, fov = 42) => [t, [cx, cy, cz], [lx, ly, lz], fov];
 const ramp = (t, a, b) => smooth((t - a) / (b - a));
 // S(line, fraction of the line, set, mood, camera(dur), acting(set, p, t, T, cast), extras)
 const wiggle = (g, T, k = 1) => { const q = g.userData.pose; q.tilt = (q.tilt || 0) + k * 0.1 * Math.sin(T * 2.6); q.lean = (q.lean || 0) + k * 0.08 * Math.sin(T * 1.7 + 1); if (q.arms) q.arms = q.arms.map((a, i) => a && { ...a, a: a.a + k * 0.22 * Math.sin(T * 3.3 + i * 2), e: a.e + k * 0.12 * Math.sin(T * 2.3 + i) }); };
-const S = (line, fr, set, mood, cam, fn, ex = {}) => ({ at: A(line, fr), set, keysF: cam, cut: true, dof: /PH\(s/.test(fn.toString()) ? 0 : 0.3, dofY: 0.5, ...ex, update(s, p, t, T) { s.setMood(mood); fn(s, p, t, T, s.cast); lipsync(s, T); for (const g of Object.values(s.cast)) if (g.visible && g.userData.pose.dir !== 0.9) wiggle(g, T, 1.9); } });
+const S = (line, fr, set, mood, cam, fn, ex = {}) => ({ at: A(line, fr), set, keysF: cam, cut: true, usesPhone: /PH\(s|HP\(/.test(fn.toString()), dof: /PH\(s/.test(fn.toString()) ? 0 : 0.3, dofY: 0.5, ...ex, update(s, p, t, T) { s.setMood(mood); fn(s, p, t, T, s.cast); lipsync(s, T); for (const g of Object.values(s.cast)) if (g.visible && g.userData.pose.dir !== 0.9) wiggle(g, T, 1.9); } });
 const HOLD = (g, a, b = null) => { g.userData.pose.hold = [a, b]; };
 const IN_BED = [-2.2, -2.6, 0.55], PHONE_BED = { pos: [-2.0, 2.35, -1.3], rot: [0, 0.12, 0], sc: 0.88 };
 const IN_K = { pos: [1.5, 2.2, 0.8], rot: [0, -0.1, 0], sc: 0.88 };
@@ -1234,7 +1260,10 @@ const SHOTS = [
 SHOTS[0].place = 'ALWAYS 5 MINUTES AWAY';
 SHOTS.sort((a, b) => a.at - b.at);
 for (const [l, set] of [[2, 'bedroom'], [8, 'restaurant'], [24, 'bedroom'], [26, 'bedroom']]) SHOTS.find(s => s.at === A(l, 0) && s.set === set).tight = true;   // phone inserts keep their close framing
-SHOTS.forEach((s, i) => { s.start = s.at; s.dur = Math.max(0.3, (SHOTS[i + 1]?.at ?? DURATION) - s.at); s.keys = s.keysF(s.dur); if (!s.tight) { const Z = s.zoom ?? 1.3; const B = SETB[s.set], cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v)); s.keys = s.keys.map(([t, p, l, f]) => { const q = [l[0] + (p[0] - l[0]) * Z, l[1] + (p[1] - l[1]) * Z, l[2] + (p[2] - l[2]) * Z]; return [t, [cl(q[0], -B[0], B[0]), q[1], Math.min(q[2], B[1] + 3)], l, Math.min(68, f * (Z > 1.5 ? 1.6 : 1.35))]; }); } s.keys[s.keys.length - 1][0] = Math.max(s.keys[s.keys.length - 1][0], s.dur); });
+SHOTS.forEach((s, i) => { s.start = s.at; s.dur = Math.max(0.3, (SHOTS[i + 1]?.at ?? DURATION) - s.at); s.keys = s.keysF(s.dur); if (!s.tight) { const Z = s.zoom ?? 1.3; const B = SETB[s.set], R = WALLM[s.set] && ROOMB[s.set], cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v)); s.flip = !!R && i % 3 === 1 && !s.usesPhone;   // a reverse angle on every third indoor shot: the room has four dressed walls
+    s.keys = s.keys.map(([t, p, l, f]) => { const q = [l[0] + (p[0] - l[0]) * Z, l[1] + (p[1] - l[1]) * Z, l[2] + (p[2] - l[2]) * Z]; if (s.flip) q[2] = l[2] - (q[2] - l[2]);
+      if (R) return [t, [cl(q[0], R[0] + 1, R[1] - 1), cl(q[1], 0.7, 3.8), cl(q[2], R[2] + 1, R[3] - 1)], l, Math.min(68, f * (Z > 1.5 ? 1.6 : 1.35))];   // always inside the walls and under the ceiling
+      return [t, [cl(q[0], -B[0], B[0]), q[1], Math.min(q[2], B[1] + 3)], l, Math.min(68, f * (Z > 1.5 ? 1.6 : 1.35))]; }); } s.keys[s.keys.length - 1][0] = Math.max(s.keys[s.keys.length - 1][0], s.dur); });
 const WORDS = WJ.words;
 
 const CAPTIONS = WORDS.map(([word, a, b], i) => ({ word, t0: a, t1: Math.min(WORDS[i + 1]?.[1] ?? b + 0.4, b + 0.5) }));
