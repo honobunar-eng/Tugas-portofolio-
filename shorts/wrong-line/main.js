@@ -1051,7 +1051,7 @@ function drawShot(i, T, target) {
   updateLOD(set.scene);
   target.rp.scene = target.ao.scene = set.scene;
   renderer.shadowMap.needsUpdate = true;
-  target.render();
+  if (!window.NODRAW) target.render();   // the Cycles export only needs the scene state, not a GPU/SwiftShader picture
 }
 
 function pathCamera(s, i, p, T) {
@@ -1442,7 +1442,7 @@ function seek(T) {
     mixMat.uniforms.gain.value.set(...(m?.gain ?? [1, 1, 1])); mixMat.uniforms.lift.value = m?.lift ?? 0.07; mixMat.uniforms.cctv.value = s.cctv ? 1 : 0; mixMat.uniforms.time.value = (T * 7.3) % 50;
     mixMat.uniforms.dof.value = s.dof ?? 0; mixMat.uniforms.dofY.value = s.dofY ?? 0.5; }
   renderer.setRenderTarget(null);
-  renderer.render(quadScene, quadCam);
+  if (!window.NODRAW) renderer.render(quadScene, quadCam);
   drawCaption(Tc);
 }
 

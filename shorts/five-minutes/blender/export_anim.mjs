@@ -9,8 +9,9 @@ const server = createServer(async (q, s) => { try { const p = join(root, decodeU
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const pg = await b.newPage({ viewport: { width: 270, height: 480 } }); pg.on('pageerror', e => console.log('ERR', e.message));
 await pg.goto(`http://localhost:${server.address().port}/index.html?render`); await pg.waitForFunction(() => window.READY === true, null, { timeout: 900000 });
-await mkdir(join(out, 'phone'), { recursive: true }); await mkdir(join(out, 'cap'), { recursive: true });
-const frames = [];
+await pg.evaluate(() => { window.NODRAW = true; });   // seek() updates the scene and draws the figure cards but skips the (slow) WebGL picture
+await mkdir(join(out, 'phone'), { recursive: true }); await mkdir(join(out, 'cap'), { recursive: true }); await mkdir(join(out, 'scr'), { recursive: true }); await mkdir(join(out, 'card'), { recursive: true });
+const frames = [], SCRH = {}, SCRN = {}, SCRF = {};
 for (let f = f0; f < f1; f++) {
   const r = await pg.evaluate(T => {
     window.seek(T); const { THREE, SETS, SHOTS, shotAt, PEOPLE, camera, UIT } = window.DBG, i = shotAt(T), s = SHOTS[i], set = SETS[s.set], sc = set.scene;
@@ -19,13 +20,20 @@ for (let f = f0; f < f1; f++) {
     camera.updateMatrixWorld(); camera.getWorldPosition(p); camera.getWorldQuaternion(q);
     const cam = { pos: p.toArray(), quat: q.toArray(), fov: camera.fov };
     const people = []; PEOPLE.forEach((g, id) => { if (!vis(g) || g.userData.lod < 1) return; g.getWorldPosition(p); g.getWorldScale(sv); const u = g.userData;
-      people.push({ id, look: u.look, pos: p.toArray(), scale: sv.x, pose: u.pose }); });
+      const card = u.card; card.getWorldPosition(p); card.getWorldQuaternion(q); const gp = card.geometry.parameters, k = Math.min(1, 640 / u.cv.width), tmp = document.createElement('canvas'); tmp.width = Math.round(u.cv.width * k); tmp.height = Math.round(u.cv.height * k); tmp.getContext('2d').drawImage(u.cv, 0, 0, tmp.width, tmp.height);
+      people.push({ id, look: u.look, pos: g.getWorldPosition(new THREE.Vector3()).toArray(), scale: sv.x, pose: u.pose, card: { pos: p.toArray(), quat: q.toArray(), w: gp.width * sv.x, h: gp.height * sv.x }, png: tmp.toDataURL('image/png') }); });
     let phone = null; if (vis(set.phone)) { set.phone.getWorldPosition(p); set.phone.getWorldQuaternion(q); set.phone.getWorldScale(sv); phone = { pos: p.toArray(), quat: q.toArray(), scale: sv.x, glow: set.phoneLight.intensity, png: UIT.image.toDataURL('image/png') }; }
     const cap = window.DBG.capCanvas.toDataURL('image/png');
-    return { cap, shot: i, set: s.set, mood: set.moodName, hideFront: !!s.tight, cam, people, phone };
+    const dyn = { mov: {}, lamps: {}, screens: {} }; const chain = o => { while (o) { if (!o.visible) return false; if (o === sc) return true; o = o.parent; } return false; };
+    if (set.mov) { const all = { ...set.mov, ...Object.fromEntries(set.items.map((b, i) => ['item' + i, b])) };
+      for (const [k, o] of Object.entries(all)) { if (!chain(o)) continue; o.getWorldPosition(p); o.getWorldQuaternion(q); o.getWorldScale(sv); dyn.mov[k] = { pos: p.toArray(), quat: q.toArray(), scale: sv.toArray() }; }
+      for (const [k, o] of Object.entries(set.dyn)) { if (k.startsWith('lamp')) dyn.lamps[k] = '#' + o.material.color.getHexString(); else if (o.material?.map?.image?.toDataURL) { const im = o.material.map.image, f = document.createElement('canvas'); f.width = im.width; f.height = im.height; const g = f.getContext('2d'); g.translate(0, im.height); g.scale(1, -1); g.drawImage(im, 0, 0); dyn.screens[k] = f.toDataURL('image/png'); } } }
+    return { dyn, cap, shot: i, set: s.set, mood: set.moodName, hideFront: !!s.tight && s.set !== 'supermarket', topdown: !!s.topdown, cam, people, phone };
   }, f / FPS);
   await writeFile(join(out, 'cap', f + '.png'), Buffer.from(r.cap.split(',')[1], 'base64')); delete r.cap;
   if (r.phone) { await writeFile(join(out, 'phone', f + '.png'), Buffer.from(r.phone.png.split(',')[1], 'base64')); delete r.phone.png; }
+  { const sc2 = {}; for (const [k, url] of Object.entries(r.dyn?.screens || {})) { const h = url.length + url.slice(-64); if (SCRH[k] !== h) { SCRH[k] = h; SCRN[k] = (SCRN[k] ?? -1) + 1; await writeFile(join(out, 'scr', `${k}_${f}.png`), Buffer.from(url.split(',')[1], 'base64')); SCRF[k] = `${k}_${f}.png`; } sc2[k] = SCRF[k]; } if (r.dyn) r.dyn.screens = sc2; }
+  for (const pe of r.people) { await writeFile(join(out, 'card', `${f}_${pe.id}.png`), Buffer.from(pe.png.split(',')[1], 'base64')); delete pe.png; }
   frames.push({ f, ...r });
 }
 await writeFile(join(out, `anim_${f0}_${f1}.json`), JSON.stringify(frames));

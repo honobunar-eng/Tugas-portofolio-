@@ -9,6 +9,7 @@ const server = createServer(async (q, s) => { try { const p = join(root, decodeU
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const pg = await b.newPage({ viewport: { width: 270, height: 480 } }); pg.on('pageerror', e => console.log('ERR', e.message));
 await pg.goto(`http://localhost:${server.address().port}/index.html?render`); await pg.waitForFunction(() => window.READY === true, null, { timeout: 900000 });
+await pg.evaluate(() => { window.NODRAW = true; });   // seek() updates the scene and draws the figure cards but skips the (slow) WebGL picture
 await mkdir(join(out, 'phone'), { recursive: true }); await mkdir(join(out, 'cap'), { recursive: true }); await mkdir(join(out, 'scr'), { recursive: true }); await mkdir(join(out, 'card'), { recursive: true });
 const frames = [], SCRH = {}, SCRN = {}, SCRF = {};
 for (let f = f0; f < f1; f++) {

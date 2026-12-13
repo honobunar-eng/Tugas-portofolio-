@@ -8,22 +8,31 @@ Runtime → Change runtime type → **L4 GPU** (lalu *Run all*). Upload `wrong-l
 Alur: sel 1 sampai 2 menyiapkan zip, suara, Node dan Chromium; sel 3 mengekspor set dan animasi dari mesin three.js (CPU, ±10 menit); sel 4 memasang Blender (`bpy 5.3.1`, cache `uv` disimpan di Drive); sel 5 mengetes GPU; sel 6 merender frame (bisa dilanjutkan, ditulis dulu ke SSD lokal lalu disalin ke Drive); sel 7 menggabung frame + teks + suara jadi mp4 (encoder NVENC bila ada).
 Hasil di `Drive/Claude(2.5D)/v@VER@-<serial>/` : `frames/` (PNG), `wrong-line_..._cycles.mp4`. Atur kualitas di sel 7 (`SPP`, `SCALE`)."""),
          code(C(1)), code(C(2)), code(C(3).replace("sh('npm install --no-audit --no-fund')", "sh('[ -d node_modules/three ] || npm install --no-audit --no-fund')").replace("sh('npx playwright install-deps chromium', must=False)\nsh('npx playwright install chromium')", "import os\nif not os.path.isdir(os.path.expanduser('~/.cache/ms-playwright')):\n    sh('npx playwright install-deps chromium', must=False)\n    sh('npx playwright install chromium')")),
-         code("""# 3) ekspor set (GLB) + animasi per frame dari mesin three.js. Chromium CPU cukup; 3 proses paralel.
-import subprocess, os, glob, math, json
+         code("""# 3) ekspor set (GLB) + animasi per frame dari mesin three.js. Tanpa menggambar (NODRAW), jadi cepat; proses paralel sesuai CPU dan RAM.
+import subprocess, os, glob, math, json, shutil
 P = '/content/wrong-line'; BL = '/content/bl'; os.makedirs(BL, exist_ok=True)
 DUR = json.load(open(P + '/audio/words.json'))['duration']; NF = math.ceil(DUR * 30)
+ram_gb = os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES') / 2**30
+W = max(1, min(os.cpu_count() or 2, int(ram_gb // 3), 8)); print(f'CPU {os.cpu_count()}, RAM {ram_gb:.0f} GB -> {W} proses')
 env = {**os.environ, 'PW': P + '/node_modules/playwright-core'}
+CACHE = f'{OUTDIR}/data'   # a finished export is kept on Drive: a new session restores it instead of repeating the work
+if not os.path.exists(BL + '/moods.json') and os.path.exists(CACHE + '/moods.json'):
+    subprocess.run(f'cp -r "{CACHE}"/. {BL}/', shell=True); print('data dipulihkan dari Drive')
+def run_all(jobs, tag):
+    ps = [(k, subprocess.Popen(j, cwd=P, env=env, stdout=open(f'{BL}/{tag}{k}.log', 'w'), stderr=subprocess.STDOUT)) for k, j in enumerate(jobs)]
+    for k, p in ps:
+        if p.wait() != 0: print(open(f'{BL}/{tag}{k}.log').read()[-2500:]); raise AssertionError(f'ekspor {tag} gagal: salin log di atas ke Claude')
 if not os.path.exists(BL + '/moods.json'):
-    subprocess.run(['node', 'blender/export_sets.mjs', BL], cwd=P, env=env, check=True)
-procs = []
-n = 2; per = math.ceil(NF / n)   # two Chromium processes: three starved a small Colab CPU and timed out
-for k in range(n):
+    allsets = ['supermarket']   # only the sets the film uses
+    groups = [allsets[k::W] for k in range(W) if allsets[k::W]]
+    run_all([['node', 'blender/export_sets.mjs', BL, ','.join(g)] for g in groups], 'sets')
+per = math.ceil(NF / W); jobs = []
+for k in range(W):
     a, b = k * per, min(NF, (k + 1) * per)
-    if os.path.exists(f'{BL}/anim_{a}_{b}.json'): continue
-    procs.append((k, subprocess.Popen(['node', 'blender/export_anim.mjs', BL, str(a), str(b)], cwd=P, env=env, stdout=open(f'{BL}/anim{k}.log', 'w'), stderr=subprocess.STDOUT)))
-for k, p in procs:
-    if p.wait() != 0: print(open(f'{BL}/anim{k}.log').read()[-2500:]); raise AssertionError('ekspor animasi gagal: salin log di atas ke Claude')
-print('data siap:', len(glob.glob(BL + '/*.glb')), 'set,', len(glob.glob(BL + '/anim_*.json')), 'berkas animasi,', len(glob.glob(BL + '/cap/*.png')), 'teks')"""),
+    if a < b and not os.path.exists(f'{BL}/anim_{a}_{b}.json'): jobs.append(['node', 'blender/export_anim.mjs', BL, str(a), str(b)])
+run_all(jobs, 'anim')
+subprocess.run(f'mkdir -p "{CACHE}" && cp -ru {BL}/. "{CACHE}"/', shell=True)
+print('data siap:', len(glob.glob(BL + '/*.glb')), 'GLB,', len(glob.glob(BL + '/anim_*.json')), 'berkas animasi,', len(glob.glob(BL + '/card/*.png')), 'kartu')"""),
          code("""# 4) Blender sebagai modul Python (versi yang sama dengan yang saya tes): Python 3.13 lewat uv
 import subprocess
 def sh(c):
