@@ -25,20 +25,46 @@ sc = bpy.context.scene; r = sc.render
 r.engine = 'CYCLES'; r.resolution_x, r.resolution_y = round(720 * SCALE), round(1280 * SCALE); r.fps = 30
 cy = sc.cycles; cy.samples = SPP; cy.use_denoising = True; cy.max_bounces = 8; cy.diffuse_bounces = 4; cy.glossy_bounces = 4; cy.transmission_bounces = 6; cy.transparent_max_bounces = 16
 cy.caustics_reflective = cy.caustics_refractive = False; cy.sample_clamp_indirect = 8.0
-sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Punchy'
+cy.use_adaptive_sampling = True; cy.adaptive_threshold = 0.02; r.use_persistent_data = True   # spec: adaptive sampling, geometry cached in VRAM between frames
+r.use_motion_blur = True; r.motion_blur_shutter = 0.45; r.motion_blur_position = 'CENTER'
+try: cy.denoising_input_passes = 'RGB_ALBEDO_NORMAL'
+except Exception: pass
+sc.view_settings.view_transform = 'AgX'
+for lk in ('AgX - Medium High Contrast', 'Medium High Contrast', 'AgX - Punchy', 'Punchy'):
+    try: sc.view_settings.look = lk; break
+    except Exception: continue
 if GPU:
     pref = bpy.context.preferences.addons['cycles'].preferences
     for t in ('OPTIX', 'CUDA'):
         try: pref.compute_device_type = t; pref.get_devices(); break
         except Exception: continue
     for d in pref.devices: d.use = d.type != 'CPU'
-    sc.cycles.device = 'GPU'; cy.denoiser = 'OPTIX'
+    sc.cycles.device = 'GPU'; cy.denoiser = 'OPENIMAGEDENOISE'
 else: cy.device = 'CPU'; cy.denoiser = 'OPENIMAGEDENOISE'
 r.image_settings.file_format = 'PNG'; r.film_transparent = False
 
+def compositor():
+    """Spec: soft fog glow on lights/phone screens + a thin lens dispersion. The compositor API moved in Blender 5, so both are tried."""
+    try:
+        if hasattr(sc, 'compositing_node_group'):
+            ng = bpy.data.node_groups.new('comp', 'CompositorNodeTree'); sc.compositing_node_group = ng
+            rl = ng.nodes.new('CompositorNodeRLayers'); gl = ng.nodes.new('CompositorNodeGlare'); ld = ng.nodes.new('CompositorNodeLensdist')
+            ng.interface.new_socket('Image', in_out='OUTPUT', socket_type='NodeSocketColor'); go = ng.nodes.new('NodeGroupOutput')
+            nd_in, nd_out = (lambda n: n), (lambda n: n)
+        else:
+            sc.use_nodes = True; ng = sc.node_tree; ng.nodes.clear(); rl = ng.nodes.new('CompositorNodeRLayers'); gl = ng.nodes.new('CompositorNodeGlare'); ld = ng.nodes.new('CompositorNodeLensdist'); go = ng.nodes.new('CompositorNodeComposite')
+        if hasattr(gl, 'glare_type'): gl.glare_type = 'FOG_GLOW'; gl.threshold = 1.2; gl.size = 7; gl.mix = -0.3
+        else: gl.inputs['Type'].default_value = 'Fog Glow'; gl.inputs['Threshold'].default_value = 1.2; gl.inputs['Strength'].default_value = 0.4; gl.inputs['Size'].default_value = 0.5   # Blender 5: settings are inputs
+        try: ld.inputs['Dispersion'].default_value = 0.004
+        except Exception: ld.use_fit = False; ld.inputs[2].default_value = 0.004
+        ng.links.new(rl.outputs['Image'], gl.inputs['Image']); ng.links.new(gl.outputs['Image'], ld.inputs['Image']); ng.links.new(ld.outputs['Image'], go.inputs[0])
+        print('compositor: glare + dispersion on')
+    except Exception as e: print('compositor skipped:', e)
+compositor()
+
 cam_d = bpy.data.cameras.new('cam'); cam = bpy.data.objects.new('cam', cam_d); sc.collection.objects.link(cam); sc.camera = cam
 cam_d.sensor_fit = 'VERTICAL'; cam_d.clip_start = 0.05; cam_d.clip_end = 600
-cam_d.dof.use_dof = True; cam_d.dof.aperture_fstop = 2.8; cam_d.lens_unit = 'FOV'
+cam_d.dof.use_dof = True; cam_d.dof.aperture_fstop = 2.8; cam_d.sensor_height = 24
 
 world = bpy.data.worlds.new('w'); sc.world = world; world.use_nodes = True; bg = world.node_tree.nodes['Background']
 
@@ -97,16 +123,16 @@ def load_set(name):
         if o.type == 'MESH' and not o.data.materials: o.hide_render = o.hide_viewport = True
     for o in new:   # round the edges a little: bevel catches the light like real furniture
         if o.type == 'MESH' and len(o.data.polygons) < 40000 and not o.data.name.startswith('Plane'):
-            try: md = o.modifiers.new('bevel', 'BEVEL'); md.width = 0.012; md.segments = 2; md.limit_method = 'ANGLE'; md.angle_limit = math.radians(40)
+            try: md = o.modifiers.new('bevel', 'BEVEL'); md.width = 0.015; md.segments = 2; md.limit_method = 'ANGLE'; md.angle_limit = math.radians(40)
             except Exception: pass
 
 def set_lights(mood):
     for o in cur['lights']: bpy.data.objects.remove(o, do_unlink=True)
     cur['lights'] = []; m = MOODS[mood]
     sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun); cur['lights'].append(sun)
-    d = -bv(m['sun'][2]); sun.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler(); sun.data.color = lin(m['sun'][0])[:3]; sun.data.energy = m['sun'][1] * 0.9; sun.data.angle = math.radians(2.5)
+    d = -bv(m['sun'][2]); sun.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler(); sun.data.color = lin('#FFF2DC' if cur['name'] != 'street' else '#FFFFFF')[:3]; sun.data.energy = m['sun'][1] * 0.9; sun.data.angle = math.radians(2.0)
     fl = bpy.data.objects.new('fill', bpy.data.lights.new('fill', 'SUN')); sc.collection.objects.link(fl); cur['lights'].append(fl)
-    fl.rotation_euler = Vector((0.5, 0.6, -0.5)).to_track_quat('-Z', 'Y').to_euler(); fl.data.color = lin('#b0d4ff')[:3]; fl.data.energy = 0.3 * m['sun'][1] * 0.5; fl.data.angle = math.radians(20)
+    fl.rotation_euler = Vector((0.5, 0.6, -0.5)).to_track_quat('-Z', 'Y').to_euler(); fl.data.color = lin('#B8D8FF')[:3]; fl.data.energy = 0.25 * m['sun'][1] * 0.9; fl.data.angle = math.radians(20)
     if cur['name'] != 'street':   # the engine lights every room with a hemisphere + environment fill: one big soft panel under the ceiling does the same job
         ar = bpy.data.objects.new('roomfill', bpy.data.lights.new('roomfill', 'AREA')); sc.collection.objects.link(ar); cur['lights'].append(ar)
         ar.data.shape = 'RECTANGLE'; ar.data.size = 11; ar.data.size_y = 7; ar.location = (0, 0, 4.15); ar.data.energy = 520 * m['hemi'] * m['env']; ar.data.color = lin(m['sky'])[:3]; ar.data.cycles.is_portal = False
@@ -146,8 +172,13 @@ for f in range(F0, F1, STEP):
         n = o; hid = False
         while n is not None and not hid: hid = n.name.startswith('FRONT'); n = n.parent
         if hid: o.hide_render = o.hide_viewport = fr.get('hideFront', False)
-    cm = fr['cam']; q = cm['quat']; M = Matrix.Translation(Vector(cm['pos'])) @ Quaternion((q[3], q[0], q[1], q[2])).to_matrix().to_4x4()
-    cam.matrix_world = C @ M; cam_d.angle = math.radians(cm['fov'])
+    cm = fr['cam']
+    cam.animation_data_clear(); cam_d.animation_data_clear(); cam.rotation_mode = 'QUATERNION'   # three keys (f-1, f, f+1): Cycles blurs the camera move, so a fast pan smears like the spec's whip-pan
+    for k, df in enumerate((-1, 0, 1), 1):
+        fk = ANIM.get(f + df); fk = fk if fk and fk['shot'] == fr['shot'] and fk['set'] == fr['set'] else fr; ck = fk['cam']; q = ck['quat']
+        cam.matrix_world = C @ (Matrix.Translation(Vector(ck['pos'])) @ Quaternion((q[3], q[0], q[1], q[2])).to_matrix().to_4x4()); cam_d.lens = cam_d.sensor_height / 2 / math.tan(math.radians(ck['fov']) / 2)
+        cam.keyframe_insert('location', frame=k); cam.keyframe_insert('rotation_quaternion', frame=k); cam_d.keyframe_insert('lens', frame=k)
+    sc.frame_set(2)
     # focus on the nearest figure
     ppl = fr['people']; vis_ids = {p['id'] for p in ppl}
     for pid, c in cur['chars'].items():
