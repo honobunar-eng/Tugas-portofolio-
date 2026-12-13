@@ -9,17 +9,19 @@ Mesin render: **EEVEE** (cepat, GPU L4); kalau tes GPU di sel 5 gagal, otomatis 
 Hasil di `Drive/Claude(2.5D)/v@VER@-<serial>/` : `frames/` (PNG), `five-minutes_..._cycles.mp4`. Atur kualitas di sel 7 (`SPP`, `SCALE`)."""),
          code(C(1)), code(C(2)), code(C(3).replace("sh('npm install --no-audit --no-fund')", "sh('[ -d node_modules/three ] || npm install --no-audit --no-fund')").replace("sh('npx playwright install-deps chromium', must=False)\nsh('npx playwright install chromium')", "import os\nif not os.path.isdir(os.path.expanduser('~/.cache/ms-playwright')):\n    sh('npx playwright install-deps chromium', must=False)\n    sh('npx playwright install chromium')")),
          code("""# 3) ekspor set (GLB) + animasi per frame dari mesin three.js. Tanpa menggambar (NODRAW), jadi cepat; proses paralel sesuai CPU dan RAM.
-import subprocess, os, glob, math, json, shutil
+import subprocess, os, glob, math, json, shutil, time
 P = '/content/five-minutes'; BL = '/content/bl'; os.makedirs(BL, exist_ok=True)
 DUR = json.load(open(P + '/audio/words.json'))['duration']; NF = math.ceil(DUR * 30)
 ram_gb = os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES') / 2**30
-W = max(1, min(os.cpu_count() or 2, int(ram_gb // 3), 8)); print(f'CPU {os.cpu_count()}, RAM {ram_gb:.0f} GB -> {W} proses')
+W = max(1, min(os.cpu_count() or 2, int(ram_gb // 4), 6)); print(f'CPU {os.cpu_count()}, RAM {ram_gb:.0f} GB -> {W} proses')
 env = {**os.environ, 'PW': P + '/node_modules/playwright-core'}
 CACHE = f'{OUTDIR}/data'   # a finished export is kept on Drive: a new session restores it instead of repeating the work
 if not os.path.exists(BL + '/moods.json') and os.path.exists(CACHE + '/moods.json'):
     subprocess.run(f'cp -r "{CACHE}"/. {BL}/', shell=True); print('data dipulihkan dari Drive')
 def run_all(jobs, tag):
-    ps = [(k, subprocess.Popen(j, cwd=P, env=env, stdout=open(f'{BL}/{tag}{k}.log', 'w'), stderr=subprocess.STDOUT)) for k, j in enumerate(jobs)]
+    ps = []
+    for k, j in enumerate(jobs):   # start the browsers a few seconds apart: loading the engine all at once starves the CPU
+        ps.append((k, subprocess.Popen(j, cwd=P, env=env, stdout=open(f'{BL}/{tag}{k}.log', 'w'), stderr=subprocess.STDOUT))); time.sleep(5)
     for k, p in ps:
         if p.wait() != 0: print(open(f'{BL}/{tag}{k}.log').read()[-2500:]); raise AssertionError(f'ekspor {tag} gagal: salin log di atas ke Claude')
 if not os.path.exists(BL + '/moods.json'):

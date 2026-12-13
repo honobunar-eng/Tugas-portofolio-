@@ -8,7 +8,8 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/ja
 const server = createServer(async (q, s) => { try { const p = join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname)); const b = await readFile(p); s.writeHead(200, { 'content-type': types[extname(p)] || 'application/octet-stream' }); s.end(b); } catch { s.writeHead(404); s.end(); } }).listen(0);
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const pg = await b.newPage({ viewport: { width: 360, height: 640 } }); pg.on('pageerror', e => console.log('ERR', e.message));
-await pg.goto(`http://localhost:${server.address().port}/index.html?render`); await pg.waitForFunction(() => window.READY === true, null, { timeout: 900000 });
+pg.setDefaultTimeout(900000); await pg.goto(`http://localhost:${server.address().port}/index.html?render`, { timeout: 900000 });;   // the default 30 s is too short when several browsers load the engine at once
+await pg.waitForFunction(() => window.READY === true, null, { timeout: 900000 });
 await mkdir(out, { recursive: true });
 const names = await pg.evaluate(() => Object.keys(window.DBG.SETS));
 for (const name of names) {
