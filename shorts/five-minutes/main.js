@@ -477,11 +477,12 @@ const MOOD = {
 function addMoodLights(set, sc, win) {
   const sun = new THREE.DirectionalLight('#fff', 1); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.radius = 4;
   Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 60 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+  const fill = new THREE.DirectionalLight('#b0d4ff', 0); sc.add(fill, fill.target); set.fill = fill;
   sc.add(sun, sun.target); const hemi = new THREE.HemisphereLight('#fff', '#888', 1); sc.add(hemi);
   set.key = new THREE.Vector3(); set.tint = new THREE.Color('#fff'); set.sun = sun; set.hemi = hemi;
   set.setMood = name => {
     const m = MOOD[name]; set.moodName = name; set.mood = m;
-    sun.color.set(m.sun[0]); sun.intensity = m.sun[1]; sun.position.set(...m.sun[2]); set.key.copy(sun.position);
+    sun.color.set(m.sun[0]); sun.intensity = m.sun[1]; sun.position.set(...m.sun[2]); set.key.copy(sun.position); fill.intensity = 0.3 * m.sun[1]; fill.position.set(-m.sun[2][0], m.sun[2][1] * 0.6, -m.sun[2][2] * 0.5);
     hemi.color.set(m.sky); hemi.groundColor.set(m.gnd); hemi.intensity = m.hemi; sc.environmentIntensity = m.env; set.tint.set(m.tint);
     win.mat.map = SKY[m.bgsky]; win.mat.color.setScalar(m.skyK); win.mat.needsUpdate = true;
     sc.background = new THREE.Color(m.bgsky === 'morning' ? '#f0c28c' : '#0a1226');
@@ -805,7 +806,7 @@ makeSet('den', (set, sc) => {
   plane(sc, 2.6, 1.0, new THREE.MeshBasicMaterial({ map: canvasTex(512, 200, (c, w, h) => { c.clearRect(0, 0, w, h); c.font = '900 120px "Arial Black", Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = '#ff2fa8'; c.shadowBlur = 30; c.fillStyle = '#ffd6f2'; c.fillText('GG', w / 2, h / 2); }), transparent: true, toneMapped: false }), [0.8, 3.2, Z0 + 0.06]);
   { const b = new THREE.Mesh(new THREE.SphereGeometry(0.85, 20, 14), paint('#3a9d5a', { roughness: 0.9 })); b.scale.set(1, 0.62, 1); b.position.set(2.2, 0.5, 1.2); b.castShadow = b.receiveShadow = true; sc.add(b); }
   block(sc, 2.2, 0.08, 0.45, paint('#2d2f38'), [-4.3, 2.8, -4.26]); for (let i = 0; i < 7; i++) { const h = 0.3 + 0.1 * (i % 3); block(sc, 0.3, h, 0.26, paint(['#d8573c', '#5ad1ff', '#e8b93a', '#a06ae8', '#8fcdbd'][i % 5], { roughness: 0.4 }), [-5.1 + i * 0.3, 2.84 + h / 2, -4.26]); }
-  prop('potted_plant_01', sc, 5.3, -3.6, 1.8, 0); prop('drawer_cabinet', sc, -5.2, 0.4, 1.8, Math.PI / 2); prop('imag_bookshelf', sc, 3.0, -3.95, 2.7); place('imag_rug', sc, [0, 0.01, 0.8], 0, 2.2);
+  prop('potted_plant_01', sc, 5.3, -3.6, 1.8, 0); prop('drawer_cabinet', sc, -5.2, 0.4, 1.8, Math.PI / 2); prop('imag_bookshelf', sc, 3.0, -3.95, 2.7); { const r = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.03, 96), paint('#d9b25a', { roughness: 0.95 })); r.position.set(0, 0.02, 0.8); r.receiveShadow = true; sc.add(r); }   // (the lathe rug whitened the frame under GTAO)
   set.shaft = lightShaft(set, sc, [4.2, 3.7, Z0 + 0.2], [-1.0, 0, 1.0], 1.6, 8);
   set.onMood = (n) => { if (n === 'night') { set.hemi.intensity *= 1.7; set.sun.intensity *= 1.2; } else { set.sun.intensity *= 0.75; set.hemi.intensity *= 1.0; } };
   set.setMood('golden'); set.reset = () => { set.setMood('golden'); Object.values(set.cast).forEach(g => { g.visible = false; g.userData.card.rotation.z = 0; }); }; set.frame = T => set.shaft.frame(T);
@@ -1107,8 +1108,8 @@ for (const set of Object.values(SETS)) { set.phone = makePhone(set.scene, set); 
 // lip-sync: the quoted lines are spoken by a character (line index -> cast key); the mouth opens once per syllable inside each word and closes between words
 const SPK = { 12: 'pj', 14: 'f1', 19: 'f1', 21: 'pj', 23: 'f1' };
 const SPW = {}; for (const li of Object.keys(SPK)) { const [a, b] = WJ.lines[li]; SPW[li] = WJ.words.filter(w => w[1] >= a - 0.03 && w[2] <= b + 0.08); }
-function lipsync(set, T) { for (const [li, key] of Object.entries(SPK)) { const g = set.cast[key]; if (!g || !g.visible) continue; const w = SPW[li].find(w => T >= w[1] && T <= w[2]); if (!w) continue;
-  const k = (T - w[1]) / Math.max(0.06, w[2] - w[1]), syl = Math.max(1, Math.round(w[0].length / 3)); g.userData.pose.mouth = 0.15 + 0.6 * Math.abs(Math.sin(Math.PI * syl * k)); } }
+function lipsync(set, T) { for (const g of Object.values(set.cast)) g.scale.y = 1; for (const [li, key] of Object.entries(SPK)) { const g = set.cast[key]; if (!g || !g.visible) continue; const w = SPW[li].find(w => T >= w[1] && T <= w[2]); if (!w) continue;
+  const k = (T - w[1]) / Math.max(0.06, w[2] - w[1]), syl = Math.max(1, Math.round(w[0].length / 3)); g.userData.pose.mouth = 0.15 + 0.6 * Math.abs(Math.sin(Math.PI * syl * k)); g.scale.y = 1 + 0.06 * Math.abs(Math.sin(Math.PI * T * 30 / 7)); } }   // talking bounce: a 6% hop every ~7 frames
 const talk = (u, T, spans) => { if (spans.some(([a, b]) => T > a && T < b)) u.pose.mouth = 0.25 + 0.45 * Math.abs(Math.sin(T * 13 + Math.sin(T * 5))); };
 const put = (g, x, z = 0, y = 0) => { g.visible = true; g.position.set(x, y, z); return g; };
 const K = (t, cx, cy, cz, lx, ly, lz, fov = 42) => [t, [cx, cy, cz], [lx, ly, lz], fov];

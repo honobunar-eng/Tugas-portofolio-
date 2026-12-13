@@ -1,4 +1,4 @@
-# The Guy Who Was Always 5 Minutes Away — v0.1.5
+# The Guy Who Was Always 5 Minutes Away — v0.1.6
 
 A vertical Short (720x1280, 30 fps) in the Rick's Clips style, three.js. Sets (from the 3D-world guide): a warm restaurant with a tower of empty plates, the street outside it (storefront, parked cars), a golden/night teen bedroom, a kitchen for the friends' homes. A live phone (group chat "Dinner crew", call screen, the photo with its LAST WEEKEND stamp) carries the story.
 
@@ -7,7 +7,9 @@ A vertical Short (720x1280, 30 fps) in the Rick's Clips style, three.js. Sets (f
 Timing comes from the voice (`audio/voice.mp3` = parking.mp3, aligned with Whisper into `audio/words.json`, 55.2 s). The voice skips the title line, so the title rides on the first shot as a chip.
 
 - `node stills.mjs out` — stills; `node director.mjs out` — the director's report; `node sfx.mjs out.wav` — effects.
-- Colab (T4): `five-minutes_render_v0.1.5.ipynb`. See `../LESSONS.md`.
+- Colab (T4): `five-minutes_render_v0.1.6.ipynb`. See `../LESSONS.md`.
+
+v0.1.6: HD shell for every set (skirting, chair rail, crown line, ceiling beams, stepped window frames with reveal, glass and stone sills, textured brick street facades with cornices and framed windows), soft skylight (RectAreaLight) per window, PCF-soft 4096 shadows, cool fill light at 30 % of the key, talking bounce (6 % every ~7 frames). FIXED: a white haze over the den shot at 45.7-46.8 s (since v0.1.4, caused by the lathe rug under GTAO).
 
 v0.1.5: idle motion x0.35, lip-sync on the five quoted lines (words.json), striped/checked shirts rotate with the body (were tilted against it), the world around every set is filled with ~56 models and ground, models farther than 40 units become one baked picture and models outside the lens are hidden, imaginer textures 2048 and every model >= 8000 triangles, black-frame guard in render_fast (threshold 6).
 

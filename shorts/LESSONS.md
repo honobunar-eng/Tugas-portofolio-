@@ -39,3 +39,7 @@
 - `bodyPattern` rotated the pattern by -lean while the body rotates by +lean: stripes/checks tilted against the garment. Same sign as `rot()`.
 - Idle motion that is visible as "wiggle" is amplitude > ~1 % of the body; breathing needs only 0.005. Talking motion is driven by pose.mouth (`lipsync`, per word from words.json), not by a clock.
 - Void fix = ground to the horizon + props scattered 10-80 units out (`fillVoid`); props are registered in LODS: > 40 units -> baked sprite, outside the (padded) frustum -> hidden.
+
+## five-minutes v0.1.6 — white haze and the HD shell
+- The director never saw the white haze at 45.7-46.8 s (v0.1.4-0.1.5) because its flat-frame test needs a low luma spread; a washed-out frame is bright AND low-contrast. Bisect with `window.DBG.SETS[set].scene.children`: hide one child at a time and watch `frameLuma()`. The culprit was a thin lathe rug (GTAO). Use plain cylinders for flat floor props.
+- Pasted "MASTER TECHNICAL SPECIFICATION" (Blender style: 1080x1920 60fps, shots 1.2-2.2 s, f/2.8) was applied only where it fits this three.js engine: talking bounce, cool fill light. Not applied: 60 fps, 1.2-2.2 s shots (conflicts with the Rick's Clips long-take research), Blender-only settings.
