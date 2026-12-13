@@ -424,8 +424,16 @@ function wallRect(parent, mat, ax, az, bx, bz, y0, y1, s0 = 0) {   // a wall pie
 function floorPlane(parent, mat, x0, x1, z0, z1, y = 0) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), mat); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); m.receiveShadow = true; parent.add(m); return m;
 }
-function ceilingPlane(parent, color, x0, x1, z0, z1, y) {   // seen from below only; from above (the aerial shots) you look straight into the room, but it still blocks the sun
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), mstd(color, { side: THREE.BackSide, roughness: 1 })); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); m.castShadow = m.receiveShadow = true; parent.add(m);
+function ceilingPlane(parent, color, x0, x1, z0, z1, y) {   // seen from below only; textured (tongue-and-groove boards + fine plaster noise) so it never reads as a flat void
+  const w = x1 - x0, d = z1 - z0, tex = canvasTex(1024, 1024, (g, W_, H_) => {
+    g.fillStyle = '#fff'; g.fillRect(0, 0, W_, H_);
+    for (let i = 0; i < 16; i++) { g.fillStyle = `rgba(90,60,30,${0.05 + 0.05 * ((i * 7) % 3)})`; g.fillRect(i * 64, 0, 64, H_); g.fillStyle = 'rgba(60,40,20,0.35)'; g.fillRect(i * 64, 0, 2, H_); }
+    for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(80,60,40,${Math.random() * 0.05})`; g.fillRect(Math.random() * W_, Math.random() * H_, 1 + Math.random() * 40, 1); }
+  });
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(w / 3, d / 3); tex.anisotropy = 8;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mstd(color, { side: THREE.BackSide, roughness: 0.9, map: tex })); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); m.castShadow = m.receiveShadow = true; parent.add(m);
+  const cm = mstd(color, { roughness: 0.7 }), t = 0.22;   // crown moulding around the ceiling edge
+  for (const [px, pz, sx, sz] of [[(x0 + x1) / 2, z0 + t / 2, w, t], [(x0 + x1) / 2, z1 - t / 2, w, t], [x0 + t / 2, (z0 + z1) / 2, t, d], [x1 - t / 2, (z0 + z1) / 2, t, d]]) { const c = new THREE.Mesh(new THREE.BoxGeometry(sx, 0.2, sz), cm); c.position.set(px, y - 0.1, pz); parent.add(c); }
   return m;
 }
 const cyl = (parent, r, h, mat, p, o = {}) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(o.rt ?? r, r, h, o.seg ?? 40), mat); m.position.set(...p); if (o.r) m.rotation.set(...o.r); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
@@ -737,7 +745,7 @@ makeSet('restaurant', (set, sc) => {
 makeSet('street', (set, sc) => {
   const X0 = -10, X1 = 10, Z0 = -4.5, Z1 = 9, H = 7;
   const win = { mat: new THREE.MeshBasicMaterial({ map: SKY.morning }) };
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(60, 26), win.mat); back.position.set(0, 7, Z0 - 8); sc.add(back);
+  // (no flat backdrop plane here: the sky dome and the skyline towers fill the view)
   addMoodLights(set, sc, win);
   const grey = paint('#b9b4aa', { roughness: 0.9 }), asphalt = paint('#4a4d55', { roughness: 0.95 });
   block(sc, X1 - X0, 0.05, 3.6, grey, [0, 0.0, Z0 + 1.8]); block(sc, X1 - X0, 0.22, 0.25, paint('#9a968c'), [0, 0.05, -0.85]);   // sidewalk and curb
@@ -860,6 +868,15 @@ function enclose(name, set) {
   prop('imag_bookshelf', sc, cx - 0.2, z1 - 0.3, 2.5, Math.PI); prop('potted_plant_01', sc, dx + 1.6, z1 - 0.6, 1.8, 0.5); prop('imag_floor_lamp', sc, cx + 4.4, z1 - 0.5, 2.0);
 }
 for (const [name, set] of Object.entries(SETS)) if (ROOMB[name]) { if (WALLM[name]) enclose(name, set); fillVoid(name, set.scene); }
+// sky dome for the street: warm gradient, sun glow, soft clouds, a haze of far hills (no more flat colour above the buildings)
+{ const tex = canvasTex(1024, 512, (g, W_, H_) => {
+    const gr = g.createLinearGradient(0, 0, 0, H_); gr.addColorStop(0, '#2f68c0'); gr.addColorStop(0.36, '#6f9fdc'); gr.addColorStop(0.45, '#cfd6e4'); gr.addColorStop(0.5, '#f6b070'); gr.addColorStop(1, '#c47f55'); g.fillStyle = gr; g.fillRect(0, 0, W_, H_);
+    const sg = g.createRadialGradient(W_ * 0.3, H_ * 0.46, 4, W_ * 0.3, H_ * 0.46, 150); sg.addColorStop(0, 'rgba(255,240,200,1)'); sg.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = sg; g.fillRect(0, 0, W_, H_);
+    let r = 7; const rn = () => (r = (r * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 46; i++) { const cx = rn() * W_, cy = H_ * (0.22 + rn() * 0.24), n = 7 + (rn() * 7 | 0); for (let j = 0; j < n; j++) { const rr = 14 + rn() * 34; g.fillStyle = `rgba(255,${240 + (rn() * 15 | 0)},${225 + (rn() * 30 | 0)},0.55)`; g.beginPath(); g.ellipse(cx + (j - n / 2) * 24, cy + rn() * 10, rr * 1.8, rr * 0.7, 0, 0, 7); g.fill(); } }
+    g.fillStyle = 'rgba(150,130,150,0.55)'; g.beginPath(); g.moveTo(0, H_); for (let x = 0; x <= W_; x += 16) g.lineTo(x, H_ * 0.5 - 26 * Math.abs(Math.sin(x * 0.011)) - 12 * Math.sin(x * 0.05)); g.lineTo(W_, H_); g.fill();
+  });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(420, 48, 24), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false })); dome.renderOrder = -10;  SETS.street.scene.add(dome); SETS.street.sky = dome; }
 // the city: both sides of the street are lined with buildings, a skyline stands behind them
 { const sc = SETS.street.scene, [, , z0] = ROOMB.street, BR2 = brickMaps(THREE); let sd = 91; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const win = new THREE.MeshStandardMaterial({ color: '#2f4458', roughness: 0.25, metalness: 0.2 }), lit = new THREE.MeshStandardMaterial({ color: '#ffe2a8', emissive: '#ffb860', emissiveIntensity: 1.2, roughness: 0.4 });
