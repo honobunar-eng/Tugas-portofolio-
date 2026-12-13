@@ -29,3 +29,7 @@
 - A camera at a wide azimuth (-50) with the global pull-back landed inside geometry: a flat brown frame. The director now samples every 0.25 s and flags luma spread < 12 (`flat frames`). Keep side azimuth ≤ ~35 in small rooms.
 - Place chairs from the table's measured Box3 (footprint + 0.34), never from hard-coded offsets.
 - Poly Haven downloads from this container were blocked (403 / policy); environment detail is limited to the 20 bundled models.
+
+## five-minutes v0.1.4 — the imaginer and serial names
+- When model downloads are blocked, `imagine.js` builds high-poly props from code (lathe/rounded-box/capsule + generated wood and fabric textures); `node imagine.mjs out` checks polygon count (>= 6000), base on y=0, NaN and size, and draws `imagine_sheet.png`. Add a model there, not in main.js.
+- Every pack gets a serial: `./pack.sh <version>` -> `five-minutes_v<version>-FM<yymmdd>-<hash>.zip` + notebook with the same id; the notebook reads `serial` from package.json, so the Drive folder is unique per build.

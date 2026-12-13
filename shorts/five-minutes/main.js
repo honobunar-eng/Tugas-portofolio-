@@ -9,6 +9,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { imagine } from './imagine.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SimplifyModifier } from 'three/addons/modifiers/SimplifyModifier.js';
 import { RIG, roll } from './rig.js';
@@ -153,6 +154,7 @@ async function toBudget(root) {
 }
 const model = name => LOADS.push(gltfLoader.loadAsync(`./assets/models/${name}/${name}_1k.gltf`).then(async g => { await toBudget(g.scene); MODELS[name] = g.scene; }));
 ['potted_plant_01', 'vintage_video_camera', 'vintage_electric_kettle', 'bananas', 'food_apple_01', 'wall_clock', 'dining_table', 'dining_chair_02', 'old_bed_frame', 'desk_lamp_arm_01', 'wooden_bowl_01', 'side_table_01', 'modern_ceiling_lamp_01', 'drawer_cabinet', 'painted_wooden_cabinet'].forEach(model);
+Object.assign(MODELS, imagine(THREE, RoundedBoxGeometry));   // the IMAGINER's own high-poly props (imagine.js)
 // a placed copy; s in world units per metre (a figure is ~2.2 units, so ~1.2 units per metre)
 function place(name, parent, p, ry = 0, s = 1.25) {
   const m = MODELS[name].clone(true);
@@ -630,7 +632,7 @@ makeSet('bedroom', (set, sc) => {
   check.wrapS = check.wrapT = THREE.RepeatWrapping; check.repeat.set(2, 2);
   set.blanket = block(sc, 2.75, 0.5, 2.6, mstd('#fff', { map: check, roughness: 0.95 }), [-2.2, 1.0, -1.55]); block(sc, 2.75, 0.12, 0.5, paint('#f4f0e6'), [-2.2, 1.28, -2.8]);
   // bedside table with the clock and the lamp
-  prop('side_table_01', sc, 0.7, -3.7, 1.25, 0); { const tb = new THREE.Box3(); sc.traverse(o => { }); }
+  prop('side_table_01', sc, 0.7, -3.7, 1.25, 0); prop('imag_bookshelf', sc, -5.1, -3.8, 2.7); { const tb = new THREE.Box3(); sc.traverse(o => { }); }
   const clk = new THREE.Group(); clk.position.set(0.5, 1.25, -3.5); sc.add(clk); block(clk, 0.7, 0.36, 0.3, paint('#2a2c34'), [0, 0.18, 0]);
   const clockTex = canvasTex(256, 128, (c, w, h, txt = '11:58') => { c.fillStyle = '#1a0606'; c.fillRect(0, 0, w, h); c.fillStyle = '#ff3a2a'; c.shadowColor = '#ff3a2a'; c.shadowBlur = 18; c.font = '700 96px "DejaVu Sans Mono", monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, w / 2, h / 2 + 4); });
   const face = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.24), new THREE.MeshBasicMaterial({ map: clockTex, toneMapped: false })); face.position.set(0, 0.2, 0.16); clk.add(face); face.material.color.setScalar(1.6); set.clockTex = clockTex; (set.labels ??= []).push(face); set.clockProp = clk; set.setClock = t => { if (set._ct !== t) { set._ct = t; clockTex.redraw(t); } };
@@ -707,7 +709,7 @@ makeSet('street', (set, sc) => {
   // neighbours, trees, lamps, parked cars
   for (const [x, w, h, col] of [[-8.6, 3.6, 6.0, '#c9b79a'], [7.2, 4.6, 5.4, '#9aa6b0'], [-5.9, 2.4, 4.2, '#b88a6a']]) { block(sc, w, h, 0.5, paint(col, { roughness: 0.9 }), [x, h / 2, Z0 - 0.2 - (x < -5.5 && x > -7 ? 0.2 : 0)]); for (let j = 0; j < 2; j++) for (let i = 0; i < Math.floor(w / 1.2); i++) plane(sc, 0.7, 0.9, paint('#4a6a80', { roughness: 0.2 }), [x - w / 2 + 0.8 + i * 1.2, 2.2 + j * 1.7, Z0 + 0.06]); }
   const tree = (x, z, s = 1) => { cyl(sc, 0.12 * s, 1.6 * s, paint('#5a3a22'), [x, 0.8 * s, z]); for (const [dx, dy, r] of [[0, 2.0, 0.9], [0.5, 1.7, 0.6], [-0.5, 1.8, 0.65]]) { const f = new THREE.Mesh(new THREE.SphereGeometry(r * s, 14, 10), paint('#5f9a55', { roughness: 0.95 })); f.position.set(x + dx * s, dy * s, z); f.castShadow = true; sc.add(f); } };
-  tree(-6.2, -0.4); tree(4.6, -0.4, 1.1); tree(8.4, -0.3);
+  tree(-6.2, -0.4); tree(4.6, -0.4, 1.1); tree(8.4, -0.3); prop('imag_hydrant', sc, 3.6, -3.3, 0.9); prop('imag_trash_can', sc, -7.0, -3.6, 1.1); prop('imag_planter', sc, -4.2, -4.0, 1.0); prop('imag_planter', sc, -1.6, -4.0, 1.0);
   for (const x of [-3.2, 6.0]) { cyl(sc, 0.05, 3.6, paint('#2a2d33'), [x, 1.8, -0.5]); bulb(sc, [x, 3.7, -0.5], 0.16, '#fff1c8', 1.6); }
   const car = (x, col, flip = 1) => { const g = new THREE.Group(); g.position.set(x, 0, 1.9); sc.add(g); block(g, 3.0, 0.7, 1.4, paint(col, { roughness: 0.35, metalness: 0.4 }), [0, 0.62, 0]); block(g, 1.7, 0.6, 1.25, paint(col, { roughness: 0.35, metalness: 0.4 }), [-0.1 * flip, 1.2, 0]); block(g, 1.5, 0.45, 1.27, glassMat(0.5), [-0.1 * flip, 1.22, 0]); for (const [wx, wz] of [[-1.0, 0.7], [1.0, 0.7], [-1.0, -0.7], [1.0, -0.7]]) cyl(g, 0.3, 0.22, paint('#1a1c20'), [wx, 0.3, wz], { r: [Math.PI / 2, 0, 0] }); return g; };
   car(-5.2, '#d8573c'); car(6.8, '#3a7d8c', -1); car(1.0, '#e8b93a');
@@ -737,7 +739,7 @@ makeSet('living', (set, sc) => {
   sofa(sc, 1.4, -2.7, '#3a7d8c', 3.6); block(sc, 1.8, 0.1, 0.9, paint('#8a5a36'), [1.4, 0.55, -0.8]); for (const dx of [-0.75, 0.75]) for (const dz of [-0.3, 0.3]) block(sc, 0.08, 0.5, 0.08, paint('#6a4026'), [1.4 + dx, 0.27, -0.8 + dz]); cyl(sc, 0.12, 0.2, paint('#e8806a'), [1.1, 0.7, -0.8]);
   // TV on a low unit against the right wall
   block(sc, 0.5, 0.7, 3.0, paint('#5a3a22'), [X1 - 0.5, 0.35, -0.6]); block(sc, 0.08, 1.35, 2.4, paint('#14161b'), [X1 - 0.4, 1.4, -0.6]); { const t = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 1.25), new THREE.MeshBasicMaterial({ color: new THREE.Color('#7fb0ff').multiplyScalar(1.0), toneMapped: false })); t.position.set(X1 - 0.35, 1.4, -0.6); t.rotation.y = -Math.PI / 2; sc.add(t); set.tv = t; }
-  prop('potted_plant_01', sc, X1 - 0.8, 2.0, 2.2, 0); prop('potted_plant_01', sc, -6.4, -3.6, 2.4, 0.5); prop('side_table_01', sc, 3.9, -3.6, 1.3, 0); place('wall_clock', sc, [4.6, 3.4, Z0 + 0.1], 0, 1.6); { const cb = prop('painted_wooden_cabinet', sc, X0 + 0.8, 1.6, 2.3, Math.PI / 2); const cy = new THREE.Box3().setFromObject(cb).max.y; prop('potted_plant_01', sc, X0 + 0.8, 1.0, 1.3, 0.3, cy); prop('wooden_bowl_01', sc, X0 + 0.8, 2.2, 0.28, 0, cy); prop('bananas', sc, X0 + 0.8, 2.2, 0.2, 0.6, cy + 0.1); }
+  prop('potted_plant_01', sc, X1 - 0.8, 2.0, 2.2, 0); prop('potted_plant_01', sc, -6.4, -3.6, 2.4, 0.5); prop('side_table_01', sc, 3.9, -3.6, 1.3, 0); place('wall_clock', sc, [4.6, 3.4, Z0 + 0.1], 0, 1.6); prop('imag_armchair', sc, -5.0, -0.6, 1.5, 1.0); prop('imag_floor_lamp', sc, -6.3, 3.4, 2.1); prop('imag_vase', sc, 3.9, -3.6, 0.9, 0, 1.3); prop('imag_frame', sc, 6.2, Z0 + 0.06, 1.1, 0, 1.9); { const cb = prop('painted_wooden_cabinet', sc, X0 + 0.8, 1.6, 2.3, Math.PI / 2); const cy = new THREE.Box3().setFromObject(cb).max.y; prop('potted_plant_01', sc, X0 + 0.8, 1.0, 1.3, 0.3, cy); prop('wooden_bowl_01', sc, X0 + 0.8, 2.2, 0.28, 0, cy); prop('bananas', sc, X0 + 0.8, 2.2, 0.2, 0.6, cy + 0.1); }
   for (const [x, c0, c1] of [[0.0, '#f2a65a', '#c0407a'], [1.3, '#3a7d8c', '#16213a'], [2.6, '#e8b93a', '#d8573c']]) plane(sc, 1.0, 1.4, mstd('#fff', { roughness: 0.9, map: canvasTex(200, 280, (c, w, h) => { const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, c0); g.addColorStop(1, c1); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(w * .5, h * .42, 44, 0, 7); c.fill(); }) }), [x, 3.0, Z0 + 0.05]);
   cyl(sc, 0.05, 3.0, paint('#2a2d33'), [-3.6, 1.5, 0.4]); { const sh = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.6, 20, 1, true), paint('#f4e2b8', { side: THREE.DoubleSide })); sh.position.set(-3.6, 3.1, 0.4); sc.add(sh); bulb(sc, [-3.6, 2.95, 0.4], 0.14, '#ffd9a0', 2.4); }
   set.shaft = lightShaft(set, sc, [-4.0, 3.9, Z0 + 0.2], [1.0, 0, 1.0], 2.6, 9);
@@ -758,7 +760,7 @@ makeSet('den', (set, sc) => {
   plane(sc, 2.6, 1.0, new THREE.MeshBasicMaterial({ map: canvasTex(512, 200, (c, w, h) => { c.clearRect(0, 0, w, h); c.font = '900 120px "Arial Black", Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = '#ff2fa8'; c.shadowBlur = 30; c.fillStyle = '#ffd6f2'; c.fillText('GG', w / 2, h / 2); }), transparent: true, toneMapped: false }), [0.8, 3.2, Z0 + 0.06]);
   { const b = new THREE.Mesh(new THREE.SphereGeometry(0.85, 20, 14), paint('#3a9d5a', { roughness: 0.9 })); b.scale.set(1, 0.62, 1); b.position.set(2.2, 0.5, 1.2); b.castShadow = b.receiveShadow = true; sc.add(b); }
   block(sc, 2.2, 0.08, 0.45, paint('#2d2f38'), [-4.3, 2.8, -4.26]); for (let i = 0; i < 7; i++) { const h = 0.3 + 0.1 * (i % 3); block(sc, 0.3, h, 0.26, paint(['#d8573c', '#5ad1ff', '#e8b93a', '#a06ae8', '#8fcdbd'][i % 5], { roughness: 0.4 }), [-5.1 + i * 0.3, 2.84 + h / 2, -4.26]); }
-  prop('potted_plant_01', sc, 5.3, -3.6, 1.8, 0); prop('drawer_cabinet', sc, -5.2, 0.4, 1.8, Math.PI / 2);
+  prop('potted_plant_01', sc, 5.3, -3.6, 1.8, 0); prop('drawer_cabinet', sc, -5.2, 0.4, 1.8, Math.PI / 2); prop('imag_bookshelf', sc, 3.0, -3.95, 2.7); place('imag_rug', sc, [0, 0.01, 0.8], 0, 2.2);
   set.shaft = lightShaft(set, sc, [4.2, 3.7, Z0 + 0.2], [-1.0, 0, 1.0], 1.6, 8);
   set.onMood = (n) => { if (n === 'night') { set.hemi.intensity *= 1.7; set.sun.intensity *= 1.2; } else { set.sun.intensity *= 0.75; set.hemi.intensity *= 1.0; } };
   set.setMood('golden'); set.reset = () => { set.setMood('golden'); Object.values(set.cast).forEach(g => { g.visible = false; g.userData.card.rotation.z = 0; }); }; set.frame = T => set.shaft.frame(T);

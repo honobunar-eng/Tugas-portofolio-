@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#c9d3de">
+<script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.js", "three/addons/": "./node_modules/three/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { imagine } from './imagine.js';
+const M = imagine(THREE, RoundedBoxGeometry), names = Object.keys(M), cols = 4, rows = Math.ceil(names.length / cols), cw = 400, ch = 420;
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(cols * cw, rows * ch); r.setScissorTest(true); r.setClearColor('#c9d3de'); r.shadowMap.enabled = true; document.body.appendChild(r.domElement);
+const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#fff4e0', '#8a7a6a', 1.6)); const sun = new THREE.DirectionalLight('#fff', 2.6); sun.position.set(3, 5, 4); sc.add(sun);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshStandardMaterial({ color: '#e8e2d6' })); floor.rotation.x = -Math.PI / 2; sc.add(floor);
+const stats = [];
+names.forEach((n, i) => {
+  const g = M[n]; let tris = 0, bad = 0, meshes = 0; g.traverse(o => { if (o.isMesh) { meshes++; const p = o.geometry.attributes.position; tris += (o.geometry.index ? o.geometry.index.count : p.count) / 3; for (let k = 0; k < p.array.length; k++) if (!Number.isFinite(p.array[k])) { bad++; break; } } });
+  const b = new THREE.Box3().setFromObject(g); stats.push({ name: n, tris: Math.round(tris), meshes, h: +(b.max.y - b.min.y).toFixed(2), w: +(b.max.x - b.min.x).toFixed(2), d: +(b.max.z - b.min.z).toFixed(2), baseY: +b.min.y.toFixed(3), bad });
+  sc.add(g);
+  const cx = (i % cols) * cw, cy = (rows - 1 - Math.floor(i / cols)) * ch; r.setViewport(cx, cy, cw, ch); r.setScissor(cx, cy, cw, ch);
+  const s = Math.max(b.max.y - b.min.y, (b.max.x - b.min.x) * 0.7, (b.max.z - b.min.z) * 0.7), cam = new THREE.PerspectiveCamera(30, cw / ch, 0.05, 80);
+  cam.position.set(s * 2.0, s * 1.1 + (b.max.y) * 0.4, s * 2.6); cam.lookAt(0, (b.max.y) * 0.45, 0); r.render(sc, cam); sc.remove(g);
+});
+window.STATS = stats; window.DONE = true;
+</script>
