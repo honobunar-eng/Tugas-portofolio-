@@ -10,6 +10,7 @@ args = [a for a in sys.argv[sys.argv.index('--') + 1:] if True] if '--' in sys.a
 pos = [a for a in args if not a.startswith('--')]
 def opt(n, d): return type(d)(args[args.index(n) + 1]) if n in args else d
 DATA, OUT, F0, F1 = pos[0], pos[1], int(pos[2]), int(pos[3])
+OUTLINE = opt('--outline', 0.035)
 SPP, SCALE, STEP, GPU = opt('--spp', 64), opt('--scale', 1.0), opt('--step', 1), '--gpu' in args
 os.makedirs(OUT, exist_ok=True)
 MOODS = json.load(open(f'{DATA}/moods.json'))
@@ -128,10 +129,29 @@ def load_set(name):
         fix_materials(got); cur['mov'][key] = em; cur['objs'] += got + [em]
     for o in new:   # the engine's fake light-shaft planes and other custom-shader meshes export without a material: Cycles lights the room for real
         if o.type == 'MESH' and not o.data.materials: o.hide_render = o.hide_viewport = True
+    outline_props(new)
     for o in new:   # round the edges a little: bevel catches the light like real furniture
         if o.type == 'MESH' and len(o.data.polygons) < 40000 and not o.data.name.startswith('Plane'):
             try: md = o.modifiers.new('bevel', 'BEVEL'); md.width = 0.015; md.segments = 2; md.limit_method = 'ANGLE'; md.angle_limit = math.radians(40)
             except Exception: pass
+
+def outline_props(objs):
+    """Rick's-Clips look: every prop gets a dark outline. Inverted hull: a Solidify shell with flipped normals: only the far side of the shell shows (black)."""
+    om = bpy.data.materials.get('outline')
+    if om is None:
+        om = bpy.data.materials.new('outline'); om.use_nodes = True; nt = om.node_tree; nt.nodes.clear(); out = nt.nodes.new('ShaderNodeOutputMaterial'); gm = nt.nodes.new('ShaderNodeNewGeometry'); mx = nt.nodes.new('ShaderNodeMixShader')
+        tr = nt.nodes.new('ShaderNodeBsdfTransparent'); em = nt.nodes.new('ShaderNodeEmission'); em.inputs[0].default_value = (0.03, 0.025, 0.02, 1); em.inputs[1].default_value = 1.0
+        lp = nt.nodes.new('ShaderNodeLightPath'); inv = nt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0; mxx = nt.nodes.new('ShaderNodeMath'); mxx.operation = 'MAXIMUM'   # the hull is only ever seen by the camera: shadow and bounce rays pass through
+        nt.links.new(lp.outputs['Is Camera Ray'], inv.inputs[1]); nt.links.new(gm.outputs['Backfacing'], mxx.inputs[0]); nt.links.new(inv.outputs[0], mxx.inputs[1]); nt.links.new(mxx.outputs[0], mx.inputs[0]); nt.links.new(em.outputs[0], mx.inputs[1]); nt.links.new(tr.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs[0])   # flipped hull: its far side faces the lens (front, black); its near side is a back face (transparent)
+    n = 0
+    for o in objs:
+        if o.type != 'MESH' or not o.data.materials or o.hide_render: continue
+        d = o.dimensions
+        if max(d) > 5.0 or max(d) < 0.12 or len(o.data.polygons) > 30000 or o.name.startswith(('SCR_', 'LAMP_', 'FRONT')): continue
+        if any(m and m.use_nodes and not any(x.type == 'BSDF_PRINCIPLED' for x in m.node_tree.nodes) for m in o.data.materials): continue   # unlit things (screens, sky, bulbs) stay clean
+        k = max(abs(o.matrix_world.to_scale().x), 1e-3); o.data.materials.append(om)
+        md = o.modifiers.new('outline', 'SOLIDIFY'); md.thickness = OUTLINE / k; md.offset = 1.0; md.use_flip_normals = True; md.material_offset = len(o.data.materials) - 1; md.use_rim = False; n += 1
+    print('outlined', n, 'objects')
 
 def set_lights(mood):
     for o in cur['lights']: bpy.data.objects.remove(o, do_unlink=True)
@@ -168,6 +188,23 @@ def pose_figure(c, p):
     for o in c.eyes: o.hide_render = o.hide_render or key[2]
     c.arm.location = bv(p['pos']); c.arm.rotation_euler = (0, 0, 0); c.arm.scale = (p['scale'],) * 3
 
+# ---------------------------------------------------------------- figure cards: the engine's own drawn figures (outlines, faces, hats) as flat cut-outs in the 3D set, like the references
+CARDS = '--chars3d' not in args
+cards = {}
+def card_obj(pid):
+    if pid in cards: return cards[pid]
+    import bmesh
+    me = bpy.data.meshes.new('card'); me.from_pydata([(-.5, 0, -.5), (.5, 0, -.5), (.5, 0, .5), (-.5, 0, .5)], [], [(0, 1, 2, 3)]); me.update(); uv = me.uv_layers.new(name='UV')
+    for i, c in enumerate([(0, 0), (1, 0), (1, 1), (0, 1)]): uv.data[i].uv = c
+    o = bpy.data.objects.new(f'card{pid}', me); sc.collection.objects.link(o)
+    m = bpy.data.materials.new(f'cardm{pid}'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); out = nt.nodes.new('ShaderNodeOutputMaterial'); tx = nt.nodes.new('ShaderNodeTexImage'); tx.interpolation = 'Cubic'; tx.extension = 'CLIP'
+    pb = nt.nodes.new('ShaderNodeBsdfPrincipled'); pb.inputs['Roughness'].default_value = 1.0; em = nt.nodes.new('ShaderNodeEmission'); em.inputs[1].default_value = 0.9
+    mx = nt.nodes.new('ShaderNodeMixShader'); mx.inputs[0].default_value = 0.7; tr = nt.nodes.new('ShaderNodeBsdfTransparent'); am = nt.nodes.new('ShaderNodeMixShader')
+    for l in ((tx.outputs[0], pb.inputs['Base Color']), (tx.outputs[0], em.inputs[0]), (pb.outputs[0], mx.inputs[1]), (em.outputs[0], mx.inputs[2]), (tx.outputs[1], am.inputs[0]), (tr.outputs[0], am.inputs[1]), (mx.outputs[0], am.inputs[2]), (am.outputs[0], out.inputs[0])): nt.links.new(*l)
+    try: pb.inputs['Specular IOR Level'].default_value = 0.0
+    except Exception: pass
+    o.data.materials.append(m); cards[pid] = (o, tx); return cards[pid]
+
 # ---------------------------------------------------------------- frames
 make_phone()
 for f in range(F0, F1, STEP):
@@ -194,8 +231,19 @@ for f in range(F0, F1, STEP):
     if ppl:
         cp = Vector(cm['pos']); near = min(ppl, key=lambda p: (Vector(p['pos']) + Vector((0, 1.6, 0)) - cp).length)
         cam_d.dof.focus_distance = max(0.3, (Vector(near['pos']) + Vector((0, 1.6, 0)) - cp).length)
-    for p in ppl:
-        c = figure(p['look'], p['id']); pose_figure(c, p)
+    if CARDS:
+        for pid, (o, tx) in cards.items(): o.hide_render = o.hide_viewport = pid not in vis_ids
+        for p in ppl:
+            o, tx = card_obj(p['id']); cd = p['card']; q = cd['quat']
+            o.matrix_world = C @ (Matrix.Translation(Vector(cd['pos'])) @ Quaternion((q[3], q[0], q[1], q[2])).to_matrix().to_4x4()) @ C.inverted() @ Matrix.Diagonal(Vector((cd['w'], 1.0, cd['h'], 1.0)))
+            old = tx.image; tx.image = bpy.data.images.load(f"{DATA}/card/{f}_{p['id']}.png", check_existing=False)
+            if old: bpy.data.images.remove(old)
+    else:
+        for p in ppl:
+            c = figure(p['look'], p['id']); pose_figure(c, p)
+    for o in cur['objs']:   # top-down shots look through the ceiling: hidden for the camera, still casting light and shadow
+        if o.type == 'MESH' and o.get('ceil') is None: o['ceil'] = bool(min((o.matrix_world @ Vector(c)).z for c in o.bound_box) > 4.3)
+        if o.type == 'MESH' and o['ceil']: o.visible_camera = not fr.get('topdown', False)
     dy = fr.get('dyn')
     if dy:
         for key, em in cur['mov'].items():

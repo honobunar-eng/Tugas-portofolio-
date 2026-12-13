@@ -57,3 +57,10 @@
 - Anything that moves or changes in the scene (carts, coupons, groceries, register/kiosk screens, lamp colours) is invisible to a static GLB: moving props are exported as one GLB each (`<set>__<key>.glb`) and placed per frame, screens as PNGs (flipped vertically: the importer needs it), lamp colours as hex. Name them in main.js (`MOV_`, `ITEM_`, `SCR_`, `LAMP_`).
 - `set.reset` must hide the set's cast, or figures from the previous shot stay on screen.
 - Not verified: render time on an L4, the Colab install, lip-sync of "Next!" (only cashier A is mapped).
+
+## Cycles look pass (cards, outlines, cameras, IK)
+- 3D rigged figures were worse than the engine's own drawn cards: figures are now exported as PNG cards per frame (<= 640 px wide) and lit as cut-outs. Disk: ~0.4 MB per person-frame.
+- Inverted-hull outline: Solidify (+thickness, offset +1, flip normals) with a shader that is black only for camera rays on front faces of the hull; shadow and bounce rays must pass (otherwise the prop is black inside its own hull). Skip unlit meshes, big meshes (> 5 m) and tiny ones. 0.035 world units reads on a phone screen.
+- Authored cameras: the old automatic pull-back (x1.3) and yaw cycle were removed for wrong-line; positions are only clamped inside the room. Top-down needs the ceiling hidden for the camera only (`visible_camera = False`, still casts light).
+- `ik.js` arm IK round trip < 3e-5 over 1600 random targets; leg IK only checked loosely (seated thigh length differs).
+- Open: hero head cut off at the top in close-ups (framing helper needed), sets still plain, top-down shots need composition, no real-render verification by the research tools yet.
