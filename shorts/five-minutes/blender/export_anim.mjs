@@ -9,7 +9,7 @@ const server = createServer(async (q, s) => { try { const p = join(root, decodeU
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const pg = await b.newPage({ viewport: { width: 270, height: 480 } }); pg.on('pageerror', e => console.log('ERR', e.message));
 await pg.goto(`http://localhost:${server.address().port}/index.html?render`); await pg.waitForFunction(() => window.READY === true, null, { timeout: 180000 });
-await mkdir(join(out, 'phone'), { recursive: true });
+await mkdir(join(out, 'phone'), { recursive: true }); await mkdir(join(out, 'cap'), { recursive: true });
 const frames = [];
 for (let f = f0; f < f1; f++) {
   const r = await pg.evaluate(T => {
@@ -21,8 +21,10 @@ for (let f = f0; f < f1; f++) {
     const people = []; PEOPLE.forEach((g, id) => { if (!vis(g) || g.userData.lod < 1) return; g.getWorldPosition(p); g.getWorldScale(sv); const u = g.userData;
       people.push({ id, look: u.look, pos: p.toArray(), scale: sv.x, pose: u.pose }); });
     let phone = null; if (vis(set.phone)) { set.phone.getWorldPosition(p); set.phone.getWorldQuaternion(q); set.phone.getWorldScale(sv); phone = { pos: p.toArray(), quat: q.toArray(), scale: sv.x, glow: set.phoneLight.intensity, png: UIT.image.toDataURL('image/png') }; }
-    return { shot: i, set: s.set, mood: set.moodName, hideFront: !!s.tight, cam, people, phone };
+    const cap = window.DBG.capCanvas.toDataURL('image/png');
+    return { cap, shot: i, set: s.set, mood: set.moodName, hideFront: !!s.tight, cam, people, phone };
   }, f / FPS);
+  await writeFile(join(out, 'cap', f + '.png'), Buffer.from(r.cap.split(',')[1], 'base64')); delete r.cap;
   if (r.phone) { await writeFile(join(out, 'phone', f + '.png'), Buffer.from(r.phone.png.split(',')[1], 'base64')); delete r.phone.png; }
   frames.push({ f, ...r });
 }

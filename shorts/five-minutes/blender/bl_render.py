@@ -75,8 +75,15 @@ def fix_materials(objs):
         o.data.shade_smooth() if False else None
         for sl in o.material_slots:
             m = sl.material
+            if m and m.use_nodes and not any(n.type == 'BSDF_PRINCIPLED' for n in m.node_tree.nodes): o.visible_shadow = False   # unlit sky planes and bulbs must not block the sun
             if not m or m.name in seen or not m.use_nodes: continue
-            seen.add(m.name); nt = m.node_tree; pb = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+            seen.add(m.name); nt = m.node_tree
+            if m.use_backface_culling:   # three.js FrontSide: Cycles has no culling, so the back faces become transparent
+                out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'); src = out.inputs['Surface'].links[0].from_socket if out.inputs['Surface'].is_linked else None
+                if src:
+                    gm = nt.nodes.new('ShaderNodeNewGeometry'); mx = nt.nodes.new('ShaderNodeMixShader'); tr0 = nt.nodes.new('ShaderNodeBsdfTransparent')
+                    nt.links.new(gm.outputs['Backfacing'], mx.inputs[0]); nt.links.new(src, mx.inputs[1]); nt.links.new(tr0.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs['Surface'])
+            pb = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None); src_out = None
             if pb and pb.inputs['Transmission Weight'].default_value > 0.5:
                 out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'); lp = nt.nodes.new('ShaderNodeLightPath'); mix = nt.nodes.new('ShaderNodeMixShader'); tr = nt.nodes.new('ShaderNodeBsdfTransparent')
                 nt.links.new(lp.outputs['Is Shadow Ray'], mix.inputs[0]); nt.links.new(pb.outputs[0], mix.inputs[1]); nt.links.new(tr.outputs[0], mix.inputs[2]); nt.links.new(mix.outputs[0], out.inputs['Surface'])
@@ -99,7 +106,7 @@ def set_lights(mood):
     fl = bpy.data.objects.new('fill', bpy.data.lights.new('fill', 'SUN')); sc.collection.objects.link(fl); cur['lights'].append(fl)
     fl.rotation_euler = Vector((0.5, 0.6, -0.5)).to_track_quat('-Z', 'Y').to_euler(); fl.data.color = lin('#b0d4ff')[:3]; fl.data.energy = 0.3 * m['sun'][1] * 0.5; fl.data.angle = math.radians(20)
     bg.inputs[0].default_value = (*lin(m['sky'])[:3], 1); bg.inputs[1].default_value = m['hemi'] * 0.55
-    sc.view_settings.exposure = math.log2(m['exp']) - 0.2
+    sc.view_settings.exposure = math.log2(m['exp']) + 0.15
     return m
 
 # ---------------------------------------------------------------- figures
@@ -150,5 +157,10 @@ for f in range(F0, F1, STEP):
     if ph:
         po.location = bv(ph['pos']); q = ph['quat']; po.rotation_euler = (C @ Quaternion((q[3], q[0], q[1], q[2])).to_matrix().to_4x4() @ C.inverted()).to_euler(); po.scale = (0.6 * ph['scale'], 0.06 * ph['scale'], 1.22 * ph['scale'])
         im = bpy.data.images.load(f'{DATA}/phone/{f}.png', check_existing=False); phone['tex'].image = im
+    HID = opt('--hide', '')
+    if 'chars' in HID:
+        for c in cur['chars'].values():
+            for o in c.parts + [c.arm]: o.hide_render = True
+    if 'phone' in HID: po.hide_render = True
     bpy.context.view_layer.update()
     r.filepath = out; bpy.ops.render.render(write_still=True); print('frame', f, flush=True)

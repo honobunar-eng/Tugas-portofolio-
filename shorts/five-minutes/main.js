@@ -1282,7 +1282,7 @@ SHOTS.sort((a, b) => a.at - b.at);
 for (const [l, set] of [[2, 'bedroom'], [8, 'restaurant'], [24, 'bedroom'], [26, 'bedroom']]) SHOTS.find(s => s.at === A(l, 0) && s.set === set).tight = true;   // phone inserts keep their close framing
 SHOTS.forEach((s, i) => { s.start = s.at; s.dur = Math.max(0.3, (SHOTS[i + 1]?.at ?? DURATION) - s.at); s.keys = s.keysF(s.dur); if (!s.tight) { const Z = s.zoom ?? 1.3; const B = SETB[s.set], R = WALLM[s.set] && ROOMB[s.set], cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v)); const YAWS = [0, -62, 48, 150, -40, 70, -150, 35, -75, 20], yw0 = YAWS[i % YAWS.length], yaw = (!R ? yw0 * 0.25 : Math.abs(yw0) > 100 && s.usesPhone ? yw0 * 0.4 : yw0) * Math.PI / 180, cy = Math.cos(yaw), sy = Math.sin(yaw);   // the camera goes round the subject (sides, three-quarter, reverse), not only from the front
     s.keys = s.keys.map(([t, p, l, f]) => { const q = [l[0] + (p[0] - l[0]) * Z, l[1] + (p[1] - l[1]) * Z, l[2] + (p[2] - l[2]) * Z]; { const dx = q[0] - l[0], dz = q[2] - l[2]; q[0] = l[0] + dx * cy + dz * sy; q[2] = l[2] - dx * sy + dz * cy; }
-      if (R) return [t, [cl(q[0], R[0] + 1, R[1] - 1), cl(q[1], 0.7, 3.8), cl(q[2], R[2] + 1, R[3] - 1)], l, Math.min(68, f * (Z > 1.5 ? 1.6 : 1.35))];   // always inside the walls and under the ceiling
+      if (R) return [t, [cl(q[0], R[0] + 1.7, R[1] - 1.7), cl(q[1], 0.7, 3.2), cl(q[2], R[2] + 1.7, R[3] - 1.7)], l, Math.min(68, f * (Z > 1.5 ? 1.6 : 1.35))];   // always inside the walls and under the ceiling
       return [t, [cl(q[0], -B[0], B[0]), q[1], Math.min(q[2], B[1] + 3)], l, Math.min(68, f * (Z > 1.5 ? 1.6 : 1.35))]; }); } s.keys[s.keys.length - 1][0] = Math.max(s.keys[s.keys.length - 1][0], s.dur); });
 const WORDS = WJ.words;
 
@@ -1364,7 +1364,7 @@ window.SHORT = {
 };
 window.frameKey = T => { T = Math.min(Math.max(T, 0), DURATION - 1e-6); return holdT(T) + '|' + CAPTIONS.findIndex(c => T >= c.t0 && T < c.t1); };   // two frames with the same key are the same picture
 window.frameLuma = () => { const c = document.createElement('canvas'); c.width = 24; c.height = 40; const g = c.getContext('2d'); g.drawImage(renderer.domElement, 0, 0, 24, 40); const d = g.getImageData(0, 0, 24, 40).data; let m = 0; for (let i = 0; i < d.length; i += 4) m += d[i] + d[i + 1] + d[i + 2]; return m / (d.length / 4 * 3); };   // a blank frame reads ~0: the renderer retries it
-window.seek = seek; window.DBG = { SETS, THREE, camera, SHOTS, shotAt, PEOPLE, LODS, UIT, MOOD, bodyTexture, headTexture, inScene };   // used by colab/export_frames.mjs
+window.seek = seek; window.DBG = { SETS, THREE, camera, SHOTS, shotAt, PEOPLE, LODS, UIT, MOOD, capCanvas, bodyTexture, headTexture, inScene };   // used by colab/export_frames.mjs
 
 // Audio master like the references: about -14 LUFS, flat level (gentle compression), a quiet desert-wind bed
 // ~17 dB under the voice so pauses never fall silent, 48 kHz stereo, peaks kept under -1.5 dBFS.

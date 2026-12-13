@@ -18,6 +18,7 @@ for (const name of names) {
     const hide = [], show = [];
     sc.traverse(o => { if (o.isLight || o.isSprite || o.isLightProbe || PEOPLE.includes(o) || o === set.phone || o.isCamera) { if (o.visible) { hide.push(o); o.visible = false; } } });
     for (const e of window.DBG.LODS) if (e.sc === sc) { e.obj.visible = true; if (e.sprite) e.sprite.visible = false; }   // the offline render has no LOD: every model is shown
+    sc.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.side === THREE.BackSide) m.side = THREE.DoubleSide; });   // the ceiling: Cycles has no culling, the exporter would drop BackSide
     const lights = []; sc.updateMatrixWorld(true);
     sc.traverse(o => { if (!o.isLight) return; const p = new THREE.Vector3(), q = new THREE.Quaternion(); o.getWorldPosition(p); o.getWorldQuaternion(q); const d = { type: o.type, color: '#' + o.color.getHexString(), intensity: o.intensity, pos: p.toArray(), quat: q.toArray() };
       if (o.isRectAreaLight) { d.w = o.width; d.h = o.height; } if (o.target) d.target = o.target.getWorldPosition(new THREE.Vector3()).toArray(); lights.push(d); });
