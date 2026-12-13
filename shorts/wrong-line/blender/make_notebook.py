@@ -16,12 +16,13 @@ env = {**os.environ, 'PW': P + '/node_modules/playwright-core'}
 if not os.path.exists(BL + '/moods.json'):
     subprocess.run(['node', 'blender/export_sets.mjs', BL], cwd=P, env=env, check=True)
 procs = []
-n = 3; per = math.ceil(NF / n)
+n = 2; per = math.ceil(NF / n)   # two Chromium processes: three starved a small Colab CPU and timed out
 for k in range(n):
     a, b = k * per, min(NF, (k + 1) * per)
     if os.path.exists(f'{BL}/anim_{a}_{b}.json'): continue
-    procs.append(subprocess.Popen(['node', 'blender/export_anim.mjs', BL, str(a), str(b)], cwd=P, env=env))
-for p in procs: assert p.wait() == 0, 'ekspor animasi gagal'
+    procs.append((k, subprocess.Popen(['node', 'blender/export_anim.mjs', BL, str(a), str(b)], cwd=P, env=env, stdout=open(f'{BL}/anim{k}.log', 'w'), stderr=subprocess.STDOUT)))
+for k, p in procs:
+    if p.wait() != 0: print(open(f'{BL}/anim{k}.log').read()[-2500:]); raise AssertionError('ekspor animasi gagal: salin log di atas ke Claude')
 print('data siap:', len(glob.glob(BL + '/*.glb')), 'set,', len(glob.glob(BL + '/anim_*.json')), 'berkas animasi,', len(glob.glob(BL + '/cap/*.png')), 'teks')"""),
          code("""# 4) Blender sebagai modul Python (versi yang sama dengan yang saya tes): Python 3.13 lewat uv
 import subprocess
