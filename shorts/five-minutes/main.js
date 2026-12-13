@@ -861,7 +861,7 @@ function fillVoid(name, sc) {
 // every room gets its fourth wall: the camera may stand anywhere inside, so the "front" is a dressed wall, never an opening onto nothing
 const WALLM = { kitchen: SURF.wallBlue, bedroom: SURF.wallBeige, restaurant: SURF.wallBeige, living: SURF.wallBlue, den: SURF.wallBlue };
 function enclose(name, set) {
-  const [x0, x1, z0, z1] = ROOMB[name], H = 4.4, cx = (x0 + x1) / 2, sc = set.front = new THREE.Group(); set.scene.add(sc);   // grouped, so a close-up that stands outside can hide it { const fm = WALLM[name].clone(); fm.side = THREE.FrontSide; wallRect(sc, fm, x1, z1, x0, z1, 0, H, 0); }   // one-sided: a close-up camera that sits outside it sees through, not a wall's back
+  const [x0, x1, z0, z1] = ROOMB[name], H = 4.4, cx = (x0 + x1) / 2, sc = set.front = new THREE.Group(); sc.name = 'FRONT'; set.scene.add(sc);   // grouped, so a close-up that stands outside can hide it { const fm = WALLM[name].clone(); fm.side = THREE.FrontSide; wallRect(sc, fm, x1, z1, x0, z1, 0, H, 0); }   // one-sided: a close-up camera that sits outside it sees through, not a wall's back
   const dx = name === 'den' ? 2.8 : -3.4, dm = paint('#8a5a36', { roughness: 0.5 });   // a door, framed, with a brass handle
   block(sc, 1.5, 3.2, 0.08, dm, [dx, 1.6, z1 - 0.06]); block(sc, 1.7, 0.12, 0.16, TRIM, [dx, 3.28, z1 - 0.08]); for (const s of [-1, 1]) block(sc, 0.1, 3.3, 0.16, TRIM, [dx + s * 0.8, 1.65, z1 - 0.08]); cyl(sc, 0.05, 0.1, brass(), [dx + 0.55, 1.5, z1 - 0.14], { r: [Math.PI / 2, 0, 0] });
   prop('imag_frame', sc, cx + 1.8, z1 - 0.05, 1.1, Math.PI, 1.9); prop('imag_frame', sc, cx + 3.2, z1 - 0.05, 0.9, Math.PI, 2.0);
@@ -1364,7 +1364,7 @@ window.SHORT = {
 };
 window.frameKey = T => { T = Math.min(Math.max(T, 0), DURATION - 1e-6); return holdT(T) + '|' + CAPTIONS.findIndex(c => T >= c.t0 && T < c.t1); };   // two frames with the same key are the same picture
 window.frameLuma = () => { const c = document.createElement('canvas'); c.width = 24; c.height = 40; const g = c.getContext('2d'); g.drawImage(renderer.domElement, 0, 0, 24, 40); const d = g.getImageData(0, 0, 24, 40).data; let m = 0; for (let i = 0; i < d.length; i += 4) m += d[i] + d[i + 1] + d[i + 2]; return m / (d.length / 4 * 3); };   // a blank frame reads ~0: the renderer retries it
-window.seek = seek; window.DBG = { SETS, THREE, camera, SHOTS, shotAt, PEOPLE, bodyTexture, headTexture, inScene };   // used by colab/export_frames.mjs
+window.seek = seek; window.DBG = { SETS, THREE, camera, SHOTS, shotAt, PEOPLE, LODS, UIT, MOOD, bodyTexture, headTexture, inScene };   // used by colab/export_frames.mjs
 
 // Audio master like the references: about -14 LUFS, flat level (gentle compression), a quiet desert-wind bed
 // ~17 dB under the voice so pauses never fall silent, 48 kHz stereo, peaks kept under -1.5 dBFS.

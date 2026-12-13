@@ -1,0 +1,154 @@
+# Cycles renderer for the five-minutes short: the sets come from the three.js engine (GLB), the camera and the figures from anim_*.json.
+# usage: python bl_render.py DATA_DIR OUT_DIR f0 f1 [--spp 64] [--scale 1.0] [--gpu] [--step 1]
+#   DATA_DIR holds <set>.glb, moods.json, anim_*.json and phone/<frame>.png (made by export_sets.mjs / export_anim.mjs)
+import bpy, sys, os, json, math, glob, importlib
+from mathutils import Vector, Matrix, Quaternion
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import char_rig; from char_rig import Character, lin
+
+args = [a for a in sys.argv[sys.argv.index('--') + 1:] if True] if '--' in sys.argv else sys.argv[1:]
+pos = [a for a in args if not a.startswith('--')]
+def opt(n, d): return type(d)(args[args.index(n) + 1]) if n in args else d
+DATA, OUT, F0, F1 = pos[0], pos[1], int(pos[2]), int(pos[3])
+SPP, SCALE, STEP, GPU = opt('--spp', 64), opt('--scale', 1.0), opt('--step', 1), '--gpu' in args
+os.makedirs(OUT, exist_ok=True)
+MOODS = json.load(open(f'{DATA}/moods.json'))
+ANIM = {}
+for p in glob.glob(f'{DATA}/anim_*.json'):
+    for fr in json.load(open(p)): ANIM[fr['f']] = fr
+
+def bv(p): return Vector((p[0], -p[2], p[1]))                     # three (y up) -> blender (z up)
+C = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+sc = bpy.context.scene; r = sc.render
+r.engine = 'CYCLES'; r.resolution_x, r.resolution_y = round(720 * SCALE), round(1280 * SCALE); r.fps = 30
+cy = sc.cycles; cy.samples = SPP; cy.use_denoising = True; cy.max_bounces = 8; cy.diffuse_bounces = 4; cy.glossy_bounces = 4; cy.transmission_bounces = 6; cy.transparent_max_bounces = 16
+cy.caustics_reflective = cy.caustics_refractive = False; cy.sample_clamp_indirect = 8.0
+sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Punchy'
+if GPU:
+    pref = bpy.context.preferences.addons['cycles'].preferences
+    for t in ('OPTIX', 'CUDA'):
+        try: pref.compute_device_type = t; pref.get_devices(); break
+        except Exception: continue
+    for d in pref.devices: d.use = d.type != 'CPU'
+    sc.cycles.device = 'GPU'; cy.denoiser = 'OPTIX'
+else: cy.device = 'CPU'; cy.denoiser = 'OPENIMAGEDENOISE'
+r.image_settings.file_format = 'PNG'; r.film_transparent = False
+
+cam_d = bpy.data.cameras.new('cam'); cam = bpy.data.objects.new('cam', cam_d); sc.collection.objects.link(cam); sc.camera = cam
+cam_d.sensor_fit = 'VERTICAL'; cam_d.clip_start = 0.05; cam_d.clip_end = 600
+cam_d.dof.use_dof = True; cam_d.dof.aperture_fstop = 2.8; cam_d.lens_unit = 'FOV'
+
+world = bpy.data.worlds.new('w'); sc.world = world; world.use_nodes = True; bg = world.node_tree.nodes['Background']
+
+# ---------------------------------------------------------------- phone
+phone = {}
+def make_phone():
+    me = bpy.data.meshes.new('ph'); import bmesh; bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0); bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new('phone', me); sc.collection.objects.link(o); o.scale = (0.6, 0.06, 1.22)
+    m = bpy.data.materials.new('phb'); m.use_nodes = True; m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.02, 0.02, 0.025, 1); m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.3; o.data.materials.append(m)
+    sm = bpy.data.meshes.new('phs'); bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=0.5, calc_uvs=True); bm.to_mesh(sm); bm.free()
+    s = bpy.data.objects.new('screen', sm); sc.collection.objects.link(s); s.parent = o
+    s.location = (0, -0.52, 0); s.rotation_euler = (math.pi / 2, 0, 0); s.scale = (0.9, 0.885, 1)
+    mt = bpy.data.materials.new('phs'); mt.use_nodes = True; nt = mt.node_tree; nt.nodes.clear(); em = nt.nodes.new('ShaderNodeEmission'); em.inputs[1].default_value = 1.1
+    tx = nt.nodes.new('ShaderNodeTexImage'); out = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(tx.outputs[0], em.inputs[0]); nt.links.new(em.outputs[0], out.inputs[0]); s.data.materials.append(mt)
+    phone.update(o=o, tex=tx, light=None)
+    return o
+
+# ---------------------------------------------------------------- sets
+cur = {'name': None, 'objs': [], 'chars': {}, 'lights': []}
+def clear_set():
+    for o in cur['objs'] + cur['lights']: bpy.data.objects.remove(o, do_unlink=True)
+    for c in cur['chars'].values():
+        for o in c.parts + [c.arm]: bpy.data.objects.remove(o, do_unlink=True)
+    cur.update(name=None, objs=[], chars={}, lights=[])
+    for coll in (bpy.data.meshes, bpy.data.materials, bpy.data.images):
+        for d in list(coll):
+            if d.users == 0: coll.remove(d)
+
+def fix_materials(objs):
+    """Glass must not block the sun (no caustics): transparent for shadow rays. Textures stay as exported; everything gets a slight clearcoat of realism."""
+    seen = set()
+    for o in objs:
+        if o.type != 'MESH': continue
+        o.data.shade_smooth() if False else None
+        for sl in o.material_slots:
+            m = sl.material
+            if not m or m.name in seen or not m.use_nodes: continue
+            seen.add(m.name); nt = m.node_tree; pb = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+            if pb and pb.inputs['Transmission Weight'].default_value > 0.5:
+                out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'); lp = nt.nodes.new('ShaderNodeLightPath'); mix = nt.nodes.new('ShaderNodeMixShader'); tr = nt.nodes.new('ShaderNodeBsdfTransparent')
+                nt.links.new(lp.outputs['Is Shadow Ray'], mix.inputs[0]); nt.links.new(pb.outputs[0], mix.inputs[1]); nt.links.new(tr.outputs[0], mix.inputs[2]); nt.links.new(mix.outputs[0], out.inputs['Surface'])
+
+def load_set(name):
+    if cur['name'] == name: return
+    clear_set(); before = set(sc.objects)
+    bpy.ops.import_scene.gltf(filepath=f'{DATA}/{name}.glb')
+    new = [o for o in sc.objects if o not in before]; cur['objs'] = new; cur['name'] = name; fix_materials(new)
+    for o in new:   # round the edges a little: bevel catches the light like real furniture
+        if o.type == 'MESH' and len(o.data.polygons) < 40000 and not o.data.name.startswith('Plane'):
+            try: md = o.modifiers.new('bevel', 'BEVEL'); md.width = 0.012; md.segments = 2; md.limit_method = 'ANGLE'; md.angle_limit = math.radians(40)
+            except Exception: pass
+
+def set_lights(mood):
+    for o in cur['lights']: bpy.data.objects.remove(o, do_unlink=True)
+    cur['lights'] = []; m = MOODS[mood]
+    sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun); cur['lights'].append(sun)
+    d = -bv(m['sun'][2]); sun.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler(); sun.data.color = lin(m['sun'][0])[:3]; sun.data.energy = m['sun'][1] * 0.9; sun.data.angle = math.radians(2.5)
+    fl = bpy.data.objects.new('fill', bpy.data.lights.new('fill', 'SUN')); sc.collection.objects.link(fl); cur['lights'].append(fl)
+    fl.rotation_euler = Vector((0.5, 0.6, -0.5)).to_track_quat('-Z', 'Y').to_euler(); fl.data.color = lin('#b0d4ff')[:3]; fl.data.energy = 0.3 * m['sun'][1] * 0.5; fl.data.angle = math.radians(20)
+    bg.inputs[0].default_value = (*lin(m['sky'])[:3], 1); bg.inputs[1].default_value = m['hemi'] * 0.55
+    sc.view_settings.exposure = math.log2(m['exp']) - 0.2
+    return m
+
+# ---------------------------------------------------------------- figures
+def figure(look, pid):
+    if pid in cur['chars']: return cur['chars'][pid]
+    c = Character({**look, 'beard': look.get('beard')}, name=f'p{pid}'); cur['chars'][pid] = c; c._face = None; return c
+
+def pose_figure(c, p):
+    P = p['pose']; sit = P.get('sit', 0)
+    c.set_pose(P)
+    pb = c.arm.pose.bones
+    if sit > 0.01:   # sitting: the hips drop and the thighs point at the lens, shins hang
+        pb['hips'].location = (0, P.get('bob', 0) - sit * (c.hip - c.S['SIT_HIP']), 0)
+        for s, sd in (('L', -1), ('R', 1)):
+            pb['thigh.' + s].rotation_euler = (-1.5 * sit, 0, 0); pb['shin.' + s].rotation_euler = (1.5 * sit, 0, 0)
+        bpy.context.view_layer.update()
+    mouth = round(min(1, max(0, P.get('mouth', 0))) * 4) / 4; key = (P.get('face', 'neutral'), mouth, P.get('blink', 0) > 0.5)
+    if key != c._face:
+        c.set_face(P.get('face', 'neutral'), mouth); c._face = key
+    for o in c.eyes: o.hide_render = o.hide_render or key[2]
+    c.arm.location = bv(p['pos']); c.arm.rotation_euler = (0, 0, 0); c.arm.scale = (p['scale'],) * 3
+
+# ---------------------------------------------------------------- frames
+make_phone()
+for f in range(F0, F1, STEP):
+    fr = ANIM.get(f)
+    if not fr: print('no data for frame', f); continue
+    out = f'{OUT}/f{f:05d}.png'
+    if os.path.exists(out): continue
+    load_set(fr['set']); set_lights(fr['mood'])
+    for o in cur['objs']:   # the dressed fourth wall is hidden for close-ups that stand outside it
+        n = o; hid = False
+        while n is not None and not hid: hid = n.name.startswith('FRONT'); n = n.parent
+        if hid: o.hide_render = o.hide_viewport = fr.get('hideFront', False)
+    cm = fr['cam']; q = cm['quat']; M = Matrix.Translation(Vector(cm['pos'])) @ Quaternion((q[3], q[0], q[1], q[2])).to_matrix().to_4x4()
+    cam.matrix_world = C @ M; cam_d.angle = math.radians(cm['fov'])
+    # focus on the nearest figure
+    ppl = fr['people']; vis_ids = {p['id'] for p in ppl}
+    for pid, c in cur['chars'].items():
+        for o in c.parts + [c.arm]: o.hide_render = o.hide_viewport = pid not in vis_ids
+    if ppl:
+        cp = Vector(cm['pos']); near = min(ppl, key=lambda p: (Vector(p['pos']) + Vector((0, 1.6, 0)) - cp).length)
+        cam_d.dof.focus_distance = max(0.3, (Vector(near['pos']) + Vector((0, 1.6, 0)) - cp).length)
+    for p in ppl:
+        c = figure(p['look'], p['id']); pose_figure(c, p)
+    ph = fr.get('phone'); po = phone['o']; po.hide_render = po.hide_viewport = ph is None
+    for ch in po.children: ch.hide_render = ph is None
+    if ph:
+        po.location = bv(ph['pos']); q = ph['quat']; po.rotation_euler = (C @ Quaternion((q[3], q[0], q[1], q[2])).to_matrix().to_4x4() @ C.inverted()).to_euler(); po.scale = (0.6 * ph['scale'], 0.06 * ph['scale'], 1.22 * ph['scale'])
+        im = bpy.data.images.load(f'{DATA}/phone/{f}.png', check_existing=False); phone['tex'].image = im
+    bpy.context.view_layer.update()
+    r.filepath = out; bpy.ops.render.render(write_still=True); print('frame', f, flush=True)
