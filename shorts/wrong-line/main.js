@@ -857,11 +857,14 @@ makeSet('supermarket', (set, sc) => {
   const X0 = -10, X1 = 10, Z0 = -6.5, Z1 = 15, H = 4.6;
   const win = { mat: new THREE.MeshBasicMaterial({ map: SKY.morning }) };
   addMoodLights(set, sc, win);
-  { const t = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#e9e7e1'; c.fillRect(0, 0, w, h); c.fillStyle = '#d2cfc6'; c.fillRect(0, 0, w / 2, h / 2); c.fillRect(w / 2, h / 2, w / 2, h / 2); c.strokeStyle = 'rgba(0,0,0,.12)'; c.lineWidth = 3; c.strokeRect(0, 0, w, h); });
+  { const t = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#f4e4b8'; c.fillRect(0, 0, w, h); c.fillStyle = '#e8c97e'; c.fillRect(0, 0, w / 2, h / 2); c.fillRect(w / 2, h / 2, w / 2, h / 2); c.strokeStyle = 'rgba(0,0,0,.12)'; c.lineWidth = 3; c.strokeRect(0, 0, w, h); });
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set((X1 - X0) / 2.4, (Z1 - Z0) / 2.4); t.anisotropy = 8; const fl = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0), mstd('#fff', { map: t, roughness: 0.25, metalness: 0.05 })); fl.rotation.x = -Math.PI / 2; fl.position.set((X0 + X1) / 2, 0, (Z0 + Z1) / 2); fl.receiveShadow = true; sc.add(fl); }
   ceilingPlane(sc, '#f1f0ec', X0, X1, Z0, Z1, H);
   const wall = paint('#ece7da', { roughness: 0.9 });
   wallRect(sc, SURF.wallBeige, X0, Z0, X1, Z0, 0, H, 0); wallRect(sc, SURF.wallBeige, X0, Z1, X0, Z0, 0, H, 0); wallRect(sc, SURF.wallBeige, X1, Z0, X1, Z1, 0, H, 0); wallRect(sc, SURF.wallBeige, X1, Z1, X0, Z1, 0, H, 0);
+  { const teal = paint('#22a39b', { roughness: 0.7 }), yel = paint('#f5c230', { roughness: 0.6 }), cream = paint('#fff1d0', { roughness: 0.9 });   // colour blocks like the references: bold wainscot, stripe, cream above
+    const wall4 = [[0, Z0 + 0.04, X1 - X0, 0.08, 0], [0, Z1 - 0.04, X1 - X0, 0.08, 0], [X0 + 0.04, (Z0 + Z1) / 2, 0.08, Z1 - Z0, 0], [X1 - 0.04, (Z0 + Z1) / 2, 0.08, Z1 - Z0, 0]];
+    for (const [x, z, w, d] of wall4) { block(sc, w, 1.5, d, teal, [x, 0.75, z]); block(sc, w + 0.02, 0.2, d + 0.02, yel, [x, 1.6, z]); block(sc, w, 2.9, d - 0.01, cream, [x, 3.15, z]); } }
   // ceiling light panels (they light the room in Cycles) and a red sale banner on the back wall
   for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) block(sc, 2.4, 0.06, 0.7, paint('#fff', { emissive: '#fffbe8', emissiveIntensity: 3 }), [-7.5 + i * 5, H - 0.04, -4 + j * 4.8]);
   block(sc, 9, 0.9, 0.08, paint('#d63a2f'), [0, 3.5, Z0 + 0.06]);
@@ -1360,7 +1363,7 @@ SHOTS.sort((a, b) => a.at - b.at);
 // long takes: the reference holds 10-22 shots a minute and lets the camera travel through several framings. Neighbouring sentence shots are fused: the camera of the first runs on, a quick whip carries it to the framing of the second, the acting of each part stays its own.
 for (const [la, lb] of [[0, 1], [2, 3], [5, 6], [7, 8], [9, 10], [11, 12], [13, 14], [17, 18], [22, 23], [24, 25], [26, 27], [29, 30], [31, 32], [34, 35], [36, 37]]) {
   const ia = SHOTS.findIndex(s => Math.abs(s.at - A(la, 0)) < 1e-6), ib = SHOTS.findIndex(s => Math.abs(s.at - A(lb, 0)) < 1e-6); if (ia < 0 || ib !== ia + 1) continue;
-  const a1 = SHOTS[ia], b1 = SHOTS[ib], da = b1.at - a1.at, WHIP = 0.32, db0 = Math.max(0.5, (SHOTS[ib + 1]?.at ?? DURATION) - b1.at);
+  const a1 = SHOTS[ia], b1 = SHOTS[ib], da = b1.at - a1.at, WHIP = 0.45, db0 = Math.max(0.5, (SHOTS[ib + 1]?.at ?? DURATION) - b1.at);
   SHOTS.splice(ia, 2, { ...a1, keysF: d => { const ka = a1.keysF(da), kb = b1.keysF(Math.max(0.6, d - da - WHIP)); return [...ka.map(k => [Math.min(k[0], da - 0.001), k[1], k[2], k[3]]), ...kb.map(k => [da + WHIP + k[0], k[1], k[2], k[3]])]; },
     update(s, p, t, T) { if (T < b1.at) a1.update(s, t / da, t, T); else { const tb = T - b1.at; b1.update(s, tb / db0, tb, T); } }, pull: Math.max(a1.pull ?? 1.5, b1.pull ?? 1.5), fg: a1.fg ?? b1.fg, roll: a1.roll ?? b1.roll });
 }
