@@ -1,7 +1,7 @@
 # Cycles renderer for the five-minutes short: the sets come from the three.js engine (GLB), the camera and the figures from anim_*.json.
 # usage: python bl_render.py DATA_DIR OUT_DIR f0 f1 [--spp 64] [--scale 1.0] [--gpu] [--step 1]
 #   DATA_DIR holds <set>.glb, moods.json, anim_*.json and phone/<frame>.png (made by export_sets.mjs / export_anim.mjs)
-import bpy, sys, os, json, math, glob, importlib
+import bpy, sys, os, json, math, glob, importlib, time
 from mathutils import Vector, Matrix, Quaternion
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import char_rig; from char_rig import Character, lin
@@ -11,12 +11,24 @@ pos = [a for a in args if not a.startswith('--')]
 def opt(n, d): return type(d)(args[args.index(n) + 1]) if n in args else d
 DATA, OUT, F0, F1 = pos[0], pos[1], int(pos[2]), int(pos[3])
 OUTLINE = opt('--outline', 0.035)
+CHUNK, STRIDE, OFFSET, TOTAL, WAIT = opt('--chunk', 90), opt('--stride', 1), opt('--offset', 0), opt('--total', 10**9), '--wait' in args   # chunked export: this process renders every STRIDE-th chunk and waits for a chunk the exporter has not finished yet
 SPP, SCALE, STEP, GPU = opt('--spp', 64), opt('--scale', 1.0), opt('--step', 1), '--gpu' in args
 os.makedirs(OUT, exist_ok=True)
 MOODS = json.load(open(f'{DATA}/moods.json'))
 ANIM = {}
 for p in glob.glob(f'{DATA}/anim_*.json'):
     for fr in json.load(open(p)): ANIM[fr['f']] = fr
+
+def frame_data(f):
+    """The animation record of frame f. With --wait it polls for the chunk file (the exporter is still running); None outside the film."""
+    if f < 0 or f >= TOTAL: return None
+    if f in ANIM: return ANIM[f]
+    fn = f'{DATA}/anim_{(f // CHUNK) * CHUNK}.json'; t0 = time.time()
+    while not os.path.exists(fn):
+        if not WAIT or time.time() - t0 > 3600: return None
+        time.sleep(2)
+    for fr in json.load(open(fn)): ANIM[fr['f']] = fr
+    return ANIM.get(f)
 
 def bv(p): return Vector((p[0], -p[2], p[1]))                     # three (y up) -> blender (z up)
 C = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
@@ -229,11 +241,11 @@ def card_obj(pid):
 
 # ---------------------------------------------------------------- frames
 make_phone()
-for f in range(F0, F1, STEP):
-    fr = ANIM.get(f)
-    if not fr: print('no data for frame', f); continue
+for f in [f for f in range(F0, F1, STEP) if (f // CHUNK) % STRIDE == OFFSET]:
     out = f'{OUT}/f{f:05d}.png'
     if os.path.exists(out): continue
+    fr = frame_data(f)
+    if not fr: print('no data for frame', f); continue
     load_set(fr['set']); set_lights(fr['mood'])
     for o in cur['objs']:   # the dressed fourth wall is hidden for close-ups that stand outside it
         n = o; hid = False
@@ -242,7 +254,7 @@ for f in range(F0, F1, STEP):
     cm = fr['cam']
     cam.animation_data_clear(); cam_d.animation_data_clear(); cam.rotation_mode = 'QUATERNION'   # three keys (f-1, f, f+1): Cycles blurs the camera move, so a fast pan smears like the spec's whip-pan
     for k, df in enumerate((-1, 0, 1), 1):
-        fk = ANIM.get(f + df); fk = fk if fk and fk['shot'] == fr['shot'] and fk['set'] == fr['set'] else fr; ck = fk['cam']; q = ck['quat']
+        fk = frame_data(f + df); fk = fk if fk and fk['shot'] == fr['shot'] and fk['set'] == fr['set'] else fr; ck = fk['cam']; q = ck['quat']
         cam.matrix_world = C @ (Matrix.Translation(Vector(ck['pos'])) @ Quaternion((q[3], q[0], q[1], q[2])).to_matrix().to_4x4()); cam_d.lens = cam_d.sensor_height / 2 / math.tan(math.radians(ck['fov']) / 2)
         cam.keyframe_insert('location', frame=k); cam.keyframe_insert('rotation_quaternion', frame=k); cam_d.keyframe_insert('lens', frame=k)
     sc.frame_set(2)
