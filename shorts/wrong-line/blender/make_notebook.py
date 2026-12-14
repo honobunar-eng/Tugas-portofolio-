@@ -13,7 +13,7 @@ import subprocess, os, glob, math, json, shutil, time
 P = '/content/wrong-line'; BL = '/content/bl'; os.makedirs(BL, exist_ok=True)
 DUR = json.load(open(P + '/audio/words.json'))['duration']; NF = math.ceil(DUR * 30); CH = 90; NCH = math.ceil(NF / CH)
 ram_gb = os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES') / 2**30
-W = max(1, min(os.cpu_count() or 4, int(ram_gb // 3), 10))
+W = max(1, min((os.cpu_count() or 4) // 2, int(ram_gb // 4), 8))   # one browser per physical core (vCPUs are hyper-threads); ten at once on 12 vCPUs was ~8x slower per frame than one
 print(f'CPU {os.cpu_count()}, RAM {ram_gb:.0f} GB -> {W} proses ekspor')
 env = {**os.environ, 'PW': P + '/node_modules/playwright-core', 'NODE_OPTIONS': '--max-old-space-size=4096'}
 CACHE = f'{OUTDIR}/data'   # a finished export is kept on Drive: a new session restores it instead of repeating the work
@@ -65,8 +65,10 @@ ENGINE = 'eevee' if ('GL' in re_.stdout and 'NVIDIA' in re_.stdout.upper()) else
 print(re_.stdout[-300:], re_.stderr[-300:] if ENGINE == 'cycles' else '', '-> mesin render:', ENGINE)"""),
          code("""# 6) render. Proses Blender berbagi satu L4 dan mengambil potongan 90 frame bergiliran; mereka menunggu potongan yang belum selesai diekspor
 import time
+DRAFT = False   # True = pratinjau cepat (360x640, sampel separuh): ±4x lebih cepat, untuk memeriksa kamera dan akting sebelum render akhir
 SPP = 16 if ENGINE == 'eevee' else 64   # sampel per piksel: EEVEE 12 sudah nyaris sama, 16 menjaga tepi kontur dan blur gerak bersih; Cycles memakai denoiser OIDN
 SCALE = 1.0
+if DRAFT: SCALE, SPP = 0.5, max(6, SPP // 2)
 WORKERS = 3 if ENGINE == 'eevee' else 2
 F0, F1 = 0, NF   # untuk tes cepat: render sebagian saja, mis. F0, F1 = 600, 840 (detik 20-28); sel 7 lalu hanya menggabung bagian itu
 FRD = OUTDIR + '/frames'; FR = '/content/frames'; os.makedirs(FRD, exist_ok=True); os.makedirs(FR, exist_ok=True)
@@ -94,7 +96,7 @@ print('selesai', len(glob.glob(FR + '/f*.png')), 'frame dalam', round((time.time
          code("""# 7) frame + teks (overlay dari mesin) + suara -> mp4
 subprocess.run(['node', 'sfx.mjs', '/content/sfx.wav'], cwd=P, check=True)
 OUT = f'{OUTDIR}/wrong-line_{VER}_cycles.mp4'
-fc = "[0:v][1:v]overlay=0:0:format=auto,format=yuv420p[v];[2:a]acompressor=threshold=0.03:ratio=6:attack=4:release=200,aresample=48000,asplit=2[vo][vs];[3:a]volume=0.35[s0];[s0][vs]sidechaincompress=threshold=0.012:ratio=8:attack=10:release=450[sd];[vo][sd]amix=inputs=2:duration=first:normalize=0,acompressor=threshold=0.06:ratio=3:attack=20:release=400,loudnorm=I=-14:TP=-2.5:LRA=2.8[a]"
+fc = f"[1:v]scale={round(720 * SCALE)}:{round(1280 * SCALE)}[cap];[0:v][cap]" + "overlay=0:0:format=auto,format=yuv420p[v];[2:a]acompressor=threshold=0.03:ratio=6:attack=4:release=200,aresample=48000,asplit=2[vo][vs];[3:a]volume=0.35[s0];[s0][vs]sidechaincompress=threshold=0.012:ratio=8:attack=10:release=450[sd];[vo][sd]amix=inputs=2:duration=first:normalize=0,acompressor=threshold=0.06:ratio=3:attack=20:release=400,loudnorm=I=-14:TP=-2.5:LRA=2.8[a]"
 nv = 'h264_nvenc' in subprocess.run(['ffmpeg', '-hide_banner', '-encoders'], capture_output=True, text=True).stdout
 enc = ['-c:v', 'h264_nvenc', '-preset', 'p4', '-cq', '18'] if nv else ['-c:v', 'libx264', '-crf', '17', '-preset', 'medium']
 KECIL = OUT.replace('.mp4', '_kecil.mp4'); print('encoder:', 'NVENC (GPU)' if nv else 'libx264 (CPU)')

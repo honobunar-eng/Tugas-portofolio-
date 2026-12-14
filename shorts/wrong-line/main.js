@@ -241,6 +241,7 @@ function headY(look, P) {
 }
 // nobody is ever still: a slow breath in the head, a sway in the torso, a little drift in both arms, each figure on its own phase
 function alive(g, T) {
+  if (window.NODRAW) T = Math.floor(T * 10) / 10;   // export mode: the idle wobble steps at 10 Hz, so a figure that is only breathing gives the same card for three frames (cards are cached by pixel hash)
   const u = g.userData, p = u.pose, ph = u.phase || 0, sp = clamp01((p.mouth || 0) / 0.4);   // sp: how hard this figure is talking right now
   u.pose = { ...p, hb: (p.hb || 0) + 0.005 * Math.sin(T * 2.3 + ph) + sp * 0.03 * Math.abs(Math.sin(T * 5.6 + ph)),   // breath, and a nod on every stressed syllable
     tilt: p.tilt + 0.012 * Math.sin(T * 0.9 + ph * 1.7) + sp * 0.04 * Math.sin(T * 3.1 + ph), lean: p.lean + 0.007 * Math.sin(T * 1.2 + ph * 0.7) + sp * 0.02 * Math.sin(T * 2.2 + ph),
@@ -248,6 +249,7 @@ function alive(g, T) {
     arms: p.arms.map((a, i) => ({ a: a.a + 0.022 * Math.sin(T * 1.6 + ph + i * 1.9) + (a.a < 0.7 ? sp * 0.45 * Math.sin(T * 4.1 + i * 2.3 + ph) : 0), e: a.e + 0.028 * Math.sin(T * 2.1 + ph * 1.3 + i) + (a.a < 0.7 ? sp * 0.3 * Math.sin(T * 4.7 + i) : 0) })) };   // talking hands
 }
 function drawFigure(g, T) {
+  if (window.NODRAW) T = Math.floor(T * 10) / 10;
   const u = g.userData, c = u.ctx, px = u.px, cw = u.cv.width, ch = u.cv.height;
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cw, ch);
   const r = drawCharacter(c, u.look, u.pose, { x: cw / 2, y: ch - FOOT * px, px, T, phase: u.phase, light: u.light, noShadow: true, key: u.cl?.key, fill: u.cl?.fill });
@@ -1032,7 +1034,7 @@ function drawShot(i, T, target) {
   for (const g of live) g.userData.cl = set.cardLight?.(T) ?? null;
   for (const g of live) if (set.key) {   // shading on each card follows the set's key light, as seen from this camera
     g.userData.head.getWorldPosition(_wp); _k.copy(set.key).sub(_wp).transformDirection(camera.matrixWorldInverse);
-    const l = Math.hypot(_k.x, _k.y) || 1; g.userData.light = [_k.x / l, Math.max(0.2, _k.y / l)];
+    const l = Math.hypot(_k.x, _k.y) || 1; g.userData.light = window.NODRAW ? [-0.6, 0.8] : [_k.x / l, Math.max(0.2, _k.y / l)];   // Cycles/EEVEE light the cards themselves: a fixed baked light makes the card depend on the pose only
   }
   for (const g of live) {   // cards turn to the lens around their vertical axis, then are drawn for this frame
     if (!g.visible) continue;

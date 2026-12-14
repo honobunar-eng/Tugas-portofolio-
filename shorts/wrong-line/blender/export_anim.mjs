@@ -8,7 +8,7 @@ import { createServer } from 'node:http'; import { existsSync } from 'node:fs'; 
 const root = process.cwd(), out = process.argv[2], f0 = +process.argv[3], f1 = +process.argv[4], FPS = 30, opt = (n, d) => process.argv.includes(n) ? +process.argv[process.argv.indexOf(n) + 1] : d, CHUNK = opt('--chunk', 0), STRIDE = opt('--stride', 1), OFFSET = opt('--offset', 0);
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json' };
 const server = createServer(async (q, s) => { try { const p = join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname)); const b = await readFile(p); s.writeHead(200, { 'content-type': types[extname(p)] || 'application/octet-stream' }); s.end(b); } catch { s.writeHead(404); s.end(); } }).listen(0);
-const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage', '--num-raster-threads=2'] });
 const pg = await b.newPage({ viewport: { width: 270, height: 480 } }); pg.on('pageerror', e => console.log('ERR', e.message));
 pg.setDefaultTimeout(900000); await pg.goto(`http://localhost:${server.address().port}/index.html?render`, { timeout: 900000 });;   // the default 30 s is too short when several browsers load the engine at once
 await pg.waitForFunction(() => window.READY === true, null, { timeout: 900000 });
@@ -25,7 +25,9 @@ for (let f = a; f < bnd; f++) {
     const cam = { pos: p.toArray(), quat: q.toArray(), fov: camera.fov };
     const people = []; PEOPLE.forEach((g, id) => { if (!vis(g) || g.userData.lod < 1) return; g.getWorldPosition(p); g.getWorldScale(sv); const u = g.userData;
       const card = u.card; card.getWorldPosition(p); card.getWorldQuaternion(q); const gp = card.geometry.parameters, cw = gp.width * sv.x, rgt = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), a0 = p.clone().project(camera), a1 = p.clone().addScaledVector(rgt, cw).project(camera), onscreen = Math.abs(a1.x - a0.x) * 360, k = Math.min(1, Math.max(192, onscreen * 1.4) / u.cv.width), tmp = document.createElement('canvas'); tmp.width = Math.round(u.cv.width * k); tmp.height = Math.round(u.cv.height * k); tmp.getContext('2d').drawImage(u.cv, 0, 0, tmp.width, tmp.height);
-      people.push({ id, look: u.look, pos: g.getWorldPosition(new THREE.Vector3()).toArray(), scale: sv.x, pose: u.pose, card: { pos: p.toArray(), quat: q.toArray(), w: gp.width * sv.x, h: gp.height * sv.x }, png: tmp.toDataURL('image/png') }); });
+      const px = tmp.getContext('2d').getImageData(0, 0, tmp.width, tmp.height).data, w32 = new Uint32Array(px.buffer); let h = 2166136261 ^ tmp.width; for (let i = 0; i < w32.length; i += 5) h = Math.imul(h ^ w32[i], 16777619);   // sampled FNV hash of the pixels
+      const file = `c${id}_${tmp.width}_${(h >>> 0).toString(36)}.png`; window.__seen ??= new Set(); const isNew = !window.__seen.has(file); if (isNew) window.__seen.add(file);
+      people.push({ id, look: u.look, pos: g.getWorldPosition(new THREE.Vector3()).toArray(), scale: sv.x, pose: u.pose, file, card: { pos: p.toArray(), quat: q.toArray(), w: gp.width * sv.x, h: gp.height * sv.x }, png: isNew ? tmp.toDataURL('image/png') : null }); });
     let phone = null; if (vis(set.phone)) { set.phone.getWorldPosition(p); set.phone.getWorldQuaternion(q); set.phone.getWorldScale(sv); phone = { pos: p.toArray(), quat: q.toArray(), scale: sv.x, glow: set.phoneLight.intensity, png: UIT.image.toDataURL('image/png') }; }
     const cap = window.DBG.capCanvas.toDataURL('image/png');
     const dyn = { mov: {}, lamps: {}, screens: {} }; const chain = o => { while (o) { if (!o.visible) return false; if (o === sc) return true; o = o.parent; } return false; };
@@ -37,7 +39,7 @@ for (let f = a; f < bnd; f++) {
   await writeFile(join(out, 'cap', f + '.png'), Buffer.from(r.cap.split(',')[1], 'base64')); delete r.cap;
   if (r.phone) { await writeFile(join(out, 'phone', f + '.png'), Buffer.from(r.phone.png.split(',')[1], 'base64')); delete r.phone.png; }
   { const sc2 = {}; for (const [k, url] of Object.entries(r.dyn?.screens || {})) { const h = url.length + url.slice(-64); if (SCRH[k] !== h) { SCRH[k] = h; SCRN[k] = (SCRN[k] ?? -1) + 1; await writeFile(join(out, 'scr', `${k}_${f}.png`), Buffer.from(url.split(',')[1], 'base64')); SCRF[k] = `${k}_${f}.png`; } sc2[k] = SCRF[k]; } if (r.dyn) r.dyn.screens = sc2; }
-  for (const pe of r.people) { await writeFile(join(out, 'card', `${f}_${pe.id}.png`), Buffer.from(pe.png.split(',')[1], 'base64')); delete pe.png; }
+  for (const pe of r.people) { if (pe.png) { const tmpf = join(out, 'card', pe.file + '.' + process.pid + '.tmp'); await writeFile(tmpf, Buffer.from(pe.png.split(',')[1], 'base64')); await rename(tmpf, join(out, 'card', pe.file)); } delete pe.png; }   // a card already written by this process is reused by name
   frames.push({ f, ...r });
 }
 await writeFile(join(out, file + '.tmp'), JSON.stringify(frames)); await rename(join(out, file + '.tmp'), join(out, file)); return frames.length;   // atomic: a renderer polling for this chunk never reads half a file

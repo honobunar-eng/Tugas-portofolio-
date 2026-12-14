@@ -270,8 +270,8 @@ for f in [f for f in range(F0, F1, STEP) if (f // CHUNK) % STRIDE == OFFSET]:
         for p in ppl:
             o, tx = card_obj(p['id']); cd = p['card']; q = cd['quat']
             o.matrix_world = C @ (Matrix.Translation(Vector(cd['pos'])) @ Quaternion((q[3], q[0], q[1], q[2])).to_matrix().to_4x4()) @ C.inverted() @ Matrix.Diagonal(Vector((cd['w'], 1.0, cd['h'], 1.0)))
-            old = tx.image; tx.image = bpy.data.images.load(f"{DATA}/card/{f}_{p['id']}.png", check_existing=False)
-            if old: bpy.data.images.remove(old)
+            old = tx.image; tx.image = bpy.data.images.load(f"{DATA}/card/{p['file']}" if p.get('file') else f"{DATA}/card/{f}_{p['id']}.png", check_existing=True)
+            if old and old.users == 0 and old.name != tx.image.name: bpy.data.images.remove(old)
     else:
         for p in ppl:
             c = figure(p['look'], p['id']); pose_figure(c, p)
