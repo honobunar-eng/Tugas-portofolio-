@@ -40,10 +40,10 @@ import subprocess
 def sh(c):
     r = subprocess.run(c, shell=True, capture_output=True, text=True); print('$', c, '->', r.returncode); print((r.stdout + r.stderr)[-700:]); assert r.returncode == 0; return r
 import os
-os.environ['UV_CACHE_DIR'] = '/content/drive/MyDrive/Claude(2.5D)/.uv-cache'   # the 400 MB wheel is downloaded once, later sessions reuse it
+os.environ['UV_CACHE_DIR'] = '/content/.uv-cache'; os.environ['UV_LINK_MODE'] = 'copy'   # local disk: uv cannot use Google Drive as a cache (no hard links, failed renames)
 if subprocess.run('/content/bpyenv/bin/python -c "import bpy"', shell=True, capture_output=True).returncode != 0:
     sh('pip install -q uv')
-    sh('uv venv /content/bpyenv --python 3.13 -q && uv pip install -q --python /content/bpyenv/bin/python bpy==5.3.1 numpy')
+    sh('rm -rf /content/bpyenv && uv venv /content/bpyenv --python 3.13 --python-preference managed && uv pip install --python /content/bpyenv/bin/python bpy==5.3.1 numpy')
 subprocess.run('apt-get -qq update && apt-get -qq install -y libegl1 libgl1 libgles2 libglvnd0 libgbm1 libxi6 libxrender1 libxkbcommon0 libsm6 libxxf86vm1 libxfixes3 > /dev/null 2>&1', shell=True)   # OpenGL/EGL for EEVEE without a screen
 vv = subprocess.run('nvidia-smi --query-gpu=driver_version --format=csv,noheader | head -1 | cut -d. -f1', shell=True, capture_output=True, text=True).stdout.strip()
 for pk in (f'libnvidia-gl-{vv}', f'libnvidia-gl-{vv}-server'):
