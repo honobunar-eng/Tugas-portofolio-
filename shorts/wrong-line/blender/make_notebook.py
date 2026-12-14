@@ -8,32 +8,42 @@ Runtime → Change runtime type → **L4 GPU** (lalu *Run all*). Upload `wrong-l
 Mesin render: **EEVEE** (cepat, GPU L4); kalau tes GPU di sel 5 gagal, otomatis memakai Cycles. Alur: sel 1 sampai 2 menyiapkan zip, suara, Node dan Chromium; sel 3 mengekspor set dan animasi dari mesin three.js (CPU, ±10 menit); sel 4 memasang Blender (`bpy 5.3.1`, cache `uv` disimpan di Drive); sel 5 mengetes GPU; sel 6 merender frame (bisa dilanjutkan, ditulis dulu ke SSD lokal lalu disalin ke Drive); sel 7 menggabung frame + teks + suara jadi mp4 (encoder NVENC bila ada).
 Hasil di `Drive/Claude(2.5D)/v@VER@-<serial>/` : `frames/` (PNG), `wrong-line_..._cycles.mp4`. Atur kualitas di sel 7 (`SPP`, `SCALE`)."""),
          code(C(1)), code(C(2)), code(C(3).replace("sh('npm install --no-audit --no-fund')", "sh('[ -d node_modules/three ] || npm install --no-audit --no-fund')").replace("sh('npx playwright install-deps chromium', must=False)\nsh('npx playwright install chromium')", "import os\nif not os.path.isdir(os.path.expanduser('~/.cache/ms-playwright')):\n    sh('npx playwright install-deps chromium', must=False)\n    sh('npx playwright install chromium')")),
-         code("""# 3) ekspor set (GLB) + animasi per frame dari mesin three.js. Tanpa menggambar (NODRAW), jadi cepat; proses paralel sesuai CPU dan RAM.
+         code("""# 3) ekspor set (GLB) + animasi per frame dari mesin three.js: NODRAW (tanpa menggambar) + proses paralel maksimal + cache di Drive
 import subprocess, os, glob, math, json, shutil, time
 P = '/content/wrong-line'; BL = '/content/bl'; os.makedirs(BL, exist_ok=True)
 DUR = json.load(open(P + '/audio/words.json'))['duration']; NF = math.ceil(DUR * 30)
 ram_gb = os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES') / 2**30
-W = max(1, min(os.cpu_count() or 2, int(ram_gb // 4), 6)); print(f'CPU {os.cpu_count()}, RAM {ram_gb:.0f} GB -> {W} proses')
-env = {**os.environ, 'PW': P + '/node_modules/playwright-core'}
+W = max(1, min(os.cpu_count() or 4, int(ram_gb // 3), 10))   # NODRAW is light on RAM: one process per CPU, about 3 GB each
+print(f'CPU {os.cpu_count()}, RAM {ram_gb:.0f} GB -> {W} proses paralel')
+env = {**os.environ, 'PW': P + '/node_modules/playwright-core', 'NODE_OPTIONS': '--max-old-space-size=4096'}
 CACHE = f'{OUTDIR}/data'   # a finished export is kept on Drive: a new session restores it instead of repeating the work
 if not os.path.exists(BL + '/moods.json') and os.path.exists(CACHE + '/moods.json'):
     subprocess.run(f'cp -r "{CACHE}"/. {BL}/', shell=True); print('data dipulihkan dari Drive')
 def run_all(jobs, tag):
-    ps = []
-    for k, j in enumerate(jobs):   # start the browsers a few seconds apart: loading the engine all at once starves the CPU
-        ps.append((k, subprocess.Popen(j, cwd=P, env=env, stdout=open(f'{BL}/{tag}{k}.log', 'w'), stderr=subprocess.STDOUT))); time.sleep(5)
-    for k, p in ps:
-        if p.wait() != 0: print(open(f'{BL}/{tag}{k}.log').read()[-2500:]); raise AssertionError(f'ekspor {tag} gagal: salin log di atas ke Claude')
+    if not jobs: return
+    ps, logs = [], []
+    try:
+        for k, j in enumerate(jobs):   # browsers start 2 s apart: loading the engine all at once starves the CPU
+            lf = open(f'{BL}/{tag}{k}.log', 'w'); logs.append(lf)
+            ps.append((k, subprocess.Popen(j, cwd=P, env=env, stdout=lf, stderr=subprocess.STDOUT))); time.sleep(2)
+        for k, p in ps:
+            if p.wait() != 0:
+                logs[k].flush(); print(open(f'{BL}/{tag}{k}.log').read()[-2500:]); raise AssertionError(f'ekspor {tag} gagal pada worker {k}: salin log di atas ke Claude')
+    finally:
+        for lf in logs: lf.close()
+t0 = time.time()
 if not os.path.exists(BL + '/moods.json'):
     allsets = ['supermarket']   # only the sets the film uses
     groups = [allsets[k::W] for k in range(W) if allsets[k::W]]
     run_all([['node', 'blender/export_sets.mjs', BL, ','.join(g)] for g in groups], 'sets')
-per = math.ceil(NF / W); jobs = []
+print(f'Waktu ekspor SET: {time.time() - t0:.1f} detik')
+t1 = time.time(); per = math.ceil(NF / W); jobs = []
 for k in range(W):
     a, b = k * per, min(NF, (k + 1) * per)
     if a < b and not os.path.exists(f'{BL}/anim_{a}_{b}.json'): jobs.append(['node', 'blender/export_anim.mjs', BL, str(a), str(b)])
 run_all(jobs, 'anim')
-subprocess.run(f'mkdir -p "{CACHE}" && cp -ru {BL}/. "{CACHE}"/', shell=True)
+print(f'Waktu ekspor ANIMASI: {time.time() - t1:.1f} detik')
+subprocess.run(f'mkdir -p "{CACHE}" && ' + ('rsync -a --exclude="*.log" "' + BL + '/" "' + CACHE + '/"' if shutil.which('rsync') else f'cp -ru {BL}/. "{CACHE}"/'), shell=True)
 print('data siap:', len(glob.glob(BL + '/*.glb')), 'GLB,', len(glob.glob(BL + '/anim_*.json')), 'berkas animasi,', len(glob.glob(BL + '/card/*.png')), 'kartu')"""),
          code("""# 4) Blender sebagai modul Python (versi yang sama dengan yang saya tes): Python 3.13 lewat uv
 import subprocess
@@ -64,21 +74,33 @@ import bpy, gpu\nsc = bpy.context.scene; sc.render.engine = 'BLENDER_EEVEE'; sc.
 re_ = subprocess.run(['/content/bpyenv/bin/python', '-c', tp], capture_output=True, text=True)
 ENGINE = 'eevee' if ('GL' in re_.stdout and 'NVIDIA' in re_.stdout.upper()) else 'cycles'
 print(re_.stdout[-300:], re_.stderr[-300:] if ENGINE == 'cycles' else '', '-> mesin render:', ENGINE)"""),
-         code("""# 6) render frame Cycles. Dua proses Blender berbagi satu L4 (CPU satu proses bekerja saat GPU proses lain menggambar), tiap proses satu rentang panjang
+         code("""# 6) render. Beberapa proses Blender berbagi satu L4 (EEVEE hemat VRAM), tiap proses satu rentang panjang; PNG tanpa kompresi (lebih cepat); cadangan ke Drive berkala
 import time
-SPP, SCALE, WORKERS = (32 if ENGINE == 'eevee' else 64), 1.0, 2   # sampel per piksel (denoiser OIDN menutup noise), skala (1.0 = 720x1280), proses paralel
+SPP = 16 if ENGINE == 'eevee' else 64   # sampel per piksel: EEVEE 12 sudah nyaris sama, 16 menjaga tepi kontur dan blur gerak bersih; Cycles memakai denoiser OIDN
+SCALE = 1.0
+WORKERS = 3 if ENGINE == 'eevee' else 2
 F0, F1 = 0, NF   # untuk tes cepat: render sebagian saja, mis. F0, F1 = 600, 840 (detik 20-28); sel 7 lalu hanya menggabung bagian itu
 FRD = OUTDIR + '/frames'; FR = '/content/frames'; os.makedirs(FRD, exist_ok=True); os.makedirs(FR, exist_ok=True)
-subprocess.run(f'cp -n "{FRD}"/f*.png {FR}/ 2>/dev/null', shell=True)   # resume: bring back what is already on Drive
-t0 = time.time(); per = math.ceil((F1 - F0) / WORKERS)
-procs = [subprocess.Popen(['/content/bpyenv/bin/python', 'blender/bl_render.py', BL, FR, str(a), str(min(F1, a + per)), '--spp', str(SPP), '--scale', str(SCALE), '--engine', ENGINE, '--gpu'], cwd=P, stdout=open(f'{BL}/render{k}.log', 'w'), stderr=subprocess.STDOUT) for k, a in enumerate(range(F0, F1, per))]
-while any(p.poll() is None for p in procs):
-    time.sleep(60); subprocess.run(f'cp -n {FR}/f*.png "{FRD}"/ 2>/dev/null', shell=True)   # bulk copy to Drive every minute (frame-by-frame writes to Drive are slow)
-    n = len(glob.glob(FR + '/f*.png')); print(f'{n}/{NF} frame, {(time.time() - t0) / 60:.1f} menit', flush=True)
-subprocess.run(f'cp -n {FR}/f*.png "{FRD}"/ 2>/dev/null', shell=True)
-for k, p in enumerate(procs):
-    if p.returncode: print(open(f'{BL}/render{k}.log').read()[-2500:]); raise SystemExit('render gagal (salin output ke Claude)')
-print('selesai', len(glob.glob(FR + '/f*.png')), 'frame')"""),
+# frame yang terpotong saat sesi putus (< 2 KB) dibuang; sisanya dipulihkan dari Drive
+subprocess.run(f'find "{FRD}" "{FR}" -name "f*.png" -size -2k -delete 2>/dev/null', shell=True)
+subprocess.run(f'cp -n "{FRD}"/f*.png "{FR}"/ 2>/dev/null', shell=True)
+BACKUP = f'find "{FR}" -name "f*.png" -size +2k -not -newermt "3 seconds ago" -exec cp -n {{}} "{FRD}"/ \\\\; 2>/dev/null'   # skips a file that is still being written
+existing = len(glob.glob(f'{FR}/f*.png')); total = F1 - F0; print(f'Target {total} frame ({existing} sudah ada) | {ENGINE.upper()} | SPP {SPP} | {WORKERS} proses')
+t0 = time.time(); per = math.ceil(total / WORKERS); procs, logs = [], []
+try:
+    for k, a in enumerate(range(F0, F1, per)):
+        lf = open(f'{BL}/render{k}.log', 'w'); logs.append(lf)
+        procs.append((k, subprocess.Popen(['/content/bpyenv/bin/python', 'blender/bl_render.py', BL, FR, str(a), str(min(F1, a + per)), '--spp', str(SPP), '--scale', str(SCALE), '--engine', ENGINE, '--gpu'], cwd=P, stdout=lf, stderr=subprocess.STDOUT))); time.sleep(1.5)
+    while any(p.poll() is None for _, p in procs):
+        time.sleep(90); subprocess.run(BACKUP, shell=True)   # a 90 s interval keeps Drive I/O low
+        n = len(glob.glob(f'{FR}/f*.png')); new = max(1, n - existing); el = time.time() - t0
+        print(f'{n}/{NF} frame | {el / new:.2f} dtk/frame | berjalan {el / 60:.1f} mnt | sisa ±{max(0, F1 - F0 - (n - existing)) * el / new / 60:.1f} mnt', flush=True)
+finally:
+    for lf in logs: lf.close()
+subprocess.run(BACKUP.replace(' -not -newermt "3 seconds ago"', ''), shell=True)
+for k, p in procs:
+    if p.returncode: print(open(f'{BL}/render{k}.log').read()[-2500:]); raise SystemExit(f'render gagal pada proses {k} (salin output ke Claude)')
+print('selesai', len(glob.glob(FR + '/f*.png')), 'frame dalam', round((time.time() - t0) / 60, 1), 'menit')"""),
          code("""# 7) frame + teks (overlay dari mesin) + suara -> mp4
 subprocess.run(['node', 'sfx.mjs', '/content/sfx.wav'], cwd=P, check=True)
 OUT = f'{OUTDIR}/wrong-line_{VER}_cycles.mp4'

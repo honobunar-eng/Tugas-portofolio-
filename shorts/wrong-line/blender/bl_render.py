@@ -52,7 +52,7 @@ elif GPU:
     for d in pref.devices: d.use = d.type != 'CPU'
     sc.cycles.device = 'GPU'; cy.denoiser = 'OPENIMAGEDENOISE'
 elif not EEVEE: cy.device = 'CPU'; cy.denoiser = 'OPENIMAGEDENOISE'
-r.image_settings.file_format = 'PNG'; r.film_transparent = False
+r.image_settings.file_format = 'PNG'; r.image_settings.compression = opt('--png', 0);   # uncompressed PNG: the encoder is a real share of a fast EEVEE frame (about 2.7 MB a frame on the local disk) r.film_transparent = False
 
 def compositor():
     """Spec: soft fog glow on lights/phone screens + a thin lens dispersion. The compositor API moved in Blender 5, so both are tried."""
