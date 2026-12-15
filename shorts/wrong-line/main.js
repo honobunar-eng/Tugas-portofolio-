@@ -483,7 +483,7 @@ const MOOD = {
   store: { sun: ['#ffe9c2', 2.6, [-4, 9, 12]], sky: '#fff0d6', gnd: '#f0d79a', hemi: 1.9, env: 1.0, exp: 1.2, tint: '#fff6e6', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [1.06, 1.02, 0.95], lift: 0.035, sat: 1.32, bloomT: 3.2, shaft: ['#ffffff', 0] },
   cool: { sun: ['#dfeeff', 2.4, [-4, 9, 12]], sky: '#e6f4ff', gnd: '#a9c7e0', hemi: 1.9, env: 1.0, exp: 1.15, tint: '#f2f8ff', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [0.95, 1.0, 1.1], lift: 0.04, sat: 1.3, bloomT: 3.2, shaft: ['#ffffff', 0] },
   alarm: { sun: ['#ffd9c8', 2.4, [-4, 9, 12]], sky: '#ffd9d0', gnd: '#e0a090', hemi: 1.8, env: 1.0, exp: 1.2, tint: '#fff0ea', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [1.15, 0.92, 0.88], lift: 0.04, sat: 1.35, bloomT: 3.2, shaft: ['#ffffff', 0] },
-  dusk: { sun: ['#ff9a5a', 3.0, [8, 5, 10]], sky: '#c9a0e0', gnd: '#5a3a6a', hemi: 1.5, env: 1.0, exp: 1.25, tint: '#ffe8f0', bgsky: 'night', skyK: 1.2, practical: 1, gain: [1.05, 0.96, 1.08], lift: 0.04, sat: 1.4, bloomT: 2.6, shaft: ['#ffffff', 0] },
+  dusk: { sun: ['#ff9a5a', 3.0, [8, 5, 10]], sky: '#c9a0e0', gnd: '#5a3a6a', hemi: 1.1, env: 0.5, exp: 1.0, tint: '#ffe8f0', bgsky: 'night', skyK: 1.2, practical: 1, gain: [1.05, 0.96, 1.08], lift: 0.04, sat: 1.4, bloomT: 2.6, shaft: ['#ffffff', 0] },
   overcast: { sun: ['#dfe8ff', 2.0, [-5, 6.2, -15]], sky: '#dfe8f5', gnd: '#9aa0a8', hemi: 1.3, env: 0.8, exp: 1.15, tint: '#eef2ff', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [0.97, 1.0, 1.05], lift: 0.05, shaft: ['#dfe8ff', 0.15] },
   night: { sun: ['#86a4ff', 3.0, [6, 9, -14]], sky: '#6a84d0', gnd: '#34406a', hemi: 1.5, env: 0.5, exp: 1.6, tint: '#e2e6f6', bgsky: 'night', skyK: 1.4, practical: 1, gain: [0.94, 0.99, 1.1], lift: 0.035, shaft: ['#8aa8ff', 0.7] },
   cctv: { sun: ['#ffffff', 0, [0, 8, -10]], sky: '#d8dde0', gnd: '#8a8f92', hemi: 2.3, env: 0.4, exp: 1.3, tint: '#ffffff', bgsky: 'night', skyK: 1.0, practical: 0, gain: [1, 1, 1], lift: 0.04, shaft: ['#ffffff', 0] },
@@ -494,6 +494,7 @@ function addMoodLights(set, sc, win) {
   Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 60 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
   const fill = new THREE.DirectionalLight('#b0d4ff', 0); sc.add(fill, fill.target); set.fill = fill;
   sc.add(sun, sun.target); const hemi = new THREE.HemisphereLight('#fff', '#888', 1); sc.add(hemi);
+  sc.environment = ENV();   // without an environment map every glossy surface (the floor!) reflects black at a grazing angle
   set.key = new THREE.Vector3(); set.tint = new THREE.Color('#fff'); set.sun = sun; set.hemi = hemi;
   set.setMood = name => {
     const m = MOOD[name]; set.moodName = name; set.mood = m;
@@ -865,7 +866,7 @@ makeSet('supermarket', (set, sc) => {
   const win = { mat: new THREE.MeshBasicMaterial({ map: SKY.morning }) };
   addMoodLights(set, sc, win);
   { const t = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#f4e4b8'; c.fillRect(0, 0, w, h); c.fillStyle = '#e8c97e'; c.fillRect(0, 0, w / 2, h / 2); c.fillRect(w / 2, h / 2, w / 2, h / 2); c.strokeStyle = 'rgba(0,0,0,.12)'; c.lineWidth = 3; c.strokeRect(0, 0, w, h); });
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set((X1 - X0) / 2.4, (Z1 - Z0) / 2.4); t.anisotropy = 8; const fl = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0), mstd('#fff', { map: t, roughness: 0.25, metalness: 0.05 })); fl.rotation.x = -Math.PI / 2; fl.position.set((X0 + X1) / 2, 0, (Z0 + Z1) / 2); fl.receiveShadow = true; sc.add(fl); }
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set((X1 - X0) / 2.4, (Z1 - Z0) / 2.4); t.anisotropy = 8; const fl = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0), mstd('#fff', { map: t, roughness: 0.55, metalness: 0 })); fl.rotation.x = -Math.PI / 2; fl.position.set((X0 + X1) / 2, 0, (Z0 + Z1) / 2); fl.receiveShadow = true; sc.add(fl); }
   ceilingPlane(sc, '#f1f0ec', X0, X1, Z0, Z1, H);
   const wall = paint('#ece7da', { roughness: 0.9 });
   wallRect(sc, SURF.wallBeige, X0, Z0, X1, Z0, 0, H, 0); wallRect(sc, SURF.wallBeige, X0, Z1, X0, Z0, 0, H, 0); wallRect(sc, SURF.wallBeige, X1, Z0, X1, Z1, 0, H, 0); wallRect(sc, SURF.wallBeige, X1, Z1, X0, Z1, 0, H, 0);
@@ -1483,10 +1484,10 @@ SHOTS.push(planShot(25, 27, [[4.0, 3.2], [4.0, 4.2], [-2.6, 4.2], [-2.6, 1.6]], 
 // prop inserts and the car park: the references cut to a close-up of the idea (or a new place) instead of staying in one room
 const insertShot = (line, kind, bg, floor, cam, fn, ex = {}) => S(line, 0, 'insert', 'store', cam, (s, p, t, T) => { s.show(kind, bg, floor); fn(s, p, t, T); }, { pull: 1, ...ex });
 for (const l of [0, 1, 5, 9, 10, 21, 36, 37]) SHOTS.splice(SHOTS.findIndex(s => Math.abs(s.at - A(l, 0)) < 1e-6), 1);
-SHOTS.push(S(0, 0, 'lot', 'dusk', d => RIG.crane([0, 2.2, 1], { az: -16, d: 13, h0: 1.4, h1: 6.5, fov: 46, dur: d }), (s, p, t, T, c) => { walkBetween(c.hero, t, [-9, 7], [-1.6, -1.2], 0.3, 6.2, 'smile'); }, { place: 'THE GUY WHO ALWAYS PICKS THE WRONG LINE', pull: 1 }));
+SHOTS.push(S(0, 0, 'lot', 'dusk', d => RIG.crane([0, 2.2, 1], { az: -16, d: 13, h0: 1.4, h1: 6.5, fov: 46, dur: d }), (s, p, t, T, c) => { walkBetween(c.hero, t, [-5.5, 6.5], [-1.6, -1.2], 0.3, 6.2, 'smile'); }, { place: 'THE GUY WHO ALWAYS PICKS THE WRONG LINE', pull: 1 }));
 SHOTS.push(insertShot(5, 'lamp', '#e24a3b', '#ffe0d0', d => RIG.orbit([0, 2.9, 0], { az0: -30, az1: 20, d: 13, h: 3.0, fov: 40, dur: d }), (s, p, t) => { s.bulb.material.emissiveIntensity = t % 0.5 < 0.25 ? 3 : 0.8; }));
 SHOTS.push(insertShot(9, 'coupons', '#ffd23a', '#fff1d0', d => RIG.push([0, 1.3, 0], { az: 20, arc: -50, d0: 10, d1: 6, h0: 3.4, h1: 2.4, fov0: 40, fov1: 34, dur: d }), (s, p, t, T) => { s.fly.forEach((q, i) => { const k = (T * 0.7 + i * 0.5) % 3; q.position.set(Math.sin(T * 1.3 + i * 2) * 2.2, 1.6 + k * 1.1, Math.cos(T * 1.1 + i * 3) * 1.4); q.rotation.set(T * 1.5 + i, T + i * 2, T * 0.7); }); }));
-SHOTS.push(insertShot(21, 'kiosk', '#e24a3b', '#ffe0d0', d => RIG.push([0, 2.6, 0.7], { az: 8, d0: 8, d1: 3.4, h0: 3.0, h1: 2.7, fov0: 40, fov1: 30, dur: d }), (s) => { SCR(s.kscr, ['PLEASE WAIT', 'FOR AN', 'ATTENDANT'], '#b3261e', '#fff', true); }, { dof: 0.15 }));
+SHOTS.push(insertShot(21, 'kiosk', '#e24a3b', '#ffe0d0', d => RIG.push([0, 2.6, 0.7], { az: 8, d0: 11, d1: 6.2, h0: 3.2, h1: 2.9, fov0: 40, fov1: 34, dur: d }), (s) => { SCR(s.kscr, ['PLEASE WAIT', 'FOR AN', 'ATTENDANT'], '#b3261e', '#fff', true); }, { dof: 0.15 }));
 SHOTS.push(insertShot(36, 'register', '#d63a2f', '#ffd9d0', d => RIG.dollyZoom([0, 2.1, 0], { az: -14, d0: 4.2, d1: 8.5, h: 2.4, fov0: 44, dur: d }), (s, p, t, T) => { SCR(s.rscr, t < 1.6 ? ['ERROR', 'FROZEN'] : ['PLEASE WAIT', 'FOR AN', 'ATTENDANT'], '#7a1a14', '#fff', true); }, { dof: 0.1 }));
 for (const l of [17, 18, 19, 20, 22, 23]) (SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6) ?? {}).mood = 'cool';   // the self-checkout corner is lit cold
 for (const l of [34, 35]) (SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6) ?? {}).mood = 'alarm';
