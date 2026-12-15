@@ -480,7 +480,7 @@ const SKY = { morning: skyTex('morning'), night: skyTex('night') };
 // lighting moods shared by the three rooms: a sun or a moon through the window, a sky/ground fill, the tint the cut-out figures get, the grade of the picture
 const MOOD = {
   golden: { sun: ['#ffae55', 4.0, [-5, 6.2, -15]], sky: '#ffeccf', gnd: '#d9a070', hemi: 1.05, env: 0.85, exp: 1.1, tint: '#fff0d8', bgsky: 'morning', skyK: 1.5, practical: 0, gain: [1.07, 1.0, 0.9], lift: 0.06, shaft: ['#ffc070', 0.45] },
-  store: { sun: ['#ffe9c2', 2.6, [-4, 9, 12]], sky: '#fff0d6', gnd: '#f0d79a', hemi: 1.3, env: 0.4, exp: 0.9, tint: '#fff6e6', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [1.06, 1.02, 0.95], lift: 0.008, sat: 1.2, bloomT: 3.2, shaft: ['#ffffff', 0] },
+  store: { sun: ['#ffe9c2', 2.6, [-4, 9, 12]], sky: '#fff0d6', gnd: '#f0d79a', hemi: 1.2, env: 0.4, exp: 0.84, tint: '#fff6e6', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [1.06, 1.02, 0.95], lift: 0.008, sat: 1.2, bloomT: 3.2, shaft: ['#ffffff', 0] },
   cool: { sun: ['#dfeeff', 2.4, [-4, 9, 12]], sky: '#e6f4ff', gnd: '#a9c7e0', hemi: 1.3, env: 0.4, exp: 0.95, tint: '#f2f8ff', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [0.95, 1.0, 1.1], lift: 0.008, sat: 1.3, bloomT: 3.2, shaft: ['#ffffff', 0] },
   alarm: { sun: ['#ffd9c8', 2.4, [-4, 9, 12]], sky: '#ffd9d0', gnd: '#e0a090', hemi: 1.3, env: 0.4, exp: 0.98, tint: '#fff0ea', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [1.15, 0.92, 0.88], lift: 0.008, sat: 1.35, bloomT: 3.2, shaft: ['#ffffff', 0] },
   dusk: { sun: ['#ff9a5a', 3.0, [8, 5, 10]], sky: '#c9a0e0', gnd: '#5a3a6a', hemi: 1.1, env: 0.5, exp: 1.0, tint: '#ffe8f0', bgsky: 'night', skyK: 1.2, practical: 1, gain: [1.05, 0.96, 1.08], lift: 0.04, sat: 1.4, bloomT: 2.6, shaft: ['#ffffff', 0] },
@@ -1133,7 +1133,7 @@ function drawShot(i, T, target) {
   { // operator layer: handheld drift and a slight roll on every shot, a slow push-in, and a snap-settle (zoom pulled back, then in) after a hard cut
     const hx = Math.sin(T * 0.9 + 1) + 0.5 * Math.sin(T * 2.3), hy = Math.sin(T * 1.1 + 2) + 0.5 * Math.sin(T * 2.9 + 1), hr = Math.sin(T * 0.7) + 0.5 * Math.sin(T * 1.9 + 2);
     camera.position.x += 0.03 * hx; camera.position.y += 0.022 * hy; camera.rotateZ(0.008 * hr); if (s.roll) camera.rotateZ(s.roll(p));
-    camera.fov *= 1 - 0.04 * smooth(p) + (s.cut ? 0.07 * Math.exp(-t * 7) : 0); camera.updateProjectionMatrix();
+    camera.fov *= 1 - 0.07 * smooth(p) + (s.cut ? 0.07 * Math.exp(-t * 7) : 0); camera.updateProjectionMatrix();
   }
   camera.updateMatrixWorld();
   { // framing rule: a head whose centre rides near or beyond the top edge is brought back (the camera rises, then the lens widens). A close-up that holds the face is left alone.
@@ -1487,7 +1487,7 @@ for (const l of [0, 1, 5, 9, 10, 21, 36, 37]) SHOTS.splice(SHOTS.findIndex(s => 
 SHOTS.push(S(0, 0, 'lot', 'dusk', d => RIG.crane([0, 2.2, 1], { az: -16, d: 13, h0: 1.4, h1: 6.5, fov: 46, dur: d }), (s, p, t, T, c) => { walkBetween(c.hero, t, [-5.5, 6.5], [-1.6, -1.2], 0.3, 6.2, 'smile'); }, { place: 'THE GUY WHO ALWAYS PICKS THE WRONG LINE', pull: 1 }));
 SHOTS.push(insertShot(5, 'lamp', '#e24a3b', '#ffe0d0', d => RIG.orbit([0, 2.9, 0], { az0: -30, az1: 20, d: 13, h: 3.0, fov: 40, dur: d }), (s, p, t) => { s.bulb.material.emissiveIntensity = t % 0.5 < 0.25 ? 3 : 0.8; }));
 SHOTS.push(insertShot(9, 'coupons', '#ffd23a', '#fff1d0', d => RIG.push([0, 1.3, 0], { az: 20, arc: -50, d0: 10, d1: 6, h0: 3.4, h1: 2.4, fov0: 40, fov1: 34, dur: d }), (s, p, t, T) => { s.fly.forEach((q, i) => { const k = (T * 0.7 + i * 0.5) % 3; q.position.set(Math.sin(T * 1.3 + i * 2) * 2.2, 1.6 + k * 1.1, Math.cos(T * 1.1 + i * 3) * 1.4); q.rotation.set(T * 1.5 + i, T + i * 2, T * 0.7); }); }));
-SHOTS.push(insertShot(21, 'kiosk', '#e24a3b', '#ffe0d0', d => RIG.push([0, 2.6, 0.7], { az: 8, d0: 11, d1: 6.2, h0: 3.2, h1: 2.9, fov0: 40, fov1: 34, dur: d }), (s) => { SCR(s.kscr, ['PLEASE WAIT', 'FOR AN', 'ATTENDANT'], '#b3261e', '#fff', true); }, { dof: 0.15 }));
+SHOTS.push(insertShot(21, 'kiosk', '#e24a3b', '#ffe0d0', d => RIG.push([0, 2.6, 0.7], { az: 8, d0: 15, d1: 10, h0: 3.4, h1: 3.0, fov0: 40, fov1: 36, dur: d }), (s) => { SCR(s.kscr, ['PLEASE WAIT', 'FOR AN', 'ATTENDANT'], '#b3261e', '#fff', true); }, { dof: 0.15 }));
 SHOTS.push(insertShot(36, 'register', '#d63a2f', '#ffd9d0', d => RIG.dollyZoom([0, 2.1, 0], { az: -14, d0: 4.2, d1: 8.5, h: 2.4, fov0: 44, dur: d }), (s, p, t, T) => { SCR(s.rscr, t < 1.6 ? ['ERROR', 'FROZEN'] : ['PLEASE WAIT', 'FOR AN', 'ATTENDANT'], '#7a1a14', '#fff', true); }, { dof: 0.1 }));
 for (const l of [17, 18, 19, 20, 22, 23]) (SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6) ?? {}).mood = 'cool';   // the self-checkout corner is lit cold
 for (const l of [34, 35]) (SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6) ?? {}).mood = 'alarm';
@@ -1584,7 +1584,7 @@ function seek(T) {
   mixMat.uniforms.k.value = b >= 0 ? k : 0;
   mixMat.uniforms.flash.value = s.flash ? clamp01(s.flash((T - s.start) / s.dur)) : 0;
   { // every join is a whip pan: the picture smears along the pan direction as the shot ends and clears as the next one starts, so the cut is hidden inside camera motion
-    const W = 0.1, toNext = SHOTS[i + 1] ? SHOTS[i + 1].start - T : 9, fromStart = i > 0 ? T - s.start : 9, d = Math.min(toNext, fromStart), j = toNext < fromStart ? i + 1 : i;
+    const W = 0.13, toNext = SHOTS[i + 1] ? SHOTS[i + 1].start - T : 9, fromStart = i > 0 ? T - s.start : 9, d = Math.min(toNext, fromStart), j = toNext < fromStart ? i + 1 : i;
     const w = clamp01(1 - d / W); mixMat.uniforms.whip.value = w * w * (3 - 2 * w);
     mixMat.uniforms.wdir.value.set(j % 2 ? 1 : -1, j % 3 === 0 ? 0.18 : -0.08);
     mixMat.uniforms.tilt.value = 0;
