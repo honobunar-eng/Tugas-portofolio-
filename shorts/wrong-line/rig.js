@@ -19,7 +19,7 @@ export const RIG = {
   pull: (p, o = {}) => RIG.push(p, { ...o, d0: o.d1 ?? 3.4, d1: o.d0 ?? 6, h0: o.h1 ?? 2, h1: o.h0 ?? 2.2, fov0: o.fov1 ?? 30, fov1: o.fov0 ?? 36 }),
   // go around the subject
   orbit: (p, { az0 = -40, az1 = 30, d = 4, h = 2, dh = 0, fov = 34, dur = 2.6 } = {}) =>
-    keys(dur, 4, (k, t) => [t, on(p, lerp(az0, az1, ease(k)), d, h + dh * ease(k)), p, fov]),
+    keys(dur, 4, (k, t) => [t, on(p, lerp(az0, az0 + (az1 - az0) * 0.6, ease(k)), d, h + dh * ease(k)), p, fov]),
   // rise or sink while the subject stays in the frame
   crane: (p, { az = 0, d = 5, h0 = 0.6, h1 = 4, fov = 36, dur = 2.8 } = {}) =>
     keys(dur, 4, (k, t) => [t, on(p, az + 8 * k, d, lerp(h0, h1, ease(k))), mix(p, [p[0], p[1] + 0.3, p[2]], k), fov]),
