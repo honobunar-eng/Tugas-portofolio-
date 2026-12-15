@@ -23,7 +23,7 @@ const q = new URLSearchParams(location.search);
 const RENDER = q.has('render');
 const SCALE = parseFloat(q.get('scale') || '1');
 const W = Math.round(720 * SCALE), H = Math.round(1280 * SCALE), FPS = 30;
-const DISSOLVE = 0.2;     // 6 frames, like the reference Shorts
+const DISSOLVE = 0.25;     // 6 frames, like the reference Shorts
 
 // ---------------------------------------------------------------- renderer
 const stage = document.getElementById('stage');
@@ -98,8 +98,8 @@ const mixMat = new THREE.ShaderMaterial({
       c = mix(vec3(dot(c, vec3(.2126, .7152, .0722))), c, sat);
       c = (c - .5) * 1.02 + .5 - .03;
       vec2 v = (vUv - .5) * vec2(1., .8);
-      c *= 1. - .4 * dot(v, v);
-      c *= gain; c = c * (1. - 2. * lift) + lift;   // lifted blacks: the references never crush shadows
+      c *= 1. - .1 * dot(v, v);
+      c *= gain; c += vec3(0., .012, .04) * (1. - smoothstep(0., .55, dot(c, vec3(.3, .59, .11)))); c = c * (1. - 2. * lift) + lift;   // shadows lean blue   // lifted blacks: the references never crush shadows
       if (cctv > .5) { float l = pow(dot(c, vec3(.3, .59, .11)), .85) * 1.3; vec3 g = vec3(.2, 1., .3) * l; g *= .88 + .12 * sin(vUv.y * 2260.); g += (hsh(vUv * vec2(720., 1280.) + time) - .5) * .17; g *= 1. - .85 * smoothstep(.4, .95, length((vUv - .5) * vec2(1., 1.3))); c = g; }
       gl_FragColor.rgb = clamp(c, 0., 1.);
     }`,
@@ -951,7 +951,7 @@ makeSet('supermarket', (set, sc) => {
   for (let i = 0; i < 5; i++) { const c = cart(true); c.visible = true; c.position.set(-8.6, 0, -4.2 + i * 0.5); c.rotation.y = Math.PI / 2 + 0.03 * i; }
   for (let i = 0; i < 8; i++) block(sc, 2.2, 0.01, 0.12, paint('#f2c230'), [-2 + (i % 4) * 4.2, 0.012, 4.2 + ((i / 4) | 0) * 1.0]);   // yellow floor tape
   set.cast = {}; const mkc = (k, look) => set.cast[k] = mk(sc, look);
-  mkc('hero', LOOKS.guy); mkc('cA', LOOKS.w1); mkc('cB', LOOKS.w2); mkc('cC', LOOKS.w3); mkc('a1', LOOKS.f1); mkc('a2', LOOKS.f2); mkc('a3', LOOKS.f3);
+  mkc('hero', { ...LOOKS.guy, shape: 'bean' }); mkc('cA', { ...LOOKS.w1, shape: 'pear' }); mkc('cB', LOOKS.w2); mkc('cC', LOOKS.w3); mkc('a1', LOOKS.f1); mkc('a2', LOOKS.f2); mkc('a3', LOOKS.f3);
   mkc('b1', { ...LOOKS.f2, body: '#d9677a', hair: 'curly' }); mkc('c1', { ...LOOKS.f1, body: '#6a8f4e', beard: false }); mkc('c2', { ...LOOKS.f3, body: '#8f6ad0', hat: undefined, hair: 'short' }); mkc('k1', { ...LOOKS.w1, body: '#e0b84a' });
   for (const [k, v] of Object.entries(set.mov)) v.name = 'MOV_' + k; set.items.forEach((b, i) => b.name = 'ITEM_' + i);
   const r0 = set.reset; set.reset = () => { r0(); Object.values(set.cast).forEach(g => { g.visible = false; g.userData.card.rotation.z = 0; }); for (const v of Object.values(set.mov)) v.visible = false; set.items.forEach(b => b.visible = false); };
@@ -972,6 +972,11 @@ function outlineProps(root, t = 0.035) {
   }
 }
 outlineProps(SETS.supermarket.scene);
+// four-point star glints on shiny things (the references mark metal, glass and gold with them), flickering for a few frames at a time
+{ const t = canvasTex(128, 128, (c, w, h) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 56); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.18, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(64, 2); c.lineTo(69, 59); c.lineTo(126, 64); c.lineTo(69, 69); c.lineTo(64, 126); c.lineTo(59, 69); c.lineTo(2, 64); c.lineTo(59, 59); c.closePath(); c.fill(); });
+  const set = SETS.supermarket; set.glints = []; const pts = [[-6, 3.3, -1.4], [-2.2, 3.3, -1.4], [1.6, 3.3, -1.4], [-6, 1.1, 0.9], [-2.2, 1.1, 0.9], [1.6, 1.1, 0.9], [5.6, 2.1, 0.5], [8.0, 2.1, 0.5], [9.0, 2.4, -2.2], [9.0, 2.4, -4.6], [-4.8, 1.1, -0.2], [-1.0, 1.1, -0.2], [2.8, 1.1, -0.2], [9.2, 3.9, -5.6]];
+  pts.forEach((p, i) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false, fog: false })); sp.position.set(...p); sp.userData.ph = i * 1.7; set.scene.add(sp); set.glints.push(sp); });
+  set.frame = T => { for (const sp of set.glints) { const k = (T * 1.3 + sp.userData.ph) % 3, s2 = k < 0.4 ? Math.sin(Math.PI * k / 0.4) : 0; sp.scale.setScalar(0.05 + 0.5 * s2); sp.visible = s2 > 0.02; } }; }
 SETS.supermarket.ceilObjs = []; SETS.supermarket.scene.updateMatrixWorld(true); { const bb = new THREE.Box3(); SETS.supermarket.scene.children.forEach(o => { bb.setFromObject(o); if (bb.min.y > 4.2 && bb.max.y < 5) SETS.supermarket.ceilObjs.push(o); }); }   // ceiling + light panels: hidden in top-down shots
 // ================================================================ the floor plan: a diagram of the store with the shopper's trail, in the references' "explain it with a map" manner
 const PLAN_LANES = { A: -2.6, B: 0, C: 2.6 };
@@ -1132,8 +1137,8 @@ function drawShot(i, T, target) {
   if (s.shake) { const a = s.shake(p); camera.position.x += Math.sin(T * 71) * a; camera.position.y += Math.sin(T * 53) * a; }
   { // operator layer: handheld drift and a slight roll on every shot, a slow push-in, and a snap-settle (zoom pulled back, then in) after a hard cut
     const hx = Math.sin(T * 0.9 + 1) + 0.5 * Math.sin(T * 2.3), hy = Math.sin(T * 1.1 + 2) + 0.5 * Math.sin(T * 2.9 + 1), hr = Math.sin(T * 0.7) + 0.5 * Math.sin(T * 1.9 + 2);
-    camera.position.x += 0.03 * hx; camera.position.y += 0.022 * hy; camera.rotateZ(0.008 * hr); if (s.roll) camera.rotateZ(s.roll(p));
-    camera.fov *= 1 - 0.07 * smooth(p) + (s.cut ? 0.07 * Math.exp(-t * 7) : 0); camera.updateProjectionMatrix();
+    camera.position.x += 0.004 * hx; camera.position.y += 0.003 * hy; camera.rotateZ(0.002 * hr); if (s.roll) camera.rotateZ(s.roll(p));
+    camera.fov *= 1 - 0.07 * smooth(p) + 0; camera.updateProjectionMatrix();
   }
   camera.updateMatrixWorld();
   { // framing rule: a head whose centre rides near or beyond the top edge is brought back (the camera rises, then the lens widens). A close-up that holds the face is left alone.
@@ -1385,7 +1390,7 @@ const K = (t, cx, cy, cz, lx, ly, lz, fov = 42) => [t, [cx, cy, cz], [lx, ly, lz
 const ramp = (t, a, b) => smooth((t - a) / (b - a));
 // S(line, fraction of the line, set, mood, camera(dur), acting(set, p, t, T, cast), extras)
 const wiggle = (g, T, k = 1) => { const q = g.userData.pose; q.tilt = (q.tilt || 0) + k * 0.1 * Math.sin(T * 2.6); q.lean = (q.lean || 0) + k * 0.08 * Math.sin(T * 1.7 + 1); if (q.arms) q.arms = q.arms.map((a, i) => a && { ...a, a: a.a + k * 0.22 * Math.sin(T * 3.3 + i * 2), e: a.e + k * 0.12 * Math.sin(T * 2.3 + i) }); };
-const S = (line, fr, set, mood, cam, fn, ex = {}) => ({ at: A(line, fr), set, keysF: cam, cut: true, usesPhone: /PH\(s|HP\(/.test(fn.toString()), dof: /PH\(s/.test(fn.toString()) ? 0 : 0.3, dofY: 0.5, ...ex, update(s, p, t, T) { s.setMood(this.mood ?? mood); fn(s, p, t, T, s.cast); lipsync(s, T); for (const g of Object.values(s.cast)) if (g.visible && g.userData.pose.dir !== 0.9) wiggle(g, T, 1.9); } });
+const S = (line, fr, set, mood, cam, fn, ex = {}) => ({ at: A(line, fr), set, keysF: cam, cut: false, usesPhone: /PH\(s|HP\(/.test(fn.toString()), dof: 0, dofY: 0.5, ...ex, update(s, p, t, T) { s.setMood(this.mood ?? mood); fn(s, p, t, T, s.cast); lipsync(s, T); for (const g of Object.values(s.cast)) if (g.visible && g.userData.pose.dir !== 0.9) wiggle(g, T, 1.9); } });
 const HOLD = (g, a, b = null) => { g.userData.pose.hold = [a, b]; };
 const IN_BED = [-2.2, -2.6, 0.55], PHONE_BED = { pos: [-2.0, 2.35, -1.3], rot: [0, 0.12, 0], sc: 0.88 };
 const IN_K = { pos: [1.5, 2.2, 0.8], rot: [0, -0.1, 0], sc: 0.88 };
@@ -1508,7 +1513,7 @@ SHOTS.push(LT(22, d => CH([[0, ctr(KX[1] - 1.5, 1.9, 1.9), 30, 4.2, 1.9, 36], [0
 SHOTS.push(LT(31, d => CH([[0, ctr(LX.A, 3.6, 2.7), 18, 3.6, 2.0, 30], [0.45, ctr(LX.A, 3.5, 2.5), -30, 4.2, 1.9, 32], [1, ctr(LX.A + 0.4, 1.4, 1.5), -22, 6, 2.2, 36]])(d), (s, p, t, T, c) => {
   stand(c.hero, LX.A, 3.3, t, t < 1.8 ? 'smile' : 'happy'); pushCart(s, c.hero); if (t > 2.2) reach(c.hero, 1, [LX.A + 0.25, 1.35 - 0.1 * Math.sin(t * 6)]); cashier(c, 'A', t, 'smile'); const n = Math.min(8, Math.max(0, Math.floor((t - 2.4) * 3))); for (let i = 0; i < n; i++) { const b = s.items[i]; b.visible = true; b.position.set(LX.A - 0.2 + (i % 2) * 0.35, 1.05, 0.1 + i * 0.3); } }));
 SHOTS.forEach(s => { s.tight = true; }); for (const l of [4, 16, 21, 27, 29, 30, 31, 32, 36]) (SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6) ?? {}).pull = 1;   // deliberate close-ups; every other shot is pulled back to show the world
-for (const [l, fg] of [[5, [0.5, -0.32]], [9, [-0.52, -0.3]], [12, [0.48, 0.28, -0.3]], [14, [-0.5, -0.34]], [19, [0.5, -0.3]], [22, [-0.48, -0.3, 0.5]], [25, [0.5, -0.34]], [28, [-0.5, -0.3]], [33, [0.5, -0.32]]]) (SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6) ?? {}).fg = fg;   // out-of-focus foreground, the reference's depth cue
+for (const [l, fg] of []) (SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6) ?? {}).fg = fg;   // out-of-focus foreground, the reference's depth cue
 for (const [l, r] of [[6, 0.07], [11, -0.06], [17, 0.08], [24, -0.07], [29, 0.05]]) (SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6) ?? {}).roll = p => r * Math.sin(p * 3);
 for (const l of [3]) (SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6) ?? {}).topdown = true;   // the cameras of this film are authored: no automatic pull-back, clamp or yaw
 SHOTS.sort((a, b) => a.at - b.at);
@@ -1520,6 +1525,7 @@ for (const grp of [[2, 3, 4], [6, 7, 8], [27, 28], [29, 30], [34, 35]]) {
   SHOTS.splice(i0, grp.length, { ...a1, keysF: d => parts.flatMap((p, k) => { const t0 = starts[k] - a1.at, ks = p.keysF(Math.max(0.6, durs[k] - (k ? GLIDE : 0))); return ks.map(q => [t0 + (k ? GLIDE : 0) + q[0] - (k ? 0 : 0), q[1], q[2], q[3]]); }),
     update(s, p, t, T) { let k = starts.length - 1; while (k > 0 && T < starts[k]) k--; const tl = T - starts[k]; parts[k].update(s, tl / durs[k], tl, T); }, pull: Math.max(...parts.map(q => q.pull ?? 1.5)), fg: parts.find(q => q.fg)?.fg, roll: parts.find(q => q.roll)?.roll, topdown: parts.some(q => q.topdown), tight: true });
 }
+SHOTS.forEach((s, i) => { s.cut = i % 5 === 3; });   // about one join in five is a hard cut, the rest are short cross-dissolves
 SHOTS.forEach((s, i) => { s.start = s.at; s.dur = Math.max(0.3, (SHOTS[i + 1]?.at ?? DURATION) - s.at); s.keys = s.keysF(s.dur); if (!s.tight) { const Z = s.zoom ?? 1.3; const B = SETB[s.set], R = WALLM[s.set] && ROOMB[s.set], cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v)); const YAWS = [0, -62, 48, 75, -40, 70, -75, 35, -70, 20], yw0 = YAWS[i % YAWS.length], yaw = (!R ? yw0 * 0.25 : Math.abs(yw0) > 100 && s.usesPhone ? yw0 * 0.4 : yw0) * Math.PI / 180, cy = Math.cos(yaw), sy = Math.sin(yaw);   // the camera goes round the subject (sides, three-quarter, reverse), not only from the front
     s.keys = s.keys.map(([t, p, l, f]) => { const q = [l[0] + (p[0] - l[0]) * Z, l[1] + (p[1] - l[1]) * Z, l[2] + (p[2] - l[2]) * Z]; { const dx = q[0] - l[0], dz = q[2] - l[2]; q[0] = l[0] + dx * cy + dz * sy; q[2] = l[2] - dx * sy + dz * cy; }
       if (R) return [t, [cl(q[0], R[0] + 1.7, R[1] - 1.7), cl(q[1], 0.7, 3.2), cl(q[2], R[2] + 1.7, R[3] - 1.7)], l, Math.min(68, f * (Z > 1.5 ? 1.6 : 1.35))];   // always inside the walls and under the ceiling
@@ -1586,7 +1592,7 @@ function seek(T) {
   mixMat.uniforms.k.value = b >= 0 ? k : 0;
   mixMat.uniforms.flash.value = s.flash ? clamp01(s.flash((T - s.start) / s.dur)) : 0;
   { // every join is a whip pan: the picture smears along the pan direction as the shot ends and clears as the next one starts, so the cut is hidden inside camera motion
-    const W = 0.13, toNext = SHOTS[i + 1] ? SHOTS[i + 1].start - T : 9, fromStart = i > 0 ? T - s.start : 9, d = Math.min(toNext, fromStart), j = toNext < fromStart ? i + 1 : i;
+    const W = 1e-6, toNext = SHOTS[i + 1] ? SHOTS[i + 1].start - T : 9, fromStart = i > 0 ? T - s.start : 9, d = Math.min(toNext, fromStart), j = toNext < fromStart ? i + 1 : i;
     const w = clamp01(1 - d / W); mixMat.uniforms.whip.value = w * w * (3 - 2 * w);
     mixMat.uniforms.wdir.value.set(j % 2 ? 1 : -1, j % 3 === 0 ? 0.18 : -0.08);
     mixMat.uniforms.tilt.value = 0;
