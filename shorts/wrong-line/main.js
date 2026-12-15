@@ -480,10 +480,10 @@ const SKY = { morning: skyTex('morning'), night: skyTex('night') };
 // lighting moods shared by the three rooms: a sun or a moon through the window, a sky/ground fill, the tint the cut-out figures get, the grade of the picture
 const MOOD = {
   golden: { sun: ['#ffae55', 4.0, [-5, 6.2, -15]], sky: '#ffeccf', gnd: '#d9a070', hemi: 1.05, env: 0.85, exp: 1.1, tint: '#fff0d8', bgsky: 'morning', skyK: 1.5, practical: 0, gain: [1.07, 1.0, 0.9], lift: 0.06, shaft: ['#ffc070', 0.45] },
-  store: { sun: ['#ffe9c2', 2.6, [-4, 9, 12]], sky: '#fff0d6', gnd: '#f0d79a', hemi: 1.2, env: 0.4, exp: 0.84, tint: '#fff6e6', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [1.06, 1.02, 0.95], lift: 0.008, sat: 1.2, bloomT: 3.2, shaft: ['#ffffff', 0] },
+  store: { sun: ['#ffe9c2', 2.6, [-4, 9, 12]], sky: '#fff0d6', gnd: '#f0d79a', hemi: 1.1, env: 0.4, exp: 0.78, tint: '#fff6e6', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [1.06, 1.02, 0.95], lift: 0.02, sat: 1.12, bloomT: 3.2, shaft: ['#ffffff', 0] },
   cool: { sun: ['#dfeeff', 2.4, [-4, 9, 12]], sky: '#e6f4ff', gnd: '#a9c7e0', hemi: 1.3, env: 0.4, exp: 0.95, tint: '#f2f8ff', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [0.95, 1.0, 1.1], lift: 0.008, sat: 1.3, bloomT: 3.2, shaft: ['#ffffff', 0] },
   alarm: { sun: ['#ffd9c8', 2.4, [-4, 9, 12]], sky: '#ffd9d0', gnd: '#e0a090', hemi: 1.3, env: 0.4, exp: 0.98, tint: '#fff0ea', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [1.15, 0.92, 0.88], lift: 0.008, sat: 1.35, bloomT: 3.2, shaft: ['#ffffff', 0] },
-  dusk: { sun: ['#ff9a5a', 3.0, [8, 5, 10]], sky: '#c9a0e0', gnd: '#5a3a6a', hemi: 1.1, env: 0.5, exp: 1.0, tint: '#ffe8f0', bgsky: 'night', skyK: 1.2, practical: 1, gain: [1.05, 0.96, 1.08], lift: 0.04, sat: 1.4, bloomT: 2.6, shaft: ['#ffffff', 0] },
+  dusk: { sun: ['#ff9a5a', 3.0, [8, 5, 10]], sky: '#c9a0e0', gnd: '#5a3a6a', hemi: 0.8, env: 0.3, exp: 0.66, tint: '#ffe8f0', bgsky: 'night', skyK: 1.2, practical: 1, gain: [1.05, 0.96, 1.08], lift: 0.04, sat: 1.4, bloomT: 2.6, shaft: ['#ffffff', 0] },
   overcast: { sun: ['#dfe8ff', 2.0, [-5, 6.2, -15]], sky: '#dfe8f5', gnd: '#9aa0a8', hemi: 1.3, env: 0.8, exp: 1.15, tint: '#eef2ff', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [0.97, 1.0, 1.05], lift: 0.05, shaft: ['#dfe8ff', 0.15] },
   night: { sun: ['#86a4ff', 3.0, [6, 9, -14]], sky: '#6a84d0', gnd: '#34406a', hemi: 1.5, env: 0.5, exp: 1.6, tint: '#e2e6f6', bgsky: 'night', skyK: 1.4, practical: 1, gain: [0.94, 0.99, 1.1], lift: 0.035, shaft: ['#8aa8ff', 0.7] },
   cctv: { sun: ['#ffffff', 0, [0, 8, -10]], sky: '#d8dde0', gnd: '#8a8f92', hemi: 2.3, env: 0.4, exp: 1.3, tint: '#ffffff', bgsky: 'night', skyK: 1.0, practical: 0, gain: [1, 1, 1], lift: 0.04, shaft: ['#ffffff', 0] },
@@ -1490,7 +1490,7 @@ SHOTS.push(planShot(25, 27, [[4.0, 3.2], [4.0, 4.2], [-2.6, 4.2], [-2.6, 1.6]], 
 // prop inserts and the car park: the references cut to a close-up of the idea (or a new place) instead of staying in one room
 const insertShot = (line, kind, bg, floor, cam, fn, ex = {}) => S(line, 0, 'insert', 'store', cam, (s, p, t, T) => { s.show(kind, bg, floor); fn(s, p, t, T); }, { pull: 1, ...ex });
 for (const l of [0, 1, 5, 9, 10, 21, 36, 37]) SHOTS.splice(SHOTS.findIndex(s => Math.abs(s.at - A(l, 0)) < 1e-6), 1);
-SHOTS.push(S(0, 0, 'lot', 'dusk', d => RIG.crane([0, 2.2, 1], { az: -16, d: 13, h0: 1.4, h1: 6.5, fov: 46, dur: d }), (s, p, t, T, c) => { walkBetween(c.hero, t, [-5.5, 6.5], [-1.6, -1.2], 0.3, 6.2, 'smile'); }, { place: 'THE GUY WHO ALWAYS PICKS THE WRONG LINE', pull: 1 }));
+SHOTS.push(S(0, 0, 'lot', 'dusk', d => CH([[0, [0, 2.2, 1], -16, 19, 2.0, 52], [0.09, [0, 2.2, 1], -16, 13.5, 2.4, 46], [1, [0, 2.2, 1], -16, 12, 6.5, 44]])(d), (s, p, t, T, c) => { walkBetween(c.hero, t, [-5.5, 6.5], [-1.6, -1.2], 0.3, 6.2, 'smile'); }, { place: 'THE GUY WHO ALWAYS PICKS THE WRONG LINE', pull: 1 }));
 SHOTS.push(insertShot(5, 'lamp', '#e24a3b', '#ffe0d0', d => RIG.orbit([0, 2.9, 0], { az0: -30, az1: 20, d: 13, h: 3.0, fov: 40, dur: d }), (s, p, t) => { s.bulb.material.emissiveIntensity = t % 0.5 < 0.25 ? 3 : 0.8; }));
 SHOTS.push(insertShot(9, 'coupons', '#ffd23a', '#fff1d0', d => RIG.push([0, 1.3, 0], { az: 20, arc: -50, d0: 10, d1: 6, h0: 3.4, h1: 2.4, fov0: 40, fov1: 34, dur: d }), (s, p, t, T) => { s.fly.forEach((q, i) => { const k = (T * 0.7 + i * 0.5) % 3; q.position.set(Math.sin(T * 1.3 + i * 2) * 2.2, 1.6 + k * 1.1, Math.cos(T * 1.1 + i * 3) * 1.4); q.rotation.set(T * 1.5 + i, T + i * 2, T * 0.7); }); }));
 SHOTS.push(insertShot(21, 'kiosk', '#e24a3b', '#ffe0d0', d => RIG.push([0, 2.6, 0.7], { az: 8, d0: 15, d1: 10, h0: 3.4, h1: 3.0, fov0: 40, fov1: 36, dur: d }), (s) => { SCR(s.kscr, ['PLEASE WAIT', 'FOR AN', 'ATTENDANT'], '#b3261e', '#fff', true); }, { dof: 0.15 }));
@@ -1571,7 +1571,7 @@ function drawCaption(T) {
 function holdT(T) {
   const i = shotAt(T), s = SHOTS[i], t = T - s.start;
   if (T > DURATION - 0.55) return DURATION - 0.55;   // the last picture settles and stays
-  if (i % 2 === 0 && s.dur > 2.4 && T > s.start + s.dur - 0.45) return s.start + s.dur - 0.45;   // late stills: camera and figures rest for a moment before the join
+  if (i > 0 && i % 3 !== 2 && s.dur > 2.0 && T > s.start + s.dur - 0.45) return s.start + s.dur - 0.45;   // late stills: camera and figures rest for a moment before the join
   // 24 new pictures a second in the 30 fps file, like the references: every fifth frame repeats the one before
   // (the repeat sits on the frame a 24 fps resampling skips, so the motion stays continuous on that grid)
   const f = Math.round(T * 30);
