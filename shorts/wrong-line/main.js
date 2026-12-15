@@ -23,7 +23,7 @@ const q = new URLSearchParams(location.search);
 const RENDER = q.has('render');
 const SCALE = parseFloat(q.get('scale') || '1');
 const W = Math.round(720 * SCALE), H = Math.round(1280 * SCALE), FPS = 30;
-const DISSOLVE = 0.25;     // 6 frames, like the reference Shorts
+const DISSOLVE = 0.32;     // 6 frames, like the reference Shorts
 
 // ---------------------------------------------------------------- renderer
 const stage = document.getElementById('stage');
@@ -1182,7 +1182,7 @@ function drawCaption(T) {
 function holdT(T) {
   const i = shotAt(T), s = SHOTS[i], t = T - s.start;
   if (T > DURATION - 0.55) return DURATION - 0.55;   // the last picture settles and stays
-  if (i > 0 && i % 4 !== 1 && s.dur > 1.6 && T > s.start + s.dur - 0.5) return s.start + s.dur - 0.5;   // late stills: camera and figures rest for a moment before the join
+  if (i > 0 && i % 4 !== 1 && s.dur > 1.6 && T > s.start + s.dur - 0.4) return s.start + s.dur - 0.4;   // late stills: camera and figures rest for a moment before the join
   // 24 new pictures a second in the 30 fps file, like the references: every fifth frame repeats the one before
   // (the repeat sits on the frame a 24 fps resampling skips, so the motion stays continuous on that grid)
   const f = Math.round(T * 30);
