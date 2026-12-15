@@ -96,3 +96,7 @@
 ## v0.6.2
 - Removed the unused five-minutes sets and 43 MB of assets/models from wrong-line (zip 46 MB -> 8.7 MB). Check zip size before upload.
 - Cart hands x +-0.62 (arms no longer cross), kiosk insert d 9->7.
+
+## v0.6.3
+- Probe: camera ended outside the back wall in the shot-22 long take (grey frame). Always probe camera inside set bounds and figure-camera distance (pen.mjs idea: seek every 0.2 s, list visible cast, flag < 0.75).
+- Probe found no figure-figure interpenetration; the 0.3 m camera passes are overhead (h 4.3) in the topdown shot.
