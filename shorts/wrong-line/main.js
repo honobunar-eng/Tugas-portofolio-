@@ -480,7 +480,7 @@ const SKY = { morning: skyTex('morning'), night: skyTex('night') };
 // lighting moods shared by the three rooms: a sun or a moon through the window, a sky/ground fill, the tint the cut-out figures get, the grade of the picture
 const MOOD = {
   golden: { sun: ['#ffae55', 4.0, [-5, 6.2, -15]], sky: '#ffeccf', gnd: '#d9a070', hemi: 1.05, env: 0.85, exp: 1.1, tint: '#fff0d8', bgsky: 'morning', skyK: 1.5, practical: 0, gain: [1.07, 1.0, 0.9], lift: 0.06, shaft: ['#ffc070', 0.45] },
-  store: { sun: ['#ffe9c2', 2.6, [-4, 9, 12]], sky: '#fff0d6', gnd: '#f0d79a', hemi: 1.3, env: 0.4, exp: 0.98, tint: '#fff6e6', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [1.06, 1.02, 0.95], lift: 0.008, sat: 1.32, bloomT: 3.2, shaft: ['#ffffff', 0] },
+  store: { sun: ['#ffe9c2', 2.6, [-4, 9, 12]], sky: '#fff0d6', gnd: '#f0d79a', hemi: 1.3, env: 0.4, exp: 0.9, tint: '#fff6e6', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [1.06, 1.02, 0.95], lift: 0.008, sat: 1.2, bloomT: 3.2, shaft: ['#ffffff', 0] },
   cool: { sun: ['#dfeeff', 2.4, [-4, 9, 12]], sky: '#e6f4ff', gnd: '#a9c7e0', hemi: 1.3, env: 0.4, exp: 0.95, tint: '#f2f8ff', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [0.95, 1.0, 1.1], lift: 0.008, sat: 1.3, bloomT: 3.2, shaft: ['#ffffff', 0] },
   alarm: { sun: ['#ffd9c8', 2.4, [-4, 9, 12]], sky: '#ffd9d0', gnd: '#e0a090', hemi: 1.3, env: 0.4, exp: 0.98, tint: '#fff0ea', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [1.15, 0.92, 0.88], lift: 0.008, sat: 1.35, bloomT: 3.2, shaft: ['#ffffff', 0] },
   dusk: { sun: ['#ff9a5a', 3.0, [8, 5, 10]], sky: '#c9a0e0', gnd: '#5a3a6a', hemi: 1.1, env: 0.5, exp: 1.0, tint: '#ffe8f0', bgsky: 'night', skyK: 1.2, practical: 1, gain: [1.05, 0.96, 1.08], lift: 0.04, sat: 1.4, bloomT: 2.6, shaft: ['#ffffff', 0] },
@@ -1491,13 +1491,28 @@ SHOTS.push(insertShot(21, 'kiosk', '#e24a3b', '#ffe0d0', d => RIG.push([0, 2.6, 
 SHOTS.push(insertShot(36, 'register', '#d63a2f', '#ffd9d0', d => RIG.dollyZoom([0, 2.1, 0], { az: -14, d0: 4.2, d1: 8.5, h: 2.4, fov0: 44, dur: d }), (s, p, t, T) => { SCR(s.rscr, t < 1.6 ? ['ERROR', 'FROZEN'] : ['PLEASE WAIT', 'FOR AN', 'ATTENDANT'], '#7a1a14', '#fff', true); }, { dof: 0.1 }));
 for (const l of [17, 18, 19, 20, 22, 23]) (SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6) ?? {}).mood = 'cool';   // the self-checkout corner is lit cold
 for (const l of [34, 35]) (SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6) ?? {}).mood = 'alarm';
+
+// four real long takes: the same people stay on screen while the camera travels through several framings (the references' long takes), instead of fused sentence shots whose casts pop in and out
+for (const l of [14, 15, 16, 17, 18, 19, 22, 23, 24, 31, 32, 33]) SHOTS.splice(SHOTS.findIndex(s => Math.abs(s.at - A(l, 0)) < 1e-6), 1);
+const LT = (line, cam, fn, ex = {}) => S(line, 0, 'supermarket', 'store', cam, (s, p, t, T, c) => { for (const k of 'ABC') LAMP(s.dyn['lamp' + k], '#2fd56b'); fn(s, p, t, T, c); }, { pull: 1, ...ex });
+SHOTS.push(LT(14, d => CH([[0, ctr(LX.B + 1, QZ(1)), -22, 7.5, 2.3, 40], [0.3, ctr(LX.C, QZ(1)), 25, 6.5, 2.2, 38], [0.62, ctr(LX.C + 1.2, QZ(2)), -15, 6, 2.4, 36], [1, ctr(LX.C, QZ(2), 2.7), -8, 3.8, 2.2, 32]])(d), (s, p, t, T, c) => {
+  walkBetween(c.hero, t, [LX.B, QZ(1)], [LX.C, QZ(2)], 0.2, 1.9, t > 5.4 ? 'shock' : 'determined', t > 5.4 ? { arms: [{ a: 2.2, e: 0.7 }, { a: 2.2, e: 0.7 }] } : {}); if (t < 5.4) pushCart(s, c.hero);
+  cashier(c, 'B', t, 'neutral'); stand(c.b1, LX.B, QZ(0), t, 'smile'); cashier(c, 'C', t, t > 5 ? 'worried' : 'smile'); BELT(s, 'C', 4); LAMP(s.dyn.lampA, '#ff3b2f');
+  const k = ramp(t, 3.6, 6.4); stand(c.c1, LX.C, QZ(0), t, t < 3.6 ? 'neutral' : 'shock', { arms: t < 3.6 ? undefined : [{ a: 0.3, e: 0.3 }, { a: 1.5, e: 0.2 }] }); const cm = s.mov.cartC; cm.visible = true; cm.position.set(LX.C + 0.7 + k * 2.4, 0, QZ(0) + 0.2 + k * 5.2); cm.rotation.y = 0.5; stand(c.c2, LX.C, QZ(1), t, 'lidded'); }));
+SHOTS.push(LT(17, d => CH([[0, ctr(LX.C, QZ(2), 2.5), -10, 4.4, 2.3, 36], [0.28, ctr(KX[0], 1.0, 1.8), 14, 8.5, 2.5, 40], [0.58, ctr(KX[0] - 1.3, 2.0, 1.6), 18, 5.5, 2.0, 34], [1, ctr(KX[1] - 1.5, 2.2, 2.2), 25, 5.8, 2.0, 34]])(d), (s, p, t, T, c) => {
+  walkBetween(c.hero, t, [LX.C, QZ(2)], [KX[1] - 1.5, 2.4], 2.4, 6.4, t < 2.4 ? 'lidded' : 'happy', t < 2.4 ? { dir: 1 } : {}); pushCart(s, c.hero);
+  stand(c.k1, KX[0] - 1.3, 2.0, t, 'neutral', { arms: [{ a: 0.3, e: 0.3 }, { a: 1.2, e: 1.0 }] }); s.mov.basket.visible = true; s.mov.basket.position.set(KX[0] - 1.3, 0, 1.0); SCR(s.dyn.kscr0, ['SCAN ITEM'], '#14522c', '#d7ffe3', true); SCR(s.dyn.kscr1, ['WELCOME'], '#14522c', '#d7ffe3', true); }, { mood: 'cool' }));
+SHOTS.push(LT(22, d => CH([[0, ctr(KX[1] - 1.5, 1.9, 1.9), 30, 4.2, 1.9, 36], [0.34, ctr(8.4, 3.4, 1.4), -20, 7, 2.2, 36], [0.66, ctr(KX[1] - 1.5, 1.8, 1.8), 25, 6, 2.0, 36], [1, ctr(-2, 2.0, 1.7), 20, 15, 2.6, 40]])(d), (s, p, t, T, c) => {
+  stand(c.hero, KX[1] - 1.5, 1.8, t, t < 5.4 ? (t < 2.6 ? 'worried' : 'lidded') : 'shock', { dir: t < 2.6 ? Math.sin(t * 3) * 0.9 : t < 5.4 ? 0.5 : -0.9 }); cashier(c, 'A', t, 'lidded'); SCR(s.dyn.kscr1, ['PLEASE WAIT', 'FOR AN', 'ATTENDANT'], '#b3261e', '#fff', true); }, { mood: 'cool' }));
+SHOTS.push(LT(31, d => CH([[0, ctr(LX.A, 3.6, 2.7), 18, 3.6, 2.0, 30], [0.45, ctr(LX.A, 3.5, 2.5), -30, 4.2, 1.9, 32], [1, ctr(LX.A + 0.4, 1.4, 1.5), -22, 6, 2.2, 36]])(d), (s, p, t, T, c) => {
+  stand(c.hero, LX.A, 3.3, t, t < 1.8 ? 'smile' : 'happy'); pushCart(s, c.hero); if (t > 2.2) reach(c.hero, 1, [LX.A + 0.25, 1.35 - 0.1 * Math.sin(t * 6)]); cashier(c, 'A', t, 'smile'); const n = Math.min(8, Math.max(0, Math.floor((t - 2.4) * 3))); for (let i = 0; i < n; i++) { const b = s.items[i]; b.visible = true; b.position.set(LX.A - 0.2 + (i % 2) * 0.35, 1.05, 0.1 + i * 0.3); } }));
 SHOTS.forEach(s => { s.tight = true; }); for (const l of [4, 16, 21, 27, 29, 30, 31, 32, 36]) (SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6) ?? {}).pull = 1;   // deliberate close-ups; every other shot is pulled back to show the world
 for (const [l, fg] of [[5, [0.5, -0.32]], [9, [-0.52, -0.3]], [12, [0.48, 0.28, -0.3]], [14, [-0.5, -0.34]], [19, [0.5, -0.3]], [22, [-0.48, -0.3, 0.5]], [25, [0.5, -0.34]], [28, [-0.5, -0.3]], [33, [0.5, -0.32]]]) (SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6) ?? {}).fg = fg;   // out-of-focus foreground, the reference's depth cue
 for (const [l, r] of [[6, 0.07], [11, -0.06], [17, 0.08], [24, -0.07], [29, 0.05]]) (SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6) ?? {}).roll = p => r * Math.sin(p * 3);
 for (const l of [3]) (SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6) ?? {}).topdown = true;   // the cameras of this film are authored: no automatic pull-back, clamp or yaw
 SHOTS.sort((a, b) => a.at - b.at);
 // long takes: the reference holds 10-22 shots a minute and lets the camera travel through several framings. Neighbouring sentence shots are fused: the camera of the first runs on, a slow glide carries it to the framing of the next, the acting of each part stays its own.
-for (const grp of [[2, 3, 4], [6, 7, 8], [14, 15, 16], [17, 18, 19], [22, 23, 24], [27, 28], [29, 30], [31, 32, 33], [34, 35]]) {
+for (const grp of [[2, 3, 4], [6, 7, 8], [27, 28], [29, 30], [34, 35]]) {
   const i0 = SHOTS.findIndex(s => Math.abs(s.at - A(grp[0], 0)) < 1e-6); if (i0 < 0 || grp.length < 2) continue;
   const parts = grp.map((l, k) => SHOTS[i0 + k]); if (parts.some((p, k) => !p || Math.abs(p.at - A(grp[k], 0)) > 1e-6)) continue;
   const end = SHOTS[i0 + grp.length]?.at ?? DURATION, a1 = parts[0], GLIDE = 1.6, starts = parts.map(p => p.at), durs = parts.map((p, k) => (parts[k + 1]?.at ?? end) - p.at);
