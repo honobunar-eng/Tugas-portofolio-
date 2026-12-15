@@ -480,9 +480,9 @@ const SKY = { morning: skyTex('morning'), night: skyTex('night') };
 // lighting moods shared by the three rooms: a sun or a moon through the window, a sky/ground fill, the tint the cut-out figures get, the grade of the picture
 const MOOD = {
   golden: { sun: ['#ffae55', 4.0, [-5, 6.2, -15]], sky: '#ffeccf', gnd: '#d9a070', hemi: 1.05, env: 0.85, exp: 1.1, tint: '#fff0d8', bgsky: 'morning', skyK: 1.5, practical: 0, gain: [1.07, 1.0, 0.9], lift: 0.06, shaft: ['#ffc070', 0.45] },
-  store: { sun: ['#ffe9c2', 2.6, [-4, 9, 12]], sky: '#fff0d6', gnd: '#f0d79a', hemi: 1.9, env: 1.0, exp: 1.2, tint: '#fff6e6', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [1.06, 1.02, 0.95], lift: 0.035, sat: 1.32, bloomT: 3.2, shaft: ['#ffffff', 0] },
-  cool: { sun: ['#dfeeff', 2.4, [-4, 9, 12]], sky: '#e6f4ff', gnd: '#a9c7e0', hemi: 1.9, env: 1.0, exp: 1.15, tint: '#f2f8ff', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [0.95, 1.0, 1.1], lift: 0.04, sat: 1.3, bloomT: 3.2, shaft: ['#ffffff', 0] },
-  alarm: { sun: ['#ffd9c8', 2.4, [-4, 9, 12]], sky: '#ffd9d0', gnd: '#e0a090', hemi: 1.8, env: 1.0, exp: 1.2, tint: '#fff0ea', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [1.15, 0.92, 0.88], lift: 0.04, sat: 1.35, bloomT: 3.2, shaft: ['#ffffff', 0] },
+  store: { sun: ['#ffe9c2', 2.6, [-4, 9, 12]], sky: '#fff0d6', gnd: '#f0d79a', hemi: 1.3, env: 0.4, exp: 0.98, tint: '#fff6e6', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [1.06, 1.02, 0.95], lift: 0.008, sat: 1.32, bloomT: 3.2, shaft: ['#ffffff', 0] },
+  cool: { sun: ['#dfeeff', 2.4, [-4, 9, 12]], sky: '#e6f4ff', gnd: '#a9c7e0', hemi: 1.3, env: 0.4, exp: 0.95, tint: '#f2f8ff', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [0.95, 1.0, 1.1], lift: 0.008, sat: 1.3, bloomT: 3.2, shaft: ['#ffffff', 0] },
+  alarm: { sun: ['#ffd9c8', 2.4, [-4, 9, 12]], sky: '#ffd9d0', gnd: '#e0a090', hemi: 1.3, env: 0.4, exp: 0.98, tint: '#fff0ea', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [1.15, 0.92, 0.88], lift: 0.008, sat: 1.35, bloomT: 3.2, shaft: ['#ffffff', 0] },
   dusk: { sun: ['#ff9a5a', 3.0, [8, 5, 10]], sky: '#c9a0e0', gnd: '#5a3a6a', hemi: 1.1, env: 0.5, exp: 1.0, tint: '#ffe8f0', bgsky: 'night', skyK: 1.2, practical: 1, gain: [1.05, 0.96, 1.08], lift: 0.04, sat: 1.4, bloomT: 2.6, shaft: ['#ffffff', 0] },
   overcast: { sun: ['#dfe8ff', 2.0, [-5, 6.2, -15]], sky: '#dfe8f5', gnd: '#9aa0a8', hemi: 1.3, env: 0.8, exp: 1.15, tint: '#eef2ff', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [0.97, 1.0, 1.05], lift: 0.05, shaft: ['#dfe8ff', 0.15] },
   night: { sun: ['#86a4ff', 3.0, [6, 9, -14]], sky: '#6a84d0', gnd: '#34406a', hemi: 1.5, env: 0.5, exp: 1.6, tint: '#e2e6f6', bgsky: 'night', skyK: 1.4, practical: 1, gain: [0.94, 0.99, 1.1], lift: 0.035, shaft: ['#8aa8ff', 0.7] },
@@ -1497,10 +1497,10 @@ for (const [l, r] of [[6, 0.07], [11, -0.06], [17, 0.08], [24, -0.07], [29, 0.05
 for (const l of [3]) (SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6) ?? {}).topdown = true;   // the cameras of this film are authored: no automatic pull-back, clamp or yaw
 SHOTS.sort((a, b) => a.at - b.at);
 // long takes: the reference holds 10-22 shots a minute and lets the camera travel through several framings. Neighbouring sentence shots are fused: the camera of the first runs on, a slow glide carries it to the framing of the next, the acting of each part stays its own.
-for (const grp of [[2, 3], [6, 7, 8], [14, 15], [17, 18, 19], [22, 23], [27, 28], [29, 30], [31, 32, 33], [34, 35]]) {
+for (const grp of [[2, 3, 4], [6, 7, 8], [14, 15, 16], [17, 18, 19], [22, 23, 24], [27, 28], [29, 30], [31, 32, 33], [34, 35]]) {
   const i0 = SHOTS.findIndex(s => Math.abs(s.at - A(grp[0], 0)) < 1e-6); if (i0 < 0 || grp.length < 2) continue;
   const parts = grp.map((l, k) => SHOTS[i0 + k]); if (parts.some((p, k) => !p || Math.abs(p.at - A(grp[k], 0)) > 1e-6)) continue;
-  const end = SHOTS[i0 + grp.length]?.at ?? DURATION, a1 = parts[0], GLIDE = 0.9, starts = parts.map(p => p.at), durs = parts.map((p, k) => (parts[k + 1]?.at ?? end) - p.at);
+  const end = SHOTS[i0 + grp.length]?.at ?? DURATION, a1 = parts[0], GLIDE = 1.6, starts = parts.map(p => p.at), durs = parts.map((p, k) => (parts[k + 1]?.at ?? end) - p.at);
   SHOTS.splice(i0, grp.length, { ...a1, keysF: d => parts.flatMap((p, k) => { const t0 = starts[k] - a1.at, ks = p.keysF(Math.max(0.6, durs[k] - (k ? GLIDE : 0))); return ks.map(q => [t0 + (k ? GLIDE : 0) + q[0] - (k ? 0 : 0), q[1], q[2], q[3]]); }),
     update(s, p, t, T) { let k = starts.length - 1; while (k > 0 && T < starts[k]) k--; const tl = T - starts[k]; parts[k].update(s, tl / durs[k], tl, T); }, pull: Math.max(...parts.map(q => q.pull ?? 1.5)), fg: parts.find(q => q.fg)?.fg, roll: parts.find(q => q.roll)?.roll, topdown: parts.some(q => q.topdown), tight: true });
 }
