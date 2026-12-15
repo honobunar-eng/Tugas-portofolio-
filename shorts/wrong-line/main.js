@@ -481,6 +481,7 @@ const MOOD = {
   store: { sun: ['#ffe9c2', 2.6, [-4, 9, 12]], sky: '#fff0d6', gnd: '#f0d79a', hemi: 1.1, env: 0.4, exp: 0.78, tint: '#fff6e6', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [1.06, 1.02, 0.95], lift: 0.02, sat: 1.12, bloomT: 3.2, shaft: ['#ffffff', 0] },
   cool: { sun: ['#dfeeff', 2.4, [-4, 9, 12]], sky: '#e6f4ff', gnd: '#a9c7e0', hemi: 1.3, env: 0.4, exp: 0.95, tint: '#f2f8ff', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [0.95, 1.0, 1.1], lift: 0.008, sat: 1.3, bloomT: 3.2, shaft: ['#ffffff', 0] },
   alarm: { sun: ['#ffd9c8', 2.4, [-4, 9, 12]], sky: '#ffd9d0', gnd: '#e0a090', hemi: 1.3, env: 0.4, exp: 0.98, tint: '#fff0ea', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [1.15, 0.92, 0.88], lift: 0.008, sat: 1.35, bloomT: 3.2, shaft: ['#ffffff', 0] },
+  dim: { sun: ['#ffd9c8', 2.4, [-4, 9, 12]], sky: '#ffd9d0', gnd: '#e0a090', hemi: 0.55, env: 0.4, exp: 0.42, tint: '#fff0ea', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [1.15, 0.92, 0.88], lift: 0.008, sat: 1.35, bloomT: 3.2, shaft: ['#ffffff', 0] },
   dusk: { sun: ['#ff9a5a', 3.0, [8, 5, 10]], sky: '#c9a0e0', gnd: '#5a3a6a', hemi: 0.8, env: 0.3, exp: 0.66, tint: '#ffe8f0', bgsky: 'night', skyK: 1.2, practical: 1, gain: [1.05, 0.96, 1.08], lift: 0.04, sat: 1.4, bloomT: 2.6, shaft: ['#ffffff', 0] },
   overcast: { sun: ['#dfe8ff', 2.0, [-5, 6.2, -15]], sky: '#dfe8f5', gnd: '#9aa0a8', hemi: 1.3, env: 0.8, exp: 1.15, tint: '#eef2ff', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [0.97, 1.0, 1.05], lift: 0.05, shaft: ['#dfe8ff', 0.15] },
   night: { sun: ['#86a4ff', 3.0, [6, 9, -14]], sky: '#6a84d0', gnd: '#34406a', hemi: 1.5, env: 0.5, exp: 1.6, tint: '#e2e6f6', bgsky: 'night', skyK: 1.4, practical: 1, gain: [0.94, 0.99, 1.1], lift: 0.035, shaft: ['#8aa8ff', 0.7] },
@@ -1049,8 +1050,8 @@ const SHOTS = [
   SM(0, 0, d => RIG.crane(ctr(0, 2), { az: -14, d: 13, h0: 1.8, h1: 5.2, fov: 44, dur: d }), (s, p, t, T, c) => { walkBetween(c.hero, t, [9, 7], [3.6, 6.4], 0, 2, 'smile'); pushCart(s, c.hero); cashier(c, 'A', t, 'neutral'); cashier(c, 'B', t, 'neutral'); cashier(c, 'C', t, 'neutral'); }, { place: 'THE GUY WHO ALWAYS PICKS THE WRONG LINE' }),
   SM(1, 0, d => RIG.track(ctr(7, 6.2), ctr(0, 5.4), { az: 18, d: 6.5, h: 1.6, lead: 0.4, fov: 38, dur: d }), (s, p, t, T, c) => { walkBetween(c.hero, t, [7, 6.2], [0.5, 5.6], 0, 2.7, 'determined', { lean: -0.05 }); pushCart(s, c.hero); cashier(c, 'A', t, 'neutral'); cashier(c, 'B', t, 'neutral'); cashier(c, 'C', t, 'neutral'); stand(c.a1, LX.A, QZ(0), t, 'neutral'); stand(c.b1, LX.B, QZ(0), t, 'neutral'); }),
   SM(2, 0, d => RIG.orbit(ctr(2.2, 5.6, 1.7), { az0: 30, az1: -25, d: 4.2, h: 1.8, fov: 34, dur: d }), (s, p, t, T, c) => { stand(c.hero, 2.2, 5.6, t, 'shrug', { arms: [{ a: 0.45, e: 1.7 }, { a: 0.45, e: 1.7 }] }); pushCart(s, c.hero); }),
-  SM(3, 0, d => RIG.push(ctr(LX.A, 4.6, 0.3), { az: 20, arc: -40, d0: 2.6, d1: 1.0, h0: 4.3, h1: 4.3, fov0: 62, fov1: 54, dur: d }), (s, p, t, T, c) => { cashier(c, 'A', t, 'neutral'); stand(c.a1, LX.A, QZ(0), t, 'neutral'); stand(c.a2, LX.A, QZ(1), t, 'lidded'); stand(c.a3, LX.A, QZ(2), t, 'neutral'); walkBetween(c.hero, t, [LX.A + 3.2, QZ(3) + 0.8], [LX.A, QZ(3)], 0, 1.4, 'smile'); pushCart(s, c.hero); BELT(s, 'A', 3); }),
-  SM(4, 0, d => RIG.hold(ctr(LX.A, QZ(3), 2.8), { az: -18, d: 3.4, h: 1.7, fov: 30, dur: d }), (s, p, t, T, c) => { stand(c.hero, LX.A, QZ(3), t, 'smug', { arms: [{ a: 0.3, e: 3.6 }, { a: 0.35, e: 3.15 }] }); stand(c.a3, LX.A, QZ(2), t, 'neutral'); }),
+  SM(3, 0, d => RIG.push(ctr(LX.A, 4.6, 0.3), { az: 20, arc: -25, d0: 3.4, d1: 2.4, h0: 4.3, h1: 4.3, fov0: 58, fov1: 52, dur: d }), (s, p, t, T, c) => { cashier(c, 'A', t, 'neutral'); stand(c.a1, LX.A, QZ(0), t, 'neutral'); stand(c.a2, LX.A, QZ(1), t, 'lidded'); stand(c.a3, LX.A, QZ(2), t, 'neutral'); walkBetween(c.hero, t, [LX.A + 3.2, QZ(3) + 0.8], [LX.A, QZ(3)], 0, 1.4, 'smile'); pushCart(s, c.hero); BELT(s, 'A', 3); }),
+  SM(4, 0, d => RIG.push(ctr(LX.A, QZ(3), 2.8), { az: -18, d0: 3.8, d1: 3.2, h0: 1.7, h1: 1.7, fov0: 30, fov1: 30, dur: d }), (s, p, t, T, c) => { stand(c.hero, LX.A, QZ(3), t, 'smug', { arms: [{ a: 0.3, e: 3.6 }, { a: 0.35, e: 3.15 }] }); stand(c.a3, LX.A, QZ(2), t, 'neutral'); }),
   SM(5, 0, d => RIG.push(ctr(LX.A + 1.15, -1.0, 1.8), { az: 14, d0: 7, d1: 4.2, h0: 2.6, h1: 2.0, fov0: 40, fov1: 34, dur: d }), (s, p, t, T, c) => { cashier(c, 'A', t, 'worried', { arms: [{ a: 0.3, e: 0.3 }, { a: 2.7, e: 0.4 }] }); LAMP(s.dyn.lampA, t % 0.5 < 0.25 ? '#ff3b2f' : '#661611'); stand(c.a1, LX.A, QZ(0), t, 'lidded'); stand(c.a2, LX.A, QZ(1), t, 'worried'); stand(c.a3, LX.A, QZ(2), t, 'neutral'); stand(c.hero, LX.A, QZ(3), t, 'neutral'); BELT(s, 'A', 3); SCR(s.dyn.scrA, ['PRICE', 'CHECK'], '#7a1a14', '#ffd9d4', true); }),
   SM(6, 0, d => RIG.reveal(ctr(LX.A, QZ(3)), ctr(LX.B, QZ(1)), { az: 28, d: 5.2, h: 1.9, fov: 36, dur: d }), (s, p, t, T, c) => { LAMP(s.dyn.lampA, '#ff3b2f'); stand(c.hero, LX.A, QZ(3), t, 'lidded', { dir: -0.9 }); stand(c.a3, LX.A, QZ(2), t, 'neutral'); cashier(c, 'B', t, 'neutral'); stand(c.b1, LX.B, QZ(0), t, 'neutral'); }),
   SM(7, 0, d => RIG.track(ctr(LX.B - 1.5, 2.2, 1.3), ctr(LX.B + 0.5, 1.8, 1.3), { az: -28, d: 4.6, h: 2.2, lead: 0.3, fov: 38, dur: d }), (s, p, t, T, c) => { cashier(c, 'B', t, 'smile', { arms: [{ a: 0.3, e: 0.3 }, { a: 1.2, e: 1.0 }] }); stand(c.b1, LX.B, QZ(0) - ramp(t, 0.2, 1.0) * 1.9 + 0.0, t, 'neutral'); BELT(s, 'B', 4); SCR(s.dyn.scrB, ['TOTAL', '24.90'], '#183d5c', '#9fe0ff', true); }),
@@ -1106,6 +1107,7 @@ SHOTS.push(insertShot(21, 'kiosk', '#e24a3b', '#ffe0d0', d => RIG.push([0, 2.6, 
 SHOTS.push(insertShot(36, 'register', '#d63a2f', '#ffd9d0', d => RIG.dollyZoom([0, 2.1, 0], { az: -14, d0: 4.2, d1: 8.5, h: 2.4, fov0: 44, dur: d }), (s, p, t, T) => { SCR(s.rscr, t < 1.6 ? ['ERROR', 'FROZEN'] : ['PLEASE WAIT', 'FOR AN', 'ATTENDANT'], '#7a1a14', '#fff', true); }, { dof: 0.1 }));
 for (const l of [17, 18, 19, 20, 22, 23]) (SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6) ?? {}).mood = 'cool';   // the self-checkout corner is lit cold
 for (const l of [34, 35]) (SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6) ?? {}).mood = 'alarm';
+for (const l of [36]) (SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6) ?? {}).mood = 'dim';
 
 // four real long takes: the same people stay on screen while the camera travels through several framings (the references' long takes), instead of fused sentence shots whose casts pop in and out
 for (const l of [14, 15, 16, 17, 18, 19, 22, 23, 24, 31, 32, 33]) SHOTS.splice(SHOTS.findIndex(s => Math.abs(s.at - A(l, 0)) < 1e-6), 1);
@@ -1127,7 +1129,7 @@ for (const [l, r] of [[6, 0.07], [11, -0.06], [17, 0.08], [24, -0.07], [29, 0.05
 for (const l of [3]) (SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6) ?? {}).topdown = true;   // the cameras of this film are authored: no automatic pull-back, clamp or yaw
 SHOTS.sort((a, b) => a.at - b.at);
 // long takes: the reference holds 10-22 shots a minute and lets the camera travel through several framings. Neighbouring sentence shots are fused: the camera of the first runs on, a slow glide carries it to the framing of the next, the acting of each part stays its own.
-for (const grp of [[2, 3, 4], [6, 7, 8], [27, 28], [29, 30], [34, 35]]) {
+for (const grp of [[2, 3, 4], [6, 7, 8], [25, 26], [27, 28], [29, 30], [34, 35]]) {
   const i0 = SHOTS.findIndex(s => Math.abs(s.at - A(grp[0], 0)) < 1e-6); if (i0 < 0 || grp.length < 2) continue;
   const parts = grp.map((l, k) => SHOTS[i0 + k]); if (parts.some((p, k) => !p || Math.abs(p.at - A(grp[k], 0)) > 1e-6)) continue;
   const end = SHOTS[i0 + grp.length]?.at ?? DURATION, a1 = parts[0], GLIDE = 1.6, starts = parts.map(p => p.at), durs = parts.map((p, k) => (parts[k + 1]?.at ?? end) - p.at);
@@ -1180,7 +1182,7 @@ function drawCaption(T) {
 function holdT(T) {
   const i = shotAt(T), s = SHOTS[i], t = T - s.start;
   if (T > DURATION - 0.55) return DURATION - 0.55;   // the last picture settles and stays
-  if (i > 0 && i % 3 !== 2 && s.dur > 2.0 && T > s.start + s.dur - 0.45) return s.start + s.dur - 0.45;   // late stills: camera and figures rest for a moment before the join
+  if (i > 0 && i % 4 !== 1 && s.dur > 1.6 && T > s.start + s.dur - 0.5) return s.start + s.dur - 0.5;   // late stills: camera and figures rest for a moment before the join
   // 24 new pictures a second in the 30 fps file, like the references: every fifth frame repeats the one before
   // (the repeat sits on the frame a 24 fps resampling skips, so the motion stays continuous on that grid)
   const f = Math.round(T * 30);
