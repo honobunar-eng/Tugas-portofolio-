@@ -84,7 +84,7 @@ const mixMat = new THREE.ShaderMaterial({
       float ty = max(tilt * smoothstep(.12, .5, abs(vUv.y - .5)), dof * smoothstep(.1, .38, abs(vUv.y - dofY)));   // tilt-shift: the picture goes soft toward the top and bottom edges (aerial shots read as a miniature)
       if (whip > .001 || ty > .01) {
         vec4 m = vec4(0.);
-        for (int j = 0; j < 20; j++) { float f = float(j) / 19. - .5; m += raw(vUv + wdir * whip * .24 * f + vec2(0., f * ty * .05)); }   // whip pan: a directional blur that hides the join
+        for (int j = 0; j < 20; j++) { float f = float(j) / 19. - .5; m += raw(vUv + wdir * whip * .17 * f + vec2(0., f * ty * .05)); }   // whip pan: a directional blur that hides the join
         m /= 20.; gl_FragColor = vec4(m.rgb, 1.);
       } else {
       vec4 m = at(vec2(0.));
