@@ -100,3 +100,8 @@
 ## v0.6.3
 - Probe: camera ended outside the back wall in the shot-22 long take (grey frame). Always probe camera inside set bounds and figure-camera distance (pen.mjs idea: seek every 0.2 s, list visible cast, flag < 0.75).
 - Probe found no figure-figure interpenetration; the 0.3 m camera passes are overhead (h 4.3) in the topdown shot.
+
+## v0.7.0
+- Measured full draft (ricks-clips-check): best config 19-21/24 checks, 15-16/21 patterns; run-to-run changes of +-2 checks are noise from the shot detector (dissolve length changes the shot count). Do not chase them.
+- Dark last insert (dim mood, exp 0.3) passes P136; narrower orbits (x0.6) and glide 2.2 s reduce camera speed; contact blob darker/smaller.
+- External review (docx, 5.8/10): grounding, crop at edges, slow opening, ERROR FROZEN ending clarity are the open items.

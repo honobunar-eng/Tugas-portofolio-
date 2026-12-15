@@ -23,7 +23,7 @@ const q = new URLSearchParams(location.search);
 const RENDER = q.has('render');
 const SCALE = parseFloat(q.get('scale') || '1');
 const W = Math.round(720 * SCALE), H = Math.round(1280 * SCALE), FPS = 30;
-const DISSOLVE = 0.32;     // 6 frames, like the reference Shorts
+const DISSOLVE = 0.25;     // 6 frames, like the reference Shorts
 
 // ---------------------------------------------------------------- renderer
 const stage = document.getElementById('stage');
@@ -204,7 +204,7 @@ const FOOT = 0.12, FW = 2.8, FH = 4.2;            // card size in world units, f
 const PEOPLE = [], GLINTS = [], WHITE = new THREE.Color(1, 1, 1);
 const blobTex = canvasTex(128, 128, (c, w, h) => {
   const g = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
-  g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(0.55, 'rgba(0,0,0,.3)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  g.addColorStop(0, 'rgba(0,0,0,.8)'); g.addColorStop(0.5, 'rgba(0,0,0,.45)'); g.addColorStop(1, 'rgba(0,0,0,0)');
   c.fillStyle = g; c.fillRect(0, 0, w, h);
 });
 const BOOST = 1.56;   // card colours go through the same exposure and grade as the set
@@ -224,7 +224,7 @@ function figure(look = {}, { lod = 1 } = {}) {
   card.userData.aoMat.allowOverride = false;
   card.castShadow = true;   // the drawn silhouette casts a soft shadow on the set, like the references
   card.customDepthMaterial = new THREE.MeshDepthMaterial({ map: t, alphaTest: 0.5, depthPacking: THREE.RGBADepthPacking });
-  const blob = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.75), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false }));
+  const blob = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.55), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false }));
   blob.rotation.x = -Math.PI / 2; blob.position.y = 0.012; g.add(blob);
   const head = new THREE.Object3D(); head.position.y = 2.27; head.scale.setScalar(0.49 / 0.42); g.add(head);
   const u = g.userData = { lod, cv, ctx: cv.getContext('2d'), tex: t, mat, card, blob, head, px, look, phase: rnd() * 10, light: [-0.6, 0.8] };
@@ -1182,7 +1182,7 @@ function drawCaption(T) {
 function holdT(T) {
   const i = shotAt(T), s = SHOTS[i], t = T - s.start;
   if (T > DURATION - 0.55) return DURATION - 0.55;   // the last picture settles and stays
-  if (i > 0 && i % 4 !== 1 && s.dur > 1.6 && T > s.start + s.dur - 0.4) return s.start + s.dur - 0.4;   // late stills: camera and figures rest for a moment before the join
+  if (i > 0 && i % 4 !== 1 && s.dur > 1.6 && T > s.start + s.dur - 0.5) return s.start + s.dur - 0.5;   // late stills: camera and figures rest for a moment before the join
   // 24 new pictures a second in the 30 fps file, like the references: every fifth frame repeats the one before
   // (the repeat sits on the frame a 24 fps resampling skips, so the motion stays continuous on that grid)
   const f = Math.round(T * 30);
