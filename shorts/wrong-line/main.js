@@ -74,9 +74,9 @@ window.PIPE = { rtA, rtB, renderer };
 // a NaN in the HDR buffer turns the whole frame black on some GPUs: render_fast draws such a frame again without AO and bloom
 window.safeMode = on => { for (const c of [rtA, rtB]) c.ao.enabled = c.bloom.enabled = !on; };   // for profiling
 const mixMat = new THREE.ShaderMaterial({
-  uniforms: { a: { value: null }, b: { value: null }, k: { value: 0 }, flash: { value: 0 }, whip: { value: 0 }, wdir: { value: new THREE.Vector2(1, 0) }, tilt: { value: 0 }, gain: { value: new THREE.Vector3(1, 1, 1) }, lift: { value: 0.07 }, cctv: { value: 0 }, time: { value: 0 }, dof: { value: 0 }, dofY: { value: 0.5 }, texel: { value: new THREE.Vector2(1 / W, 1 / H) } },
+  uniforms: { sat: { value: 0.98 }, a: { value: null }, b: { value: null }, k: { value: 0 }, flash: { value: 0 }, whip: { value: 0 }, wdir: { value: new THREE.Vector2(1, 0) }, tilt: { value: 0 }, gain: { value: new THREE.Vector3(1, 1, 1) }, lift: { value: 0.07 }, cctv: { value: 0 }, time: { value: 0 }, dof: { value: 0 }, dofY: { value: 0.5 }, texel: { value: new THREE.Vector2(1 / W, 1 / H) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
-  fragmentShader: `uniform sampler2D a, b; uniform float k, flash, whip, tilt, lift, cctv, time, dof, dofY; uniform vec3 gain; uniform vec2 texel, wdir; float hsh(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); } varying vec2 vUv;
+  fragmentShader: `uniform sampler2D a, b; uniform float k, flash, whip, tilt, lift, cctv, time, dof, dofY, sat; uniform vec3 gain; uniform vec2 texel, wdir; float hsh(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); } varying vec2 vUv;
     vec4 raw(vec2 uv){ return mix(texture2D(a, uv), texture2D(b, uv), k); }
     vec4 at(vec2 o){ return raw(vUv + o * texel); }
     void main(){
@@ -94,7 +94,7 @@ const mixMat = new THREE.ShaderMaterial({
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       vec3 c = gl_FragColor.rgb;
-      c = mix(vec3(dot(c, vec3(.2126, .7152, .0722))), c, 0.98);
+      c = mix(vec3(dot(c, vec3(.2126, .7152, .0722))), c, sat);
       c = (c - .5) * 1.02 + .5 - .03;
       vec2 v = (vUv - .5) * vec2(1., .8);
       c *= 1. - .4 * dot(v, v);
@@ -479,6 +479,7 @@ const SKY = { morning: skyTex('morning'), night: skyTex('night') };
 // lighting moods shared by the three rooms: a sun or a moon through the window, a sky/ground fill, the tint the cut-out figures get, the grade of the picture
 const MOOD = {
   golden: { sun: ['#ffae55', 4.0, [-5, 6.2, -15]], sky: '#ffeccf', gnd: '#d9a070', hemi: 1.05, env: 0.85, exp: 1.1, tint: '#fff0d8', bgsky: 'morning', skyK: 1.5, practical: 0, gain: [1.07, 1.0, 0.9], lift: 0.06, shaft: ['#ffc070', 0.45] },
+  store: { sun: ['#ffe9c2', 2.6, [-4, 9, 12]], sky: '#fff0d6', gnd: '#f0d79a', hemi: 1.9, env: 1.0, exp: 1.2, tint: '#fff6e6', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [1.06, 1.02, 0.95], lift: 0.035, sat: 1.32, shaft: ['#ffffff', 0] },
   overcast: { sun: ['#dfe8ff', 2.0, [-5, 6.2, -15]], sky: '#dfe8f5', gnd: '#9aa0a8', hemi: 1.3, env: 0.8, exp: 1.15, tint: '#eef2ff', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [0.97, 1.0, 1.05], lift: 0.05, shaft: ['#dfe8ff', 0.15] },
   night: { sun: ['#86a4ff', 3.0, [6, 9, -14]], sky: '#6a84d0', gnd: '#34406a', hemi: 1.5, env: 0.5, exp: 1.6, tint: '#e2e6f6', bgsky: 'night', skyK: 1.4, practical: 1, gain: [0.94, 0.99, 1.1], lift: 0.035, shaft: ['#8aa8ff', 0.7] },
   cctv: { sun: ['#ffffff', 0, [0, 8, -10]], sky: '#d8dde0', gnd: '#8a8f92', hemi: 2.3, env: 0.4, exp: 1.3, tint: '#ffffff', bgsky: 'night', skyK: 1.0, practical: 0, gain: [1, 1, 1], lift: 0.04, shaft: ['#ffffff', 0] },
@@ -947,6 +948,19 @@ makeSet('supermarket', (set, sc) => {
   // lamps are lit green unless a shot says otherwise; the register and kiosk screens are redrawn by SCR()
   set.onMood = () => {};
 });
+// Rick's-Clips look: a thin dark outline around every prop. A black back-face copy of the mesh, scaled up a little about its centre (robust on boxes with hard normals).
+function outlineProps(root, t = 0.035) {
+  const mat = new THREE.MeshBasicMaterial({ color: '#17120f', side: THREE.BackSide, fog: false }), list = [], ws = new THREE.Vector3(), sz = new THREE.Vector3(), ct = new THREE.Vector3();
+  root.updateMatrixWorld(true);
+  root.traverse(o => { if (o.isMesh && o.geometry && !o.userData.noOutline && o.material?.isMeshStandardMaterial && !o.material.transparent) list.push(o); });
+  for (const o of list) {
+    o.geometry.boundingBox ?? o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox; bb.getSize(sz); bb.getCenter(ct); o.getWorldScale(ws);
+    const wd = [sz.x * ws.x, sz.y * ws.y, sz.z * ws.z]; if (Math.max(...wd) > 5 || Math.max(...wd) < 0.12 || Math.min(...wd) < 1e-3) continue;
+    const s = [0, 1, 2].map(i => Math.min(1.6, 1 + 2 * t / wd[i])), ol = new THREE.Mesh(o.geometry, mat);
+    ol.scale.set(...s); ol.position.set(ct.x * (1 - s[0]), ct.y * (1 - s[1]), ct.z * (1 - s[2])); ol.castShadow = ol.receiveShadow = false; ol.raycast = () => {}; ol.userData.noOutline = true; ol.renderOrder = -1; o.add(ol);
+  }
+}
+outlineProps(SETS.supermarket.scene);
 const SCR = (m, lines, bg = '#183d5c', fg = '#9fe0ff', big = false) => { const t = m.material.map, c = t.image.getContext('2d'), w = t.image.width, h = t.image.height; c.fillStyle = bg; c.fillRect(0, 0, w, h); c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle'; lines.forEach((l, i) => { c.font = `800 ${big ? Math.round(h * 0.2) : Math.round(h * 0.14)}px Arial`; c.fillText(l, w / 2, h * (0.5 + (i - (lines.length - 1) / 2) * (big ? 0.28 : 0.2))); }); t.needsUpdate = true; };
 const LAMP = (m, col) => { m.material.color.set(col); m.material.emissive.set(col); };
 
@@ -1314,7 +1328,7 @@ const cashier = (c, k, t, face, o) => stand(c['c' + k], LX[k] + 1.15, -1.05, t, 
 const walkBetween = (g, t, [x0, z0], [x1, z1], t0, t1, face, o = {}) => { const k = ramp(t, t0, t1), dx = x1 - x0; if (k >= 1) { stand(g, x1, z1, t, face, o); return; } walkTo(put(g, lerp(x0, x1, k), lerp(z0, z1, k)), t, FACE(face, { dir: Math.sign(dx) * 0.8, lean: -0.05 * Math.sign(dx), ...o }), 2.6, 1.2); };
 const pushCart = (s, g, key = 'heroCart') => { const m = s.mov[key]; m.visible = true; m.position.set(g.position.x + 0.0, 0, g.position.z - 0.95); m.rotation.y = 0; reach(g, 0, [g.position.x - 0.42, 1.12]); reach(g, 1, [g.position.x + 0.42, 1.12]); };   // inverse kinematics: both hands on the handle
 const BELT = (s, L, n, t0 = 0, t = 99) => { for (let i = 0; i < n; i++) { const b = s.items[i]; b.visible = true; b.position.set(LX[L] - 0.2 + (i % 2) * 0.35, 1.05, 0.2 + i * 0.32); } };
-const SM = (line, fr, cam, fn, ex = {}) => S(line, fr, 'supermarket', 'overcast', cam, (s, p, t, T, c) => { for (const k of 'ABC') LAMP(s.dyn['lamp' + k], '#2fd56b'); fn(s, p, t, T, c); }, ex);
+const SM = (line, fr, cam, fn, ex = {}) => S(line, fr, 'supermarket', 'store', cam, (s, p, t, T, c) => { for (const k of 'ABC') LAMP(s.dyn['lamp' + k], '#2fd56b'); fn(s, p, t, T, c); }, ex);
 const ctr = (x, z, y = 1.5) => [x, y, z];
 const SHOTS = [
   SM(0, 0, d => RIG.crane(ctr(0, 2), { az: -14, d: 13, h0: 1.8, h1: 5.2, fov: 44, dur: d }), (s, p, t, T, c) => { walkBetween(c.hero, t, [9, 7], [3.6, 6.4], 0, 2, 'smile'); pushCart(s, c.hero); cashier(c, 'A', t, 'neutral'); cashier(c, 'B', t, 'neutral'); cashier(c, 'C', t, 'neutral'); }, { place: 'THE GUY WHO ALWAYS PICKS THE WRONG LINE' }),
@@ -1441,7 +1455,7 @@ function seek(T) {
   }
   // the light drifts through each shot (the references' brightness changes inside a shot)
   { const m = SETS[SHOTS[i].set].mood; renderer.toneMappingExposure = (m?.exp ?? 1.3) * (0.97 + 0.06 * clamp01((T - s.start) / s.dur));
-    mixMat.uniforms.gain.value.set(...(m?.gain ?? [1, 1, 1])); mixMat.uniforms.lift.value = m?.lift ?? 0.07; mixMat.uniforms.cctv.value = s.cctv ? 1 : 0; mixMat.uniforms.time.value = (T * 7.3) % 50;
+    mixMat.uniforms.sat.value = m?.sat ?? 0.98; mixMat.uniforms.gain.value.set(...(m?.gain ?? [1, 1, 1])); mixMat.uniforms.lift.value = m?.lift ?? 0.07; mixMat.uniforms.cctv.value = s.cctv ? 1 : 0; mixMat.uniforms.time.value = (T * 7.3) % 50;
     mixMat.uniforms.dof.value = s.dof ?? 0; mixMat.uniforms.dofY.value = s.dofY ?? 0.5; }
   renderer.setRenderTarget(null);
   if (!window.NODRAW) renderer.render(quadScene, quadCam);
