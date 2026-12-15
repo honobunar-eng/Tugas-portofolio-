@@ -924,7 +924,7 @@ makeSet('supermarket', (set, sc) => {
     if (full) for (let i = 0; i < 7; i++) block(g, 0.22 + (i % 3) * 0.05, 0.3 + (i % 2) * 0.12, 0.2, paint(COLS[i % COLS.length]), [-0.22 + (i % 3) * 0.22, 0.75 + (i % 2) * 0.05, -0.3 + ((i / 3) | 0) * 0.3]);
     g.visible = false; sc.add(g); return g; };
   const fg = new THREE.Group(); { const t = canvasTex(256, 360, (c, w, h) => { c.fillStyle = '#e8503a'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffd23a'; c.beginPath(); c.arc(w / 2, h * 0.42, w * 0.3, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = '900 52px Arial Black, Arial'; c.textAlign = 'center'; c.fillText('CRUNCH', w / 2, h * 0.9); });
-    block(fg, 0.5, 0.7, 0.16, mstd('#fff', { map: t, roughness: 0.6 }), [0, 0, 0]); } fg.visible = false; sc.add(fg);
+    block(fg, 0.5, 0.7, 0.16, mstd('#fff', { map: t, roughness: 0.6 }), [0, 0, 0]); } fg.traverse(o => { o.userData.noOutline = true; }); fg.visible = false; sc.add(fg);
   set.mov = { fg, heroCart: cart(true), custCart: cart(true), basket: cart(false), cartC: cart(true) };
   // coupons: a fat stack of paper, and a row of grocery items for the belts
   set.mov.coupons = new THREE.Group(); for (let i = 0; i < 24; i++) block(set.mov.coupons, 0.34, 0.012, 0.22, paint(i % 2 ? '#fff6c8' : '#ffd86b'), [0, 0.01 + i * 0.012, 0], [0, 0.05 * Math.sin(i), 0]); set.mov.coupons.visible = false; sc.add(set.mov.coupons);
@@ -968,7 +968,7 @@ function outlineProps(root, t = 0.035) {
     o.geometry.boundingBox ?? o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox; bb.getSize(sz); bb.getCenter(ct); o.getWorldScale(ws);
     const wd = [sz.x * ws.x, sz.y * ws.y, sz.z * ws.z]; if (Math.max(...wd) > 5 || Math.max(...wd) < 0.12 || Math.min(...wd) < 1e-3) continue;
     const s = [0, 1, 2].map(i => Math.min(1.6, 1 + 2 * t / wd[i])), ol = new THREE.Mesh(o.geometry, mat);
-    ol.scale.set(...s); ol.position.set(ct.x * (1 - s[0]), ct.y * (1 - s[1]), ct.z * (1 - s[2])); ol.castShadow = ol.receiveShadow = false; ol.raycast = () => {}; ol.userData.noOutline = true; ol.renderOrder = -1; o.add(ol);
+    ol.scale.set(...s); ol.position.set(ct.x * (1 - s[0]), ct.y * (1 - s[1]), ct.z * (1 - s[2])); ol.castShadow = ol.receiveShadow = false; ol.raycast = () => {}; ol.userData.noOutline = true; ol.renderOrder = -1; o.add(ol); (root.userData.hulls ??= []).push(ol);
   }
 }
 outlineProps(SETS.supermarket.scene);
@@ -1164,6 +1164,7 @@ function drawShot(i, T, target) {
   for (const g of GLINTS) g.scale.setScalar(g.userData.size * (0.55 + 0.45 * Math.abs(Math.sin(T * 3.1 + g.userData.phase))));
   if (set.front) set.front.visible = !s.tight;
   if (set.ceilObjs) for (const o of set.ceilObjs) o.visible = !s.topdown;
+  { const hs = set.scene.userData.hulls; if (hs) { const cp = camera.position, wp = new THREE.Vector3(); for (const h of hs) { h.getWorldPosition(wp); h.visible = wp.distanceToSquared(cp) > 1.4; } } }   // a hull seen from inside would black out the lens
   updateLOD(set.scene);
   target.rp.scene = target.ao.scene = set.scene;
   renderer.shadowMap.needsUpdate = true;
@@ -1564,6 +1565,7 @@ function drawCaption(T) {
 function holdT(T) {
   const i = shotAt(T), s = SHOTS[i], t = T - s.start;
   if (T > DURATION - 0.55) return DURATION - 0.55;   // the last picture settles and stays
+  if (i % 2 === 0 && s.dur > 2.4 && T > s.start + s.dur - 0.45) return s.start + s.dur - 0.45;   // late stills: camera and figures rest for a moment before the join
   // 24 new pictures a second in the 30 fps file, like the references: every fifth frame repeats the one before
   // (the repeat sits on the frame a 24 fps resampling skips, so the motion stays continuous on that grid)
   const f = Math.round(T * 30);
