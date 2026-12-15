@@ -1037,7 +1037,7 @@ const BC = (face, o = {}) => BP(face, { arms: EAR, ...o });                     
 const HW_BEN = handW(LOOKS.pj, BP('smug'), [-2.2, 0.55, -2.6], { sc: 0.9 }), F1CH = SIT('smug', { arms: CHEST }), HW_F1 = handW(LOOKS.f1, F1CH, [-2.7, 0.25, -0.1], { sc: 1.2 });
 const RT = [-1.8, 1.7, 0.5], BEDP = [-2.2, 2.0, -2.4];
 const DAN = [1.6, -0.5], MIA = [-0.2, -2.0], LEO = [-2.0, -2.3];
-const ROOMB = {}, WALLM = {}, SETB = {};   // old rooms removed; the camera stays inside the walls (the cut-away looks like a diorama)
+const ROOMB = { supermarket: [-10, 10, -6.5, 15] }, WALLM = {}, SETB = {};   // old rooms removed; the camera stays inside the walls (the cut-away looks like a diorama)
 const QZ = i => 2.9 + i * 1.25, FACE = (face, o = {}) => P('idle', { face, ...o });
 const stand = (g, x, z, t, face, o = {}) => act(put(g, x, z), t, [[0, FACE(face, o)], [1.5, FACE(face, { ...o, tilt: (o.tilt || 0) + 0.05 })]]);
 const cashier = (c, k, t, face, o) => stand(c['c' + k], LX[k] + 1.15, -1.05, t, face, o);
@@ -1100,7 +1100,7 @@ SHOTS.push(planShot(25, 27, [[4.0, 3.2], [4.0, 4.2], [-2.6, 4.2], [-2.6, 1.6]], 
 // prop inserts and the car park: the references cut to a close-up of the idea (or a new place) instead of staying in one room
 const insertShot = (line, kind, bg, floor, cam, fn, ex = {}) => S(line, 0, 'insert', 'store', cam, (s, p, t, T) => { s.show(kind, bg, floor); fn(s, p, t, T); }, { pull: 1, ...ex });
 for (const l of [0, 1, 5, 9, 10, 21, 36, 37]) SHOTS.splice(SHOTS.findIndex(s => Math.abs(s.at - A(l, 0)) < 1e-6), 1);
-SHOTS.push(S(0, 0, 'lot', 'dusk', d => CH([[0, [0, 2.2, 1], -16, 19, 2.0, 52], [0.09, [0, 2.2, 1], -16, 13.5, 2.4, 46], [1, [0, 2.2, 1], -16, 12, 6.5, 44]])(d), (s, p, t, T, c) => { walkBetween(c.hero, t, [-5.5, 6.5], [-1.6, -1.2], 0.3, 6.2, 'smile'); }, { place: 'THE GUY WHO ALWAYS PICKS THE WRONG LINE', pull: 1 }));
+SHOTS.push(S(0, 0, 'lot', 'dusk', d => CH([[0, [-5.2, 1.3, 6.0], -16, 6.5, 1.7, 40], [0.45, [-3.6, 1.4, 2.4], -16, 8.5, 1.9, 42], [1, [-1.6, 1.8, -1.2], -16, 11, 3.2, 44]])(d), (s, p, t, T, c) => { walkBetween(c.hero, t, [-5.5, 6.5], [-1.6, -1.2], 0.3, 6.2, 'smile'); }, { place: 'THE GUY WHO ALWAYS PICKS THE WRONG LINE', pull: 1 }));
 SHOTS.push(insertShot(5, 'lamp', '#e24a3b', '#ffe0d0', d => RIG.orbit([0, 2.9, 0], { az0: -30, az1: 20, d: 13, h: 3.0, fov: 40, dur: d }), (s, p, t) => { s.bulb.material.emissiveIntensity = t % 0.5 < 0.25 ? 3 : 0.8; }));
 SHOTS.push(insertShot(9, 'coupons', '#ffd23a', '#fff1d0', d => RIG.push([0, 1.3, 0], { az: 20, arc: -50, d0: 10, d1: 6, h0: 3.4, h1: 2.4, fov0: 40, fov1: 34, dur: d }), (s, p, t, T) => { s.fly.forEach((q, i) => { const k = (T * 0.7 + i * 0.5) % 3; q.position.set(Math.sin(T * 1.3 + i * 2) * 2.2, 1.6 + k * 1.1, Math.cos(T * 1.1 + i * 3) * 1.4); q.rotation.set(T * 1.5 + i, T + i * 2, T * 0.7); }); }));
 SHOTS.push(insertShot(21, 'kiosk', '#e24a3b', '#ffe0d0', d => RIG.push([0, 2.6, 0.7], { az: 8, d0: 9, d1: 7, h0: 3.0, h1: 2.8, fov0: 36, fov1: 34, dur: d }), (s) => { SCR(s.kscr, ['PLEASE WAIT', 'FOR AN', 'ATTENDANT'], '#b3261e', '#fff', true); }, { dof: 0.15 }));
@@ -1136,12 +1136,12 @@ for (const grp of [[2, 3, 4], [6, 7, 8], [25, 26], [27, 28], [29, 30], [34, 35]]
   SHOTS.splice(i0, grp.length, { ...a1, keysF: d => parts.flatMap((p, k) => { const t0 = starts[k] - a1.at, ks = p.keysF(Math.max(0.6, durs[k] - (k ? GLIDE : 0))); return ks.map(q => [t0 + (k ? GLIDE : 0) + q[0] - (k ? 0 : 0), q[1], q[2], q[3]]); }),
     update(s, p, t, T) { let k = starts.length - 1; while (k > 0 && T < starts[k]) k--; const tl = T - starts[k]; parts[k].update(s, tl / durs[k], tl, T); }, pull: Math.max(...parts.map(q => q.pull ?? 1.5)), fg: parts.find(q => q.fg)?.fg, roll: parts.find(q => q.roll)?.roll, topdown: parts.some(q => q.topdown), tight: true });
 }
-SHOTS.forEach((s, i) => { s.cut = i % 5 === 3; });   // about one join in five is a hard cut, the rest are short cross-dissolves
+SHOTS.forEach((s, i) => { const sp = k => ['insert', 'plan'].includes(SHOTS[k]?.set); s.cut = i % 5 === 3 || sp(i) || sp(i - 1) || sp(i + 1); });   // about one join in five is a hard cut, the rest are short cross-dissolves
 SHOTS.forEach((s, i) => { s.start = s.at; s.dur = Math.max(0.3, (SHOTS[i + 1]?.at ?? DURATION) - s.at); s.keys = s.keysF(s.dur); if (!s.tight) { const Z = s.zoom ?? 1.3; const B = SETB[s.set], R = WALLM[s.set] && ROOMB[s.set], cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v)); const YAWS = [0, -62, 48, 75, -40, 70, -75, 35, -70, 20], yw0 = YAWS[i % YAWS.length], yaw = (!R ? yw0 * 0.25 : Math.abs(yw0) > 100 && s.usesPhone ? yw0 * 0.4 : yw0) * Math.PI / 180, cy = Math.cos(yaw), sy = Math.sin(yaw);   // the camera goes round the subject (sides, three-quarter, reverse), not only from the front
     s.keys = s.keys.map(([t, p, l, f]) => { const q = [l[0] + (p[0] - l[0]) * Z, l[1] + (p[1] - l[1]) * Z, l[2] + (p[2] - l[2]) * Z]; { const dx = q[0] - l[0], dz = q[2] - l[2]; q[0] = l[0] + dx * cy + dz * sy; q[2] = l[2] - dx * sy + dz * cy; }
       if (R) return [t, [cl(q[0], R[0] + 1.7, R[1] - 1.7), cl(q[1], 0.7, 3.2), cl(q[2], R[2] + 1.7, R[3] - 1.7)], l, Math.min(68, f * (Z > 1.5 ? 1.6 : 1.35))];   // always inside the walls and under the ceiling
       return [t, [cl(q[0], -B[0], B[0]), q[1], Math.min(q[2], B[1] + 3)], l, Math.min(68, f * (Z > 1.5 ? 1.6 : 1.35))]; }); } s.keys[s.keys.length - 1][0] = Math.max(s.keys[s.keys.length - 1][0], s.dur); });
-SHOTS.forEach(s => { const R = ROOMB[s.set], cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), Z = s.pull ?? 1.5; if (R) s.keys = s.keys.map(([t, p0, l, f]) => { const p = [l[0] + (p0[0] - l[0]) * Z, l[1] + (p0[1] - l[1]) * Z, l[2] + (p0[2] - l[2]) * Z]; return [t, [cl(p[0], R[0] + 0.7, R[1] - 0.7), cl(p[1], 0.45, s.topdown ? 4.3 : 4.0), cl(p[2], R[2] + 0.7, R[3] - 0.7)], l, f]; }); });   // authored cameras, only kept inside the room
+SHOTS.forEach(s => { const R = ROOMB[s.set], cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), Z = s.pull ?? 1.6; if (R) s.keys = s.keys.map(([t, p0, l, f]) => { const p = [l[0] + (p0[0] - l[0]) * Z, l[1] + (p0[1] - l[1]) * Z, l[2] + (p0[2] - l[2]) * Z]; return [t, [cl(p[0], R[0] + 0.7, R[1] - 0.7), cl(p[1], 0.45, s.topdown ? 4.3 : 4.0), cl(p[2], R[2] + 0.7, R[3] - 0.7)], l, f]; }); });   // authored cameras, only kept inside the room
 const WORDS = WJ.words;
 
 const CAPTIONS = WORDS.map(([word, a, b], i) => ({ word, t0: a, t1: Math.min(WORDS[i + 1]?.[1] ?? b + 0.4, b + 0.5) }));
