@@ -92,3 +92,7 @@
 - Progress of the same film: 18/24 checks and 12/21 patterns (WhatsApp copy of the first render) -> 20/24 and 15/21 (v0.6.0 draft). Editing (shot length, joins), camera movement, detail, animation rate and loudness are inside the references; open: shots per minute 22.2 (limit 21.6), contrast 204 (201), colourfulness 82 (81), whole-picture stills in 29 % of shots (about half in the references), the darkest shot (85, references need a clearly dark one), audio master specs of the draft (96 kHz; the notebook muxes 48 kHz).
 - Bugs found only by measuring/looking at real frames: no environment map -> floors and shelves black at grazing angles (P041 fade-through-black came from an outline hull around a foreground prop over the lens); long titles clipped by the frame; bloom blobs; kiosk insert too tight. Whip blur and depth of field were wrong for the style (the references use dissolves and keep everything sharp).
 - Render time here: 84 s of video in ~13 min on 4 CPUs without a GPU (`render_fast.mjs --scale 0.667 --workers 3`), measure.py ~10 min.
+
+## v0.6.2
+- Removed the unused five-minutes sets and 43 MB of assets/models from wrong-line (zip 46 MB -> 8.7 MB). Check zip size before upload.
+- Cart hands x +-0.62 (arms no longer cross), kiosk insert d 9->7.
