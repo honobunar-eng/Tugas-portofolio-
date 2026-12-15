@@ -105,3 +105,7 @@
 - Measured full draft (ricks-clips-check): best config 19-21/24 checks, 15-16/21 patterns; run-to-run changes of +-2 checks are noise from the shot detector (dissolve length changes the shot count). Do not chase them.
 - Dark last insert (dim mood, exp 0.3) passes P136; narrower orbits (x0.6) and glide 2.2 s reduce camera speed; contact blob darker/smaller.
 - External review (docx, 5.8/10): grounding, crop at edges, slow opening, ERROR FROZEN ending clarity are the open items.
+
+## v0.8.0
+- Biggest visible gains: hero in frame from t=0 (opening was 7 s of empty storefront), store camera pull 1.6 (head 40-60% of width -> medium shots), hard cuts around insert/plan (dissolve mid-frames were double exposures).
+- Measured v0.8.0 draft before the last opening tweak: 22/24 checks, 14/21 patterns (P025/P141 opening camera speed 8%, P030 rest at end because of end stills, P038 dissolve 0.19 s, audio 96 kHz draft).

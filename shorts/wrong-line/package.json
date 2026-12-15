@@ -1,7 +1,7 @@
 {
   "name": "wrong-line",
-  "version": "0.7.0",
-  "serial": "FM261215-e17e44",
+  "version": "0.8.0",
+  "serial": "FM261215-e328d8",
   "description": "The Guy Who Always Picks the Wrong Line, a vertical Short in three.js",
   "scripts": {
     "preview": "npx http-server -c-1 -o /index.html",
