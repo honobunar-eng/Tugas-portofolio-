@@ -11,6 +11,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { imagine } from './imagine.js';
 import { reach } from './ik.js';
+import { products } from './store.js';
 import { brickMaps } from './architect.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -479,7 +480,7 @@ const SKY = { morning: skyTex('morning'), night: skyTex('night') };
 // lighting moods shared by the three rooms: a sun or a moon through the window, a sky/ground fill, the tint the cut-out figures get, the grade of the picture
 const MOOD = {
   golden: { sun: ['#ffae55', 4.0, [-5, 6.2, -15]], sky: '#ffeccf', gnd: '#d9a070', hemi: 1.05, env: 0.85, exp: 1.1, tint: '#fff0d8', bgsky: 'morning', skyK: 1.5, practical: 0, gain: [1.07, 1.0, 0.9], lift: 0.06, shaft: ['#ffc070', 0.45] },
-  store: { sun: ['#ffe9c2', 2.6, [-4, 9, 12]], sky: '#fff0d6', gnd: '#f0d79a', hemi: 1.9, env: 1.0, exp: 1.2, tint: '#fff6e6', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [1.06, 1.02, 0.95], lift: 0.035, sat: 1.32, shaft: ['#ffffff', 0] },
+  store: { sun: ['#ffe9c2', 2.6, [-4, 9, 12]], sky: '#fff0d6', gnd: '#f0d79a', hemi: 1.9, env: 1.0, exp: 1.2, tint: '#fff6e6', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [1.06, 1.02, 0.95], lift: 0.035, sat: 1.32, bloomT: 3.2, shaft: ['#ffffff', 0] },
   overcast: { sun: ['#dfe8ff', 2.0, [-5, 6.2, -15]], sky: '#dfe8f5', gnd: '#9aa0a8', hemi: 1.3, env: 0.8, exp: 1.15, tint: '#eef2ff', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [0.97, 1.0, 1.05], lift: 0.05, shaft: ['#dfe8ff', 0.15] },
   night: { sun: ['#86a4ff', 3.0, [6, 9, -14]], sky: '#6a84d0', gnd: '#34406a', hemi: 1.5, env: 0.5, exp: 1.6, tint: '#e2e6f6', bgsky: 'night', skyK: 1.4, practical: 1, gain: [0.94, 0.99, 1.1], lift: 0.035, shaft: ['#8aa8ff', 0.7] },
   cctv: { sun: ['#ffffff', 0, [0, 8, -10]], sky: '#d8dde0', gnd: '#8a8f92', hemi: 2.3, env: 0.4, exp: 1.3, tint: '#ffffff', bgsky: 'night', skyK: 1.0, practical: 0, gain: [1, 1, 1], lift: 0.04, shaft: ['#ffffff', 0] },
@@ -874,13 +875,19 @@ makeSet('supermarket', (set, sc) => {
   { const t = canvasTex(1024, 128, (c, w, h) => { c.fillStyle = '#d63a2f'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '900 84px Arial Black, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('FRESH  •  SALE  •  FRESH', w / 2, h / 2 + 4); }); plane(sc, 9, 0.9, mstd('#fff', { map: t, roughness: 0.8 }), [0, 3.5, Z0 + 0.12]); }
   // shelves: back wall (two rows) and both side walls, packed with coloured products
   let sd = 5; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, COLS = ['#e24a3b', '#f2b134', '#3d8fd1', '#4fb36b', '#f4f0e0', '#9b5fc0', '#e9772e', '#2b2f3a'];
-  const shelf = (x, z, w, ry, h = 3.0) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; sc.add(g);
-    block(g, w, h, 0.55, paint('#cfd3d8', { roughness: 0.5, metalness: 0.3 }), [0, h / 2, 0]);   // the steel frame
-    for (let k = 0; k < 5; k++) { const y = 0.35 + k * ((h - 0.5) / 4.2); block(g, w - 0.05, 0.05, 0.56, paint('#9aa1a8', { metalness: 0.4, roughness: 0.4 }), [0, y, 0.01]);
-      for (let i = 0, xx = -w / 2 + 0.2; xx < w / 2 - 0.2; i++) { const pw = 0.22 + rnd() * 0.18, ph = 0.3 + rnd() * 0.25; block(g, pw, ph, 0.34, paint(COLS[(rnd() * COLS.length) | 0], { roughness: 0.55 }), [xx + pw / 2, y + 0.03 + ph / 2, 0.14]); xx += pw + 0.04; } }
+  // shelves: a thin steel frame with planks, price-tag rails and real products (cans, bottles, cartons, cereal boxes, bags, jars, bread), placed as instances
+  const PR = products(THREE, RoundedBoxGeometry, mergeGeometries), inst = PR.kinds.map(k => k.mats.map(() => [])), mtmp = new THREE.Matrix4(), mq = new THREE.Quaternion(), mv = new THREE.Vector3(), mone = new THREE.Vector3(1, 1, 1);
+  const steelM = paint('#cfd3d8', { roughness: 0.5, metalness: 0.3 }), plankM = paint('#9aa1a8', { metalness: 0.4, roughness: 0.4 });
+  const tagM = mstd('#fff', { roughness: 0.6, map: (() => { const t = canvasTex(512, 32, (c, w, h) => { c.fillStyle = '#fffdf0'; c.fillRect(0, 0, w, h); for (let i = 0; i < 12; i++) { c.fillStyle = i % 3 ? '#e24a3b' : '#f2c230'; c.fillRect(i * 42 + 6, 4, 36, 24); c.fillStyle = '#fff'; c.font = '800 16px Arial'; c.textAlign = 'center'; c.fillText('$' + (1 + i % 5) + '.' + (9 + i % 90), i * 42 + 24, 22); } }); t.wrapS = THREE.RepeatWrapping; t.repeat.set(3, 1); return t; })() });
+  const shelf = (x, z, w, ry, h = 3.0) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; sc.add(g); g.updateMatrixWorld(true);
+    block(g, w, h, 0.05, steelM, [0, h / 2, -0.26]); block(g, 0.05, h, 0.55, steelM, [-w / 2 + 0.025, h / 2, 0]); block(g, 0.05, h, 0.55, steelM, [w / 2 - 0.025, h / 2, 0]); block(g, w, 0.12, 0.55, steelM, [0, 0.06, 0]);
+    for (let k = 0; k < 5; k++) { const y = 0.3 + k * ((h - 0.5) / 4.2); block(g, w - 0.05, 0.04, 0.54, plankM, [0, y, 0]); block(g, w - 0.1, 0.05, 0.012, tagM, [0, y - 0.005, 0.277]);
+      for (let xx = -w / 2 + 0.1; xx < w / 2 - 0.12;) { const ki = (rnd() * PR.kinds.length) | 0, kd = PR.kinds[ki], vi = (rnd() * kd.mats.length) | 0, run = 2 + ((rnd() * 5) | 0);
+        for (let r = 0; r < run && xx < w / 2 - 0.12; r++) { const px = xx + kd.w / 2; for (const pz of [0.14, -0.06]) { mq.setFromAxisAngle(new THREE.Vector3(0, 1, 0), (rnd() - 0.5) * 0.12); mtmp.compose(mv.set(px, y + 0.02, pz), mq, mone).premultiply(g.matrixWorld); inst[ki][vi].push(mtmp.clone()); } xx += kd.w * 1.04; } } }
     return g; };
   for (let x = -8.4; x < 9; x += 2.4) { shelf(x, Z0 + 0.4, 2.3, 0); }
   for (let z = -4; z < 4; z += 2.4) { shelf(X0 + 0.4, z, 2.3, Math.PI / 2); shelf(X1 - 0.4, z, 2.3, -Math.PI / 2); }
+  PR.kinds.forEach((kd, ki) => kd.mats.forEach((mt, vi) => { const L = inst[ki][vi]; if (!L.length) return; const im = new THREE.InstancedMesh(kd.geo, mt, L.length); L.forEach((q, n) => im.setMatrixAt(n, q)); im.castShadow = true; im.receiveShadow = true; im.userData.noOutline = true; sc.add(im); }));
   // the entrance wall: sliding glass doors, a welcome sign, cart bay
   { block(sc, 5, 3.2, 0.12, paint('#9fc6e6', { roughness: 0.1 }), [0, 1.6, Z1 - 0.08]); block(sc, 0.14, 3.2, 0.2, paint('#c9ced4', { metalness: 0.6, roughness: 0.35 }), [0, 1.6, Z1 - 0.1]); block(sc, 5.2, 0.2, 0.2, paint('#c9ced4', { metalness: 0.6, roughness: 0.35 }), [0, 3.3, Z1 - 0.1]); const wt = canvasTex(512, 96, (c, w, h) => { c.fillStyle = '#17a350'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '900 60px Arial Black, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('WELCOME  •  EXIT', w / 2, h / 2 + 3); }); plane(sc, 3.2, 0.6, mstd('#fff', { map: wt }), [0, 3.75, Z1 - 0.2], [0, Math.PI, 0]); }
   // lanes: belt, register, cashier's counter, a pole sign with the lane number, a lamp
@@ -961,6 +968,35 @@ function outlineProps(root, t = 0.035) {
   }
 }
 outlineProps(SETS.supermarket.scene);
+SETS.supermarket.ceilObjs = []; SETS.supermarket.scene.updateMatrixWorld(true); { const bb = new THREE.Box3(); SETS.supermarket.scene.children.forEach(o => { bb.setFromObject(o); if (bb.min.y > 4.2 && bb.max.y < 5) SETS.supermarket.ceilObjs.push(o); }); }   // ceiling + light panels: hidden in top-down shots
+// ================================================================ the floor plan: a diagram of the store with the shopper's trail, in the references' "explain it with a map" manner
+const PLAN_LANES = { A: -2.6, B: 0, C: 2.6 };
+makeSet('plan', (set, sc) => {
+  const win = { mat: new THREE.MeshBasicMaterial({ map: SKY.morning }) }; addMoodLights(set, sc, win);
+  const bg = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), mstd('#1f9d94', { roughness: 0.9 })); bg.rotation.x = -Math.PI / 2; bg.position.y = -0.2; bg.receiveShadow = true; sc.add(bg);
+  const tex = canvasTex(900, 1300, () => {}); const board = new THREE.Mesh(new THREE.PlaneGeometry(9, 13), mstd('#fff', { map: tex, roughness: 0.8 })); board.rotation.x = -Math.PI / 2; board.receiveShadow = true; sc.add(board);
+  block(sc, 9.3, 0.25, 13.3, paint('#1d1d1d'), [0, -0.13, 0]);
+  set.cast = {}; set.redraw = (st = {}) => { drawPlan(tex.image.getContext('2d'), 900, 1300, st); tex.needsUpdate = true; }; set.redraw({});
+});
+function drawPlan(c, w, h, st) {
+  const X = x => 450 + x * 100, Z = z => 650 + z * 100, ink = '#1d1d1d', cream = '#fff1d0';
+  c.fillStyle = cream; c.fillRect(0, 0, w, h); c.lineJoin = c.lineCap = 'round';
+  const box = (x, z, bw, bh, fill, lw = 8) => { c.fillStyle = fill; c.strokeStyle = ink; c.lineWidth = lw; c.beginPath(); c.roundRect(X(x) - bw / 2, Z(z) - bh / 2, bw, bh, 14); c.fill(); c.stroke(); };
+  c.strokeStyle = ink; c.lineWidth = 16; c.strokeRect(30, 30, w - 60, h - 60);
+  for (let i = 0; i < 7; i++) box(-3.6 + i * 1.2, -5.6, 90, 54, ['#e24a3b', '#f2b134', '#3d8fd1', '#4fb36b', '#9b5fc0', '#e9772e', '#17a3a3'][i]);   // shelves along the back wall
+  box(3.6, 1.6, 150, 200, '#f5c230'); c.fillStyle = ink; c.font = '900 34px Arial Black, Arial'; c.textAlign = 'center'; c.fillText('SELF', X(3.6), Z(1.6) - 6); c.fillText('CHECKOUT', X(3.6), Z(1.6) + 34);
+  box(-3.5, 4.6, 190, 80, '#3d8fd1'); c.fillStyle = '#fff'; c.font = '800 26px Arial'; c.fillText('ATTENDANT', X(-3.5), Z(4.6) + 9);
+  box(0, 6.1, 360, 70, '#4fb36b'); c.fillStyle = '#fff'; c.font = '900 34px Arial Black, Arial'; c.fillText('ENTRANCE', X(0), Z(6.1) + 12);
+  for (const [k, lx] of Object.entries(PLAN_LANES)) {
+    const hot = st.hot === k, n = st.counts?.[k] ?? 0;
+    box(lx, -0.7, 120, 300, hot ? '#ffe27a' : '#e9e4d6', hot ? 14 : 8); box(lx + 0.9, -1.9, 70, 70, '#8c9096');
+    c.fillStyle = '#1e4f8c'; c.strokeStyle = ink; c.lineWidth = 8; c.beginPath(); c.arc(X(lx), Z(-3.4) + 10, 38, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.font = '900 48px Arial Black, Arial'; c.fillText({ A: '1', B: '2', C: '3' }[k], X(lx), Z(-3.4) + 27);
+    for (let i = 0; i < n; i++) { const px = X(lx), pz = Z(1.4 + i * 0.95); c.fillStyle = ['#a98cd6', '#70b788', '#eaa066'][i % 3]; c.strokeStyle = ink; c.lineWidth = 7; c.beginPath(); c.arc(px, pz, 28, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#fff1d0'; c.beginPath(); c.arc(px, pz - 34, 22, 0, 7); c.fill(); c.stroke(); }   // the queue: a coloured body and a pale head each
+    if (st.badge?.[k] !== undefined) { const bx = X(lx) + 80, bz = Z(0.6); c.fillStyle = st.badge[k] === 0 ? '#4fb36b' : '#e24a3b'; c.strokeStyle = ink; c.lineWidth = 8; c.beginPath(); c.arc(bx, bz, 52, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.font = '900 64px Arial Black, Arial'; c.fillText(String(st.badge[k]), bx, bz + 22); }
+  }
+  if (st.trail?.length > 1) { c.strokeStyle = '#d63a2f'; c.lineWidth = 14; c.setLineDash([26, 22]); c.beginPath(); st.trail.forEach(([x, z], i) => i ? c.lineTo(X(x), Z(z)) : c.moveTo(X(x), Z(z))); c.stroke(); c.setLineDash([]); }
+  if (st.hero) { const [hx, hz] = st.hero; c.fillStyle = '#2f7f86'; c.strokeStyle = ink; c.lineWidth = 8; c.beginPath(); c.arc(X(hx), Z(hz), 36, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#fff1d0'; c.beginPath(); c.arc(X(hx), Z(hz) - 44, 28, 0, 7); c.fill(); c.stroke(); c.fillStyle = ink; c.beginPath(); c.arc(X(hx) - 9, Z(hz) - 48, 4, 0, 7); c.arc(X(hx) + 9, Z(hz) - 48, 4, 0, 7); c.fill(); }
+}
 const SCR = (m, lines, bg = '#183d5c', fg = '#9fe0ff', big = false) => { const t = m.material.map, c = t.image.getContext('2d'), w = t.image.width, h = t.image.height; c.fillStyle = bg; c.fillRect(0, 0, w, h); c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle'; lines.forEach((l, i) => { c.font = `800 ${big ? Math.round(h * 0.2) : Math.round(h * 0.14)}px Arial`; c.fillText(l, w / 2, h * (0.5 + (i - (lines.length - 1) / 2) * (big ? 0.28 : 0.2))); }); t.needsUpdate = true; };
 const LAMP = (m, col) => { m.material.color.set(col); m.material.emissive.set(col); };
 
@@ -1064,6 +1100,7 @@ function drawShot(i, T, target) {
   }
   for (const g of GLINTS) g.scale.setScalar(g.userData.size * (0.55 + 0.45 * Math.abs(Math.sin(T * 3.1 + g.userData.phase))));
   if (set.front) set.front.visible = !s.tight;
+  if (set.ceilObjs) for (const o of set.ceilObjs) o.visible = !s.topdown;
   updateLOD(set.scene);
   target.rp.scene = target.ao.scene = set.scene;
   renderer.shadowMap.needsUpdate = true;
@@ -1371,19 +1408,28 @@ const SHOTS = [
   SM(37, 0, d => CH([[0, ctr(LX.A + 1.15, -0.45, 1.7), 8, 2.6, 1.8, 26], [0.7, ctr(LX.A + 1.15, -0.45, 1.7), 8, 2.1, 1.75, 22], [1, ctr(LX.A, 2.2, 1.5), 0, 11, 3.2, 40]])(d), (s, p, t, T, c) => { cashier(c, 'A', t, 'worried', { arms: [{ a: 0.45, e: 1.7 }, { a: 0.45, e: 1.7 }] }); stand(c.hero, LX.A, 3.5, t, 'lidded'); pushCart(s, c.hero); BELT(s, 'A', 5); LAMP(s.dyn.lampA, '#ff3b2f'); SCR(s.dyn.scrA, ['PLEASE WAIT', 'FOR AN', 'ATTENDANT'], '#b3261e', '#fff', true); }),
 ];
 
-SHOTS.forEach(s => { s.tight = true; }); for (const l of [4, 16, 21, 27, 29, 30, 31, 32, 36]) SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6).pull = 1;   // deliberate close-ups; every other shot is pulled back to show the world
-for (const [l, fg] of [[5, [0.5, -0.32]], [9, [-0.52, -0.3]], [12, [0.48, 0.28, -0.3]], [14, [-0.5, -0.34]], [19, [0.5, -0.3]], [22, [-0.48, -0.3, 0.5]], [25, [0.5, -0.34]], [28, [-0.5, -0.3]], [33, [0.5, -0.32]]]) SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6).fg = fg;   // out-of-focus foreground, the reference's depth cue
-for (const [l, r] of [[6, 0.07], [11, -0.06], [17, 0.08], [24, -0.07], [29, 0.05]]) SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6).roll = p => r * Math.sin(p * 3);
-for (const l of [3]) SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6).topdown = true;   // the cameras of this film are authored: no automatic pull-back, clamp or yaw
-SHOTS.sort((a, b) => a.at - b.at);
-// long takes: the reference holds 10-22 shots a minute and lets the camera travel through several framings. Neighbouring sentence shots are fused: the camera of the first runs on, a quick whip carries it to the framing of the second, the acting of each part stays its own.
-for (const [la, lb] of [[0, 1], [2, 3], [5, 6], [7, 8], [9, 10], [11, 12], [13, 14], [17, 18], [22, 23], [24, 25], [26, 27], [29, 30], [31, 32], [34, 35], [36, 37]]) {
-  const ia = SHOTS.findIndex(s => Math.abs(s.at - A(la, 0)) < 1e-6), ib = SHOTS.findIndex(s => Math.abs(s.at - A(lb, 0)) < 1e-6); if (ia < 0 || ib !== ia + 1) continue;
-  const a1 = SHOTS[ia], b1 = SHOTS[ib], da = b1.at - a1.at, WHIP = 0.45, db0 = Math.max(0.5, (SHOTS[ib + 1]?.at ?? DURATION) - b1.at);
-  SHOTS.splice(ia, 2, { ...a1, keysF: d => { const ka = a1.keysF(da), kb = b1.keysF(Math.max(0.6, d - da - WHIP)); return [...ka.map(k => [Math.min(k[0], da - 0.001), k[1], k[2], k[3]]), ...kb.map(k => [da + WHIP + k[0], k[1], k[2], k[3]])]; },
-    update(s, p, t, T) { if (T < b1.at) a1.update(s, t / da, t, T); else { const tb = T - b1.at; b1.update(s, tb / db0, tb, T); } }, pull: Math.max(a1.pull ?? 1.5, b1.pull ?? 1.5), fg: a1.fg ?? b1.fg, roll: a1.roll ?? b1.roll });
-}
 
+// the two plan shots (the voice describes a situation: the store is drawn as a diagram, like the references do)
+const along = (pts, k) => { const L = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1])), tot = L.reduce((a, b) => a + b, 0); let d = clamp01(k) * tot; for (let i = 0; i < L.length; i++) { if (d <= L[i] || i === L.length - 1) { const f = L[i] ? d / L[i] : 0; return [lerp(pts[i][0], pts[i + 1][0], f), lerp(pts[i][1], pts[i + 1][1], f), i + 1]; } d -= L[i]; } };
+const PLAN_CAM = d => RIG.push([0, 0, 0], { az: 0, d0: 0.6, d1: 0.2, h0: 25, h1: 21, fov0: 40, fov1: 36, dur: d });
+const planShot = (line, lineEnd, route, hot, counts, badgeLane, badgeVal) => S(line, 0, 'plan', 'store', PLAN_CAM, (s, p, t, T) => { const k = clamp01((T - A(line, 0)) / (A(lineEnd, 0) - A(line, 0))), [hx, hz, n] = along(route, k);
+  s.redraw({ hot, counts, hero: [hx, hz], trail: [...route.slice(0, n), [hx, hz]], badge: k > 0.45 ? { [badgeLane]: badgeVal } : {} }); }, { pull: 1, dof: 0 });
+for (const l of [12, 13, 25, 26]) SHOTS.splice(SHOTS.findIndex(s => Math.abs(s.at - A(l, 0)) < 1e-6), 1);
+SHOTS.push(planShot(12, 14, [[0, 2.7], [0, 3.7], [2.6, 3.7], [2.6, 2.6]], 'C', { A: 3, B: 1, C: 2 }, 'C', 2));
+SHOTS.push(planShot(25, 27, [[4.0, 3.2], [4.0, 4.2], [-2.6, 4.2], [-2.6, 1.6]], 'A', { A: 0, B: 1, C: 2 }, 'A', 0));
+SHOTS.forEach(s => { s.tight = true; }); for (const l of [4, 16, 21, 27, 29, 30, 31, 32, 36]) (SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6) ?? {}).pull = 1;   // deliberate close-ups; every other shot is pulled back to show the world
+for (const [l, fg] of [[5, [0.5, -0.32]], [9, [-0.52, -0.3]], [12, [0.48, 0.28, -0.3]], [14, [-0.5, -0.34]], [19, [0.5, -0.3]], [22, [-0.48, -0.3, 0.5]], [25, [0.5, -0.34]], [28, [-0.5, -0.3]], [33, [0.5, -0.32]]]) (SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6) ?? {}).fg = fg;   // out-of-focus foreground, the reference's depth cue
+for (const [l, r] of [[6, 0.07], [11, -0.06], [17, 0.08], [24, -0.07], [29, 0.05]]) (SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6) ?? {}).roll = p => r * Math.sin(p * 3);
+for (const l of [3]) (SHOTS.find(s => Math.abs(s.at - A(l, 0)) < 1e-6) ?? {}).topdown = true;   // the cameras of this film are authored: no automatic pull-back, clamp or yaw
+SHOTS.sort((a, b) => a.at - b.at);
+// long takes: the reference holds 10-22 shots a minute and lets the camera travel through several framings. Neighbouring sentence shots are fused: the camera of the first runs on, a slow glide carries it to the framing of the next, the acting of each part stays its own.
+for (const grp of [[0, 1], [2, 3], [4, 5], [6, 7, 8], [9, 10], [11], [12, 13], [14, 15], [16], [17, 18, 19], [20, 21], [22, 23], [24], [25, 26], [27, 28], [29, 30], [31, 32, 33], [34, 35], [36, 37]]) {
+  const i0 = SHOTS.findIndex(s => Math.abs(s.at - A(grp[0], 0)) < 1e-6); if (i0 < 0 || grp.length < 2) continue;
+  const parts = grp.map((l, k) => SHOTS[i0 + k]); if (parts.some((p, k) => !p || Math.abs(p.at - A(grp[k], 0)) > 1e-6)) continue;
+  const end = SHOTS[i0 + grp.length]?.at ?? DURATION, a1 = parts[0], GLIDE = 0.9, starts = parts.map(p => p.at), durs = parts.map((p, k) => (parts[k + 1]?.at ?? end) - p.at);
+  SHOTS.splice(i0, grp.length, { ...a1, keysF: d => parts.flatMap((p, k) => { const t0 = starts[k] - a1.at, ks = p.keysF(Math.max(0.6, durs[k] - (k ? GLIDE : 0))); return ks.map(q => [t0 + (k ? GLIDE : 0) + q[0] - (k ? 0 : 0), q[1], q[2], q[3]]); }),
+    update(s, p, t, T) { let k = starts.length - 1; while (k > 0 && T < starts[k]) k--; const tl = T - starts[k]; parts[k].update(s, tl / durs[k], tl, T); }, pull: Math.max(...parts.map(q => q.pull ?? 1.5)), fg: parts.find(q => q.fg)?.fg, roll: parts.find(q => q.roll)?.roll, topdown: parts.some(q => q.topdown), tight: true });
+}
 SHOTS.forEach((s, i) => { s.start = s.at; s.dur = Math.max(0.3, (SHOTS[i + 1]?.at ?? DURATION) - s.at); s.keys = s.keysF(s.dur); if (!s.tight) { const Z = s.zoom ?? 1.3; const B = SETB[s.set], R = WALLM[s.set] && ROOMB[s.set], cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v)); const YAWS = [0, -62, 48, 75, -40, 70, -75, 35, -70, 20], yw0 = YAWS[i % YAWS.length], yaw = (!R ? yw0 * 0.25 : Math.abs(yw0) > 100 && s.usesPhone ? yw0 * 0.4 : yw0) * Math.PI / 180, cy = Math.cos(yaw), sy = Math.sin(yaw);   // the camera goes round the subject (sides, three-quarter, reverse), not only from the front
     s.keys = s.keys.map(([t, p, l, f]) => { const q = [l[0] + (p[0] - l[0]) * Z, l[1] + (p[1] - l[1]) * Z, l[2] + (p[2] - l[2]) * Z]; { const dx = q[0] - l[0], dz = q[2] - l[2]; q[0] = l[0] + dx * cy + dz * sy; q[2] = l[2] - dx * sy + dz * cy; }
       if (R) return [t, [cl(q[0], R[0] + 1.7, R[1] - 1.7), cl(q[1], 0.7, 3.2), cl(q[2], R[2] + 1.7, R[3] - 1.7)], l, Math.min(68, f * (Z > 1.5 ? 1.6 : 1.35))];   // always inside the walls and under the ceiling
@@ -1398,7 +1444,8 @@ function shotAt(T) { let i = SHOTS.findIndex(s => T < s.start + s.dur); return i
 function drawChip(T) {
   const s = SHOTS[shotAt(T)], place = typeof s.place === 'function' ? s.place(T - s.start, s.dur) : s.place; if (!place) return;
   const a = clamp01((T - s.start) / 0.3) * clamp01((s.start + s.dur - T) / 0.25 + 0.2); cctx.save(); cctx.globalAlpha = a; cctx.translate(W / 2, H * 0.1 + (1 - a) * -14);
-  cctx.font = `800 ${Math.round(30 * SCALE)}px "Arial Black", Arial, sans-serif`; cctx.textAlign = 'center'; cctx.textBaseline = 'middle';
+  let fs = Math.round(30 * SCALE); cctx.font = `800 ${fs}px "Arial Black", Arial, sans-serif`; while (cctx.measureText(place).width > W - 120 * SCALE && fs > 12) { fs -= 2; cctx.font = `800 ${fs}px "Arial Black", Arial, sans-serif`; }   // a long title shrinks to fit the frame
+  cctx.textAlign = 'center'; cctx.textBaseline = 'middle';
   const w = cctx.measureText(place).width + 48 * SCALE, h = 56 * SCALE; cctx.fillStyle = 'rgba(15,20,40,.72)'; cctx.beginPath(); cctx.roundRect(-w / 2, -h / 2, w, h, h / 2); cctx.fill();
   cctx.fillStyle = '#fff'; cctx.fillText(place, 0, 2 * SCALE); cctx.restore();
 }
@@ -1455,7 +1502,7 @@ function seek(T) {
   }
   // the light drifts through each shot (the references' brightness changes inside a shot)
   { const m = SETS[SHOTS[i].set].mood; renderer.toneMappingExposure = (m?.exp ?? 1.3) * (0.97 + 0.06 * clamp01((T - s.start) / s.dur));
-    mixMat.uniforms.sat.value = m?.sat ?? 0.98; mixMat.uniforms.gain.value.set(...(m?.gain ?? [1, 1, 1])); mixMat.uniforms.lift.value = m?.lift ?? 0.07; mixMat.uniforms.cctv.value = s.cctv ? 1 : 0; mixMat.uniforms.time.value = (T * 7.3) % 50;
+    for (const c of [rtA, rtB]) c.bloom.threshold = m?.bloomT ?? 1.6; mixMat.uniforms.sat.value = m?.sat ?? 0.98; mixMat.uniforms.gain.value.set(...(m?.gain ?? [1, 1, 1])); mixMat.uniforms.lift.value = m?.lift ?? 0.07; mixMat.uniforms.cctv.value = s.cctv ? 1 : 0; mixMat.uniforms.time.value = (T * 7.3) % 50;
     mixMat.uniforms.dof.value = s.dof ?? 0; mixMat.uniforms.dofY.value = s.dofY ?? 0.5; }
   renderer.setRenderTarget(null);
   if (!window.NODRAW) renderer.render(quadScene, quadCam);
