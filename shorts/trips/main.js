@@ -11,7 +11,6 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { imagine } from './imagine.js';
 import { reach } from './ik.js';
-import { products } from './store.js';
 import { brickMaps } from './architect.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -481,7 +480,7 @@ const MOOD = {
   store: { sun: ['#ffe9c2', 2.6, [-4, 9, 12]], sky: '#fff0d6', gnd: '#f0d79a', hemi: 1.1, env: 0.4, exp: 0.78, tint: '#fff6e6', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [1.06, 1.02, 0.95], lift: 0.02, sat: 1.12, bloomT: 3.2, shaft: ['#ffffff', 0] },
   cool: { sun: ['#dfeeff', 2.4, [-4, 9, 12]], sky: '#e6f4ff', gnd: '#a9c7e0', hemi: 1.3, env: 0.4, exp: 0.95, tint: '#f2f8ff', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [0.95, 1.0, 1.1], lift: 0.008, sat: 1.3, bloomT: 3.2, shaft: ['#ffffff', 0] },
   alarm: { sun: ['#ffd9c8', 2.4, [-4, 9, 12]], sky: '#ffd9d0', gnd: '#e0a090', hemi: 1.3, env: 0.4, exp: 0.98, tint: '#fff0ea', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [1.15, 0.92, 0.88], lift: 0.008, sat: 1.35, bloomT: 3.2, shaft: ['#ffffff', 0] },
-  dim: { sun: ['#ffd9c8', 2.4, [-4, 9, 12]], sky: '#ffd9d0', gnd: '#e0a090', hemi: 0.55, env: 0.4, exp: 0.3, tint: '#fff0ea', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [1.15, 0.92, 0.88], lift: 0.008, sat: 1.35, bloomT: 3.2, shaft: ['#ffffff', 0] },
+  dim: { sun: ['#ffd9c8', 2.4, [-4, 9, 12]], sky: '#ffd9d0', gnd: '#e0a090', hemi: 0.55, env: 0.4, exp: 0.16, tint: '#fff0ea', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [1.15, 0.92, 0.88], lift: 0.008, sat: 1.35, bloomT: 3.2, shaft: ['#ffffff', 0] },
   dusk: { sun: ['#ff9a5a', 3.0, [8, 5, 10]], sky: '#c9a0e0', gnd: '#5a3a6a', hemi: 0.8, env: 0.3, exp: 0.66, tint: '#ffe8f0', bgsky: 'night', skyK: 1.2, practical: 1, gain: [1.05, 0.96, 1.08], lift: 0.04, sat: 1.4, bloomT: 2.6, shaft: ['#ffffff', 0] },
   overcast: { sun: ['#dfe8ff', 2.0, [-5, 6.2, -15]], sky: '#dfe8f5', gnd: '#9aa0a8', hemi: 1.3, env: 0.8, exp: 1.15, tint: '#eef2ff', bgsky: 'morning', skyK: 1.1, practical: 0, gain: [0.97, 1.0, 1.05], lift: 0.05, shaft: ['#dfe8ff', 0.15] },
   night: { sun: ['#86a4ff', 3.0, [6, 9, -14]], sky: '#6a84d0', gnd: '#34406a', hemi: 1.5, env: 0.5, exp: 1.6, tint: '#e2e6f6', bgsky: 'night', skyK: 1.4, practical: 1, gain: [0.94, 0.99, 1.1], lift: 0.035, shaft: ['#8aa8ff', 0.7] },
@@ -565,107 +564,6 @@ function makeCarry(sc) {
   C.hide = () => { for (const g of [...C.bags, C.pack, C.bread, C.carton, C.keys, ...C.bottles]) g.visible = false; };
   return C;
 }
-// ================================================================ the supermarket: three checkout lanes, two self-checkouts, shelves, a ceiling of light panels
-const LX = { A: -6, B: -2.2, C: 1.6 }, KX = [5.6, 8.0];   // lane x, self-checkout x
-let SCR_STATE = { txt: '', col: '#2a8a4a' };
-makeSet('supermarket', (set, sc) => {
-  const X0 = -10, X1 = 10, Z0 = -6.5, Z1 = 15, H = 4.6;
-  const win = { mat: new THREE.MeshBasicMaterial({ map: SKY.morning }) };
-  addMoodLights(set, sc, win);
-  { const t = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#f4e4b8'; c.fillRect(0, 0, w, h); c.fillStyle = '#e8c97e'; c.fillRect(0, 0, w / 2, h / 2); c.fillRect(w / 2, h / 2, w / 2, h / 2); c.strokeStyle = 'rgba(0,0,0,.12)'; c.lineWidth = 3; c.strokeRect(0, 0, w, h); });
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set((X1 - X0) / 2.4, (Z1 - Z0) / 2.4); t.anisotropy = 8; const fl = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0), mstd('#fff', { map: t, roughness: 0.55, metalness: 0 })); fl.rotation.x = -Math.PI / 2; fl.position.set((X0 + X1) / 2, 0, (Z0 + Z1) / 2); fl.receiveShadow = true; sc.add(fl); }
-  ceilingPlane(sc, '#f1f0ec', X0, X1, Z0, Z1, H);
-  const wall = paint('#ece7da', { roughness: 0.9 });
-  wallRect(sc, SURF.wallBeige, X0, Z0, X1, Z0, 0, H, 0); wallRect(sc, SURF.wallBeige, X0, Z1, X0, Z0, 0, H, 0); wallRect(sc, SURF.wallBeige, X1, Z0, X1, Z1, 0, H, 0); wallRect(sc, SURF.wallBeige, X1, Z1, X0, Z1, 0, H, 0);
-  { const teal = paint('#22a39b', { roughness: 0.7 }), yel = paint('#f5c230', { roughness: 0.6 }), cream = paint('#fff1d0', { roughness: 0.9 });   // colour blocks like the references: bold wainscot, stripe, cream above
-    const wall4 = [[0, Z0 + 0.04, X1 - X0, 0.08, 0], [0, Z1 - 0.04, X1 - X0, 0.08, 0], [X0 + 0.04, (Z0 + Z1) / 2, 0.08, Z1 - Z0, 0], [X1 - 0.04, (Z0 + Z1) / 2, 0.08, Z1 - Z0, 0]];
-    for (const [x, z, w, d] of wall4) { block(sc, w, 1.5, d, teal, [x, 0.75, z]); block(sc, w + 0.02, 0.2, d + 0.02, yel, [x, 1.6, z]); block(sc, w, 2.9, d - 0.01, cream, [x, 3.15, z]); } }
-  // ceiling light panels (they light the room in Cycles) and a red sale banner on the back wall
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) block(sc, 2.4, 0.06, 0.7, paint('#fff', { emissive: '#fffbe8', emissiveIntensity: 3 }), [-7.5 + i * 5, H - 0.04, -4 + j * 4.8]);
-  block(sc, 9, 0.9, 0.08, paint('#d63a2f'), [0, 3.5, Z0 + 0.06]);
-  { const t = canvasTex(1024, 128, (c, w, h) => { c.fillStyle = '#d63a2f'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '900 84px Arial Black, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('FRESH  •  SALE  •  FRESH', w / 2, h / 2 + 4); }); plane(sc, 9, 0.9, mstd('#fff', { map: t, roughness: 0.8 }), [0, 3.5, Z0 + 0.12]); }
-  // shelves: back wall (two rows) and both side walls, packed with coloured products
-  let sd = 5; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, COLS = ['#e24a3b', '#f2b134', '#3d8fd1', '#4fb36b', '#f4f0e0', '#9b5fc0', '#e9772e', '#2b2f3a'];
-  // shelves: a thin steel frame with planks, price-tag rails and real products (cans, bottles, cartons, cereal boxes, bags, jars, bread), placed as instances
-  const PR = products(THREE, RoundedBoxGeometry, mergeGeometries), inst = PR.kinds.map(k => k.mats.map(() => [])), mtmp = new THREE.Matrix4(), mq = new THREE.Quaternion(), mv = new THREE.Vector3(), mone = new THREE.Vector3(1, 1, 1);
-  const steelM = paint('#cfd3d8', { roughness: 0.5, metalness: 0.3 }), plankM = paint('#9aa1a8', { metalness: 0.4, roughness: 0.4 });
-  const tagM = mstd('#fff', { roughness: 0.6, map: (() => { const t = canvasTex(512, 32, (c, w, h) => { c.fillStyle = '#fffdf0'; c.fillRect(0, 0, w, h); for (let i = 0; i < 12; i++) { c.fillStyle = i % 3 ? '#e24a3b' : '#f2c230'; c.fillRect(i * 42 + 6, 4, 36, 24); c.fillStyle = '#fff'; c.font = '800 16px Arial'; c.textAlign = 'center'; c.fillText('$' + (1 + i % 5) + '.' + (9 + i % 90), i * 42 + 24, 22); } }); t.wrapS = THREE.RepeatWrapping; t.repeat.set(3, 1); return t; })() });
-  const shelf = (x, z, w, ry, h = 3.0) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; sc.add(g); g.updateMatrixWorld(true);
-    block(g, w, h, 0.05, steelM, [0, h / 2, -0.26]); block(g, 0.05, h, 0.55, steelM, [-w / 2 + 0.025, h / 2, 0]); block(g, 0.05, h, 0.55, steelM, [w / 2 - 0.025, h / 2, 0]); block(g, w, 0.12, 0.55, steelM, [0, 0.06, 0]);
-    for (let k = 0; k < 5; k++) { const y = 0.3 + k * ((h - 0.5) / 4.2); block(g, w - 0.05, 0.04, 0.54, plankM, [0, y, 0]); block(g, w - 0.1, 0.05, 0.012, tagM, [0, y - 0.005, 0.277]);
-      for (let xx = -w / 2 + 0.1; xx < w / 2 - 0.12;) { const ki = (rnd() * PR.kinds.length) | 0, kd = PR.kinds[ki], vi = (rnd() * kd.mats.length) | 0, run = 2 + ((rnd() * 5) | 0);
-        for (let r = 0; r < run && xx < w / 2 - 0.12; r++) { const px = xx + kd.w / 2; for (const pz of [0.14, -0.06]) { mq.setFromAxisAngle(new THREE.Vector3(0, 1, 0), (rnd() - 0.5) * 0.12); mtmp.compose(mv.set(px, y + 0.02, pz), mq, mone).premultiply(g.matrixWorld); inst[ki][vi].push(mtmp.clone()); } xx += kd.w * 1.04; } } }
-    return g; };
-  for (let x = -8.4; x < 9; x += 2.4) { shelf(x, Z0 + 0.4, 2.3, 0); }
-  for (let z = -4; z < 4; z += 2.4) { shelf(X0 + 0.4, z, 2.3, Math.PI / 2); shelf(X1 - 0.4, z, 2.3, -Math.PI / 2); }
-  PR.kinds.forEach((kd, ki) => kd.mats.forEach((mt, vi) => { const L = inst[ki][vi]; if (!L.length) return; const im = new THREE.InstancedMesh(kd.geo, mt, L.length); L.forEach((q, n) => im.setMatrixAt(n, q)); im.castShadow = true; im.receiveShadow = true; im.userData.noOutline = true; sc.add(im); }));
-  // the entrance wall: sliding glass doors, a welcome sign, cart bay
-  { block(sc, 5, 3.2, 0.12, paint('#9fc6e6', { roughness: 0.1 }), [0, 1.6, Z1 - 0.08]); block(sc, 0.14, 3.2, 0.2, paint('#c9ced4', { metalness: 0.6, roughness: 0.35 }), [0, 1.6, Z1 - 0.1]); block(sc, 5.2, 0.2, 0.2, paint('#c9ced4', { metalness: 0.6, roughness: 0.35 }), [0, 3.3, Z1 - 0.1]); const wt = canvasTex(512, 96, (c, w, h) => { c.fillStyle = '#17a350'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '900 60px Arial Black, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('WELCOME  •  EXIT', w / 2, h / 2 + 3); }); plane(sc, 3.2, 0.6, mstd('#fff', { map: wt }), [0, 3.75, Z1 - 0.2], [0, Math.PI, 0]); }
-  // lanes: belt, register, cashier's counter, a pole sign with the lane number, a lamp
-  set.dyn = {}; const belt = paint('#25272c', { roughness: 0.8 }), steel = paint('#c9ced4', { roughness: 0.35, metalness: 0.6 });
-  for (const [k, L] of Object.entries(LX)) {
-    block(sc, 0.95, 0.9, 3.2, belt, [L, 0.45, 0.9]); block(sc, 0.8, 0.02, 3.0, paint('#0e0f12'), [L, 0.92, 0.9]); block(sc, 0.12, 0.94, 3.2, steel, [L - 0.5, 0.47, 0.9]); block(sc, 0.12, 0.94, 3.2, steel, [L + 0.5, 0.47, 0.9]);
-    block(sc, 1.0, 1.05, 1.1, paint('#e8e6df', { roughness: 0.6 }), [L + 1.15, 0.52, -0.3]); block(sc, 1.0, 0.05, 1.1, paint('#7a7f86'), [L + 1.15, 1.07, -0.3]);   // the counter and its top
-    const regScr = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.38), new THREE.MeshBasicMaterial({ map: canvasTex(256, 160, (c, w, h) => { c.fillStyle = '#183d5c'; c.fillRect(0, 0, w, h); c.fillStyle = '#9fe0ff'; c.font = '700 26px Arial'; c.fillText('LANE ' + { A: 1, B: 2, C: 3 }[k], 14, 40); c.fillText('TOTAL 0.00', 14, 90); }), toneMapped: false })); regScr.name = 'SCR_scr' + k; regScr.position.set(L + 1.15, 1.45, -0.45); regScr.rotation.x = -0.25; sc.add(regScr); set.dyn['scr' + k] = regScr;
-    block(sc, 0.7, 0.9, 0.12, paint('#2b2f36'), [L + 1.15, 1.35, -0.5]);   // register body behind the screen
-    cyl(sc, 0.05, 4.2, steel, [L, 2.3, -1.4]); const sign = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 0.2), paint('#1e4f8c')); sign.position.set(L, 4.0, -1.4); sc.add(sign);
-    plane(sc, 1.0, 0.8, mstd('#fff', { roughness: 0.6, map: canvasTex(128, 104, (c, w, h) => { c.fillStyle = '#1e4f8c'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '900 84px Arial Black, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText({ A: '1', B: '2', C: '3' }[k], w / 2, h / 2 + 4); }) }), [L, 4.0, -1.29]);
-    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.1, 24, 16), new THREE.MeshStandardMaterial({ color: '#2fd56b', emissive: '#2fd56b', emissiveIntensity: 1.4 })); lamp.name = 'LAMP_' + k; lamp.position.set(L + 1.75, 2.2, -0.2); sc.add(lamp); set.dyn['lamp' + k] = lamp; cyl(sc, 0.03, 1.1, steel, [L + 1.75, 1.65, -0.2]);
-    block(sc, 1.1, 0.5, 0.35, paint('#8c9096'), [L, 0.2, 2.75]);   // the lane divider stands at the queue end
-  }
-  // self-checkouts
-  for (const [i, x] of KX.entries()) {
-    block(sc, 1.2, 1.1, 0.9, paint('#e9e7e1'), [x, 0.55, 0.2]); block(sc, 0.9, 0.06, 0.8, steel, [x, 1.13, 0.2]); block(sc, 0.5, 0.9, 0.12, paint('#2b2f36'), [x + 0.55, 1.5, 0.0]);
-    const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.5), new THREE.MeshBasicMaterial({ map: canvasTex(330, 250, (c, w, h) => { c.fillStyle = '#14522c'; c.fillRect(0, 0, w, h); c.fillStyle = '#d7ffe3'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '800 40px Arial'; c.fillText('WELCOME', w / 2, h / 2); }), toneMapped: false })); scr.name = 'SCR_kscr' + i; scr.position.set(x + 0.55, 1.78, 0.16); scr.rotation.x = -0.2; sc.add(scr); set.dyn['kscr' + i] = scr;
-    block(sc, 0.9, 0.7, 0.7, paint('#cfd3d8'), [x - 1.3, 0.35, 0.9]); block(sc, 0.8, 0.04, 0.6, paint('#4a4f56'), [x - 1.3, 0.72, 0.9]);   // the bagging area
-  }
-  { const t = canvasTex(1024, 160, (c, w, h) => { c.fillStyle = '#e6a21a'; c.fillRect(0, 0, w, h); c.fillStyle = '#1c1c1c'; c.font = '900 92px Arial Black, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('SELF CHECKOUT', w / 2, h / 2 + 4); }); block(sc, 4.4, 0.7, 0.15, paint('#e6a21a'), [6.8, 4.0, -1.3]); plane(sc, 4.4, 0.7, mstd('#fff', { map: t, roughness: 0.7 }), [6.8, 4.0, -1.21]); cyl(sc, 0.05, 3.6, steel, [4.8, 2.2, -1.3]); cyl(sc, 0.05, 3.6, steel, [8.8, 2.2, -1.3]); }
-  { const t = canvasTex(512, 96, (c, w, h) => { c.fillStyle = '#2b6cb0'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '900 56px Arial Black, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('ATTENDANT', w / 2, h / 2 + 3); });
-    block(sc, 1.6, 1.0, 0.8, paint('#8a7a66'), [8.4, 0.5, 3.4]); block(sc, 1.7, 0.06, 0.9, paint('#5b4a38'), [8.4, 1.03, 3.4]); plane(sc, 1.6, 0.3, mstd('#fff', { map: t }), [8.4, 1.4, 2.98]); }   // the attendant's desk: empty
-  // a shopping cart builder (the carts move: they are groups kept in set.dyn)
-  const cart = (full) => { const g = new THREE.Group(), m = paint('#b9bec6', { metalness: 0.7, roughness: 0.3 });
-    block(g, 0.8, 0.05, 1.1, m, [0, 0.55, 0]); for (const sx of [-1, 1]) block(g, 0.04, 0.5, 1.1, m, [sx * 0.4, 0.82, 0]); for (const sz of [-1, 1]) block(g, 0.8, 0.5, 0.04, m, [0, 0.82, sz * 0.55]);
-    for (let i = 0; i < 6; i++) block(g, 0.78, 0.015, 0.015, m, [0, 0.62 + i * 0.07, 0.55]);
-    block(g, 0.9, 0.05, 0.05, paint('#d63a2f'), [0, 1.1, 0.62]); for (const sx of [-1, 1]) cyl(g, 0.025, 0.6, m, [sx * 0.42, 0.85, 0.6]);
-    for (const [x, z] of [[-0.3, -0.45], [0.3, -0.45], [-0.3, 0.45], [0.3, 0.45]]) cyl(g, 0.07, 0.05, paint('#222'), [x, 0.07, z], { r: [0, 0, Math.PI / 2] });
-    if (full) for (let i = 0; i < 7; i++) block(g, 0.22 + (i % 3) * 0.05, 0.3 + (i % 2) * 0.12, 0.2, paint(COLS[i % COLS.length]), [-0.22 + (i % 3) * 0.22, 0.75 + (i % 2) * 0.05, -0.3 + ((i / 3) | 0) * 0.3]);
-    g.visible = false; sc.add(g); return g; };
-  const fg = new THREE.Group(); { const t = canvasTex(256, 360, (c, w, h) => { c.fillStyle = '#e8503a'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffd23a'; c.beginPath(); c.arc(w / 2, h * 0.42, w * 0.3, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = '900 52px Arial Black, Arial'; c.textAlign = 'center'; c.fillText('CRUNCH', w / 2, h * 0.9); });
-    block(fg, 0.5, 0.7, 0.16, mstd('#fff', { map: t, roughness: 0.6 }), [0, 0, 0]); } fg.traverse(o => { o.userData.noOutline = true; }); fg.visible = false; sc.add(fg);
-  set.mov = { fg, heroCart: cart(true), custCart: cart(true), basket: cart(false), cartC: cart(true) };
-  // coupons: a fat stack of paper, and a row of grocery items for the belts
-  set.mov.coupons = new THREE.Group(); for (let i = 0; i < 24; i++) block(set.mov.coupons, 0.34, 0.012, 0.22, paint(i % 2 ? '#fff6c8' : '#ffd86b'), [0, 0.01 + i * 0.012, 0], [0, 0.05 * Math.sin(i), 0]); set.mov.coupons.visible = false; sc.add(set.mov.coupons);
-  set.items = []; for (let i = 0; i < 8; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.3 + (i % 3) * 0.08, 0.22), paint(COLS[i % COLS.length])); b.visible = false; b.castShadow = true; sc.add(b); set.items.push(b); }
-  // ---- dressing: signage, produce, freezers, ducts, racks, a corral of carts: the set must look lived-in, never plain boxes
-  const poster = (txt, sub, c0, c1, w, h, pos, ry = 0) => { const t = canvasTex(256, Math.round(256 * h / w), (c, W_, H_) => { const g = c.createLinearGradient(0, 0, W_, H_); g.addColorStop(0, c0); g.addColorStop(1, c1); c.fillStyle = g; c.fillRect(0, 0, W_, H_); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 ${Math.round(W_ * 0.2)}px Arial Black, Arial`; c.fillText(txt, W_ / 2, H_ * 0.42); c.font = `700 ${Math.round(W_ * 0.09)}px Arial`; c.fillText(sub, W_ / 2, H_ * 0.7); c.strokeStyle = '#fff'; c.lineWidth = 6; c.strokeRect(8, 8, W_ - 16, H_ - 16); });
-    const g = new THREE.Group(); g.position.set(...pos); g.rotation.y = ry; sc.add(g); block(g, w + 0.1, h + 0.1, 0.05, paint('#2b2b30'), [0, 0, 0]); plane(g, w, h, mstd('#fff', { map: t, roughness: 0.7 }), [0, 0, 0.03]); return g; };
-  poster('2 FOR 1', 'FRESH BREAD', '#e08a2b', '#b8481f', 1.4, 1.9, [-8.2, 2.1, Z0 + 0.1]); poster('MILK', 'ONLY 0.99', '#2b7fd0', '#1b3f8a', 1.4, 1.9, [8.2, 2.1, Z0 + 0.1]); poster('FRESH', 'FRUIT & VEG', '#3fa35a', '#1f6b3c', 1.8, 1.2, [X0 + 0.1, 3.3, 5.5], Math.PI / 2); poster('SALE', 'EVERYTHING MUST GO', '#d63a2f', '#7a1a14', 1.8, 1.2, [X1 - 0.1, 3.3, 5.5], -Math.PI / 2);
-  for (const [x, z, t1, c0] of [[-5, -3.5, 'AISLE 4', '#1e4f8c'], [0, -3.5, 'AISLE 5', '#1e8c5a'], [5, -3.5, 'AISLE 6', '#8c1e5a']]) { const g = new THREE.Group(); g.position.set(x, 3.8, z); sc.add(g); cyl(g, 0.02, 0.8, steel, [-0.7, 0.4, 0]); cyl(g, 0.02, 0.8, steel, [0.7, 0.4, 0]); poster(t1, 'DAIRY • SNACKS', c0, '#101830', 1.6, 0.7, [x, 3.7, z]); }
-  for (let i = 0; i < 3; i++) cyl(sc, 0.16, 20, paint('#9aa1a8', { metalness: 0.6, roughness: 0.4 }), [0, 4.25 - i * 0.02, -3 + i * 3.6], { r: [0, 0, Math.PI / 2] });   // air ducts along the ceiling
-  cyl(sc, 0.06, 20, paint('#c9a23a', { metalness: 0.5 }), [0, 4.45, 1.2], { r: [0, 0, Math.PI / 2] });
-  // freezer cases along the right wall: a body, glass doors, rows of frozen goods, a glowing sign
-  for (let i = 0; i < 2; i++) { const z = -4.6 + i * 2.5, g = new THREE.Group(); g.position.set(X1 - 1.0, 0, z); sc.add(g); block(g, 0.9, 2.2, 2.4, paint('#dfe6ee', { roughness: 0.4 }), [0, 1.1, 0]);
-    const glass = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.9, 2.2), new THREE.MeshStandardMaterial({ color: '#bfe6ff', transparent: true, opacity: 0.32, roughness: 0.05, metalness: 0.1 })); glass.position.set(-0.45, 1.15, 0); g.add(glass);
-    for (let k = 0; k < 4; k++) for (let j = 0; j < 7; j++) block(g, 0.3, 0.26, 0.24, paint(COLS[(i + k + j) % COLS.length]), [-0.18, 0.4 + k * 0.45, -1.0 + j * 0.33]);
-    block(g, 0.5, 0.25, 2.3, paint('#fff', { emissive: '#dff3ff', emissiveIntensity: 2 }), [-0.2, 2.25, 0]); }
-  // produce stand: wooden crates with fruit
-  for (const [x, z] of [[-8.0, 5.8], [-8.0, 4.4], [-6.7, 6.8]]) { block(sc, 1.1, 0.5, 0.9, paint('#9c6a3a', { roughness: 0.9 }), [x, 0.25, z]); for (let i = 0; i < 14; i++) ball(sc, 0.12, paint(['#d63a2f', '#f2a12b', '#6bbf4a', '#e8d03a'][(i + (x < -7 ? 0 : 2)) % 4], { roughness: 0.4 }), [x - 0.4 + (i % 5) * 0.2, 0.62 + (i > 9 ? 0.15 : 0), z - 0.25 + ((i / 5) | 0) * 0.25]); }
-  // flowers, trash bins, a security mirror, exit sign, basket stacks, magazine racks at the lanes, a corral of carts by the door
-  for (let i = 0; i < 6; i++) { cyl(sc, 0.12, 0.4, paint('#c9d3de'), [6.2 + i * 0.28, 0.2, 6.8]); ball(sc, 0.2, paint(['#e8457a', '#f2c230', '#8a5fd0', '#ff7a3a', '#fff', '#e8457a'][i], { roughness: 0.6 }), [6.2 + i * 0.28, 0.55, 6.8]); }
-  for (const x of [-9.3, 9.3]) cyl(sc, 0.3, 0.8, paint('#4a4f56'), [x, 0.4, 7.2]);
-  ball(sc, 0.5, paint('#aab6c4', { metalness: 0.9, roughness: 0.08 }), [9.2, 3.9, -5.6], [1, 1, 0.6]); block(sc, 1.2, 0.35, 0.1, paint('#17c964', { emissive: '#17c964', emissiveIntensity: 2.5 }), [0, 4.1, Z1 - 0.1]);
-  for (const L of Object.values(LX)) { for (let i = 0; i < 4; i++) block(sc, 0.4, 0.07, 0.3, paint(['#d63a2f', '#2b7fd0'][i % 2]), [L - 1.2, 0.84 + i * 0.075, 2.5]); for (let i = 0; i < 6; i++) block(sc, 0.1, 0.4, 0.28, paint(COLS[(i + 2) % COLS.length]), [L + 0.62, 0.6 + (i % 2) * 0.01, 1.9 + i * 0.12]); }
-  for (let i = 0; i < 5; i++) { const c = cart(true); c.visible = true; c.position.set(-8.6, 0, -4.2 + i * 0.5); c.rotation.y = Math.PI / 2 + 0.03 * i; }
-  for (let i = 0; i < 8; i++) block(sc, 2.2, 0.01, 0.12, paint('#f2c230'), [-2 + (i % 4) * 4.2, 0.012, 4.2 + ((i / 4) | 0) * 1.0]);   // yellow floor tape
-  set.cast = {}; const mkc = (k, look) => set.cast[k] = mk(sc, look);
-  mkc('hero', { ...LOOKS.guy, shape: 'bean' }); mkc('cA', { ...LOOKS.w1, shape: 'pear' }); mkc('cB', LOOKS.w2); mkc('cC', LOOKS.w3); mkc('a1', LOOKS.f1); mkc('a2', LOOKS.f2); mkc('a3', LOOKS.f3);
-  mkc('b1', { ...LOOKS.f2, body: '#d9677a', hair: 'curly' }); mkc('c1', { ...LOOKS.f1, body: '#6a8f4e', beard: false }); mkc('c2', { ...LOOKS.f3, body: '#8f6ad0', hat: undefined, hair: 'short' }); mkc('k1', { ...LOOKS.w1, body: '#e0b84a' });
-  for (const [k, v] of Object.entries(set.mov)) v.name = 'MOV_' + k; set.items.forEach((b, i) => b.name = 'ITEM_' + i);
-  const r0 = set.reset; set.reset = () => { r0(); Object.values(set.cast).forEach(g => { g.visible = false; g.userData.card.rotation.z = 0; }); for (const v of Object.values(set.mov)) v.visible = false; set.items.forEach(b => b.visible = false); };
-  for (const k of ['lampA', 'lampB', 'lampC']) set.dyn[k].material = set.dyn[k].material.clone();
-  // lamps are lit green unless a shot says otherwise; the register and kiosk screens are redrawn by SCR()
-  set.onMood = () => {};
-});
 // Rick's-Clips look: a thin dark outline around every prop. A black back-face copy of the mesh, scaled up a little about its centre (robust on boxes with hard normals).
 function outlineProps(root, t = 0.035) {
   const mat = new THREE.MeshBasicMaterial({ color: '#17120f', side: THREE.BackSide, fog: false }), list = [], ws = new THREE.Vector3(), sz = new THREE.Vector3(), ct = new THREE.Vector3();
@@ -677,41 +575,6 @@ function outlineProps(root, t = 0.035) {
     const s = [0, 1, 2].map(i => Math.min(1.6, 1 + 2 * t / wd[i])), ol = new THREE.Mesh(o.geometry, mat);
     ol.scale.set(...s); ol.position.set(ct.x * (1 - s[0]), ct.y * (1 - s[1]), ct.z * (1 - s[2])); ol.castShadow = ol.receiveShadow = false; ol.raycast = () => {}; ol.userData.noOutline = true; ol.renderOrder = -1; o.add(ol); (root.userData.hulls ??= []).push(ol);
   }
-}
-outlineProps(SETS.supermarket.scene);
-// four-point star glints on shiny things (the references mark metal, glass and gold with them), flickering for a few frames at a time
-{ const t = canvasTex(128, 128, (c, w, h) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 56); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.18, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(64, 2); c.lineTo(69, 59); c.lineTo(126, 64); c.lineTo(69, 69); c.lineTo(64, 126); c.lineTo(59, 69); c.lineTo(2, 64); c.lineTo(59, 59); c.closePath(); c.fill(); });
-  const set = SETS.supermarket; set.glints = []; const pts = [[-6, 3.3, -1.4], [-2.2, 3.3, -1.4], [1.6, 3.3, -1.4], [-6, 1.1, 0.9], [-2.2, 1.1, 0.9], [1.6, 1.1, 0.9], [5.6, 2.1, 0.5], [8.0, 2.1, 0.5], [9.0, 2.4, -2.2], [9.0, 2.4, -4.6], [-4.8, 1.1, -0.2], [-1.0, 1.1, -0.2], [2.8, 1.1, -0.2], [9.2, 3.9, -5.6]];
-  pts.forEach((p, i) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false, fog: false })); sp.position.set(...p); sp.userData.ph = i * 1.7; set.scene.add(sp); set.glints.push(sp); });
-  set.frame = T => { for (const sp of set.glints) { const k = (T * 1.3 + sp.userData.ph) % 3, s2 = k < 0.4 ? Math.sin(Math.PI * k / 0.4) : 0; sp.scale.setScalar(0.05 + 0.5 * s2); sp.visible = s2 > 0.02; } }; }
-SETS.supermarket.ceilObjs = []; SETS.supermarket.scene.updateMatrixWorld(true); { const bb = new THREE.Box3(); SETS.supermarket.scene.children.forEach(o => { bb.setFromObject(o); if (bb.min.y > 4.2 && bb.max.y < 5) SETS.supermarket.ceilObjs.push(o); }); }   // ceiling + light panels: hidden in top-down shots
-// ================================================================ the floor plan: a diagram of the store with the shopper's trail, in the references' "explain it with a map" manner
-const PLAN_LANES = { A: -2.6, B: 0, C: 2.6 };
-makeSet('plan', (set, sc) => {
-  const win = { mat: new THREE.MeshBasicMaterial({ map: SKY.morning }) }; addMoodLights(set, sc, win);
-  const bg = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), mstd('#1f9d94', { roughness: 0.9 })); bg.rotation.x = -Math.PI / 2; bg.position.y = -0.2; bg.receiveShadow = true; sc.add(bg);
-  const tex = canvasTex(900, 1300, () => {}); const board = new THREE.Mesh(new THREE.PlaneGeometry(9, 13), mstd('#fff', { map: tex, roughness: 0.8 })); board.rotation.x = -Math.PI / 2; board.receiveShadow = true; sc.add(board);
-  block(sc, 9.3, 0.25, 13.3, paint('#1d1d1d'), [0, -0.13, 0]);
-  set.cast = {}; set.redraw = (st = {}) => { drawPlan(tex.image.getContext('2d'), 900, 1300, st); tex.needsUpdate = true; }; set.redraw({});
-});
-function drawPlan(c, w, h, st) {
-  const X = x => 450 + x * 100, Z = z => 650 + z * 100, ink = '#1d1d1d', cream = '#fff1d0';
-  c.fillStyle = cream; c.fillRect(0, 0, w, h); c.lineJoin = c.lineCap = 'round';
-  const box = (x, z, bw, bh, fill, lw = 8) => { c.fillStyle = fill; c.strokeStyle = ink; c.lineWidth = lw; c.beginPath(); c.roundRect(X(x) - bw / 2, Z(z) - bh / 2, bw, bh, 14); c.fill(); c.stroke(); };
-  c.strokeStyle = ink; c.lineWidth = 16; c.strokeRect(30, 30, w - 60, h - 60);
-  for (let i = 0; i < 7; i++) box(-3.6 + i * 1.2, -5.6, 90, 54, ['#e24a3b', '#f2b134', '#3d8fd1', '#4fb36b', '#9b5fc0', '#e9772e', '#17a3a3'][i]);   // shelves along the back wall
-  box(3.6, 1.6, 150, 200, '#f5c230'); c.fillStyle = ink; c.font = '900 34px Arial Black, Arial'; c.textAlign = 'center'; c.fillText('SELF', X(3.6), Z(1.6) - 6); c.fillText('CHECKOUT', X(3.6), Z(1.6) + 34);
-  box(-3.5, 4.6, 190, 80, '#3d8fd1'); c.fillStyle = '#fff'; c.font = '800 26px Arial'; c.fillText('ATTENDANT', X(-3.5), Z(4.6) + 9);
-  box(0, 6.1, 360, 70, '#4fb36b'); c.fillStyle = '#fff'; c.font = '900 34px Arial Black, Arial'; c.fillText('ENTRANCE', X(0), Z(6.1) + 12);
-  for (const [k, lx] of Object.entries(PLAN_LANES)) {
-    const hot = st.hot === k, n = st.counts?.[k] ?? 0;
-    box(lx, -0.7, 120, 300, hot ? '#ffe27a' : '#e9e4d6', hot ? 14 : 8); box(lx + 0.9, -1.9, 70, 70, '#8c9096');
-    c.fillStyle = '#1e4f8c'; c.strokeStyle = ink; c.lineWidth = 8; c.beginPath(); c.arc(X(lx), Z(-3.4) + 10, 38, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.font = '900 48px Arial Black, Arial'; c.fillText({ A: '1', B: '2', C: '3' }[k], X(lx), Z(-3.4) + 27);
-    for (let i = 0; i < n; i++) { const px = X(lx), pz = Z(1.4 + i * 0.95); c.fillStyle = ['#a98cd6', '#70b788', '#eaa066'][i % 3]; c.strokeStyle = ink; c.lineWidth = 7; c.beginPath(); c.arc(px, pz, 28, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#fff1d0'; c.beginPath(); c.arc(px, pz - 34, 22, 0, 7); c.fill(); c.stroke(); }   // the queue: a coloured body and a pale head each
-    if (st.badge?.[k] !== undefined) { const bx = X(lx) + 80, bz = Z(0.6); c.fillStyle = st.badge[k] === 0 ? '#4fb36b' : '#e24a3b'; c.strokeStyle = ink; c.lineWidth = 8; c.beginPath(); c.arc(bx, bz, 52, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.font = '900 64px Arial Black, Arial'; c.fillText(String(st.badge[k]), bx, bz + 22); }
-  }
-  if (st.trail?.length > 1) { c.strokeStyle = '#d63a2f'; c.lineWidth = 14; c.setLineDash([26, 22]); c.beginPath(); st.trail.forEach(([x, z], i) => i ? c.lineTo(X(x), Z(z)) : c.moveTo(X(x), Z(z))); c.stroke(); c.setLineDash([]); }
-  if (st.hero) { const [hx, hz] = st.hero; c.fillStyle = '#2f7f86'; c.strokeStyle = ink; c.lineWidth = 8; c.beginPath(); c.arc(X(hx), Z(hz), 36, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#fff1d0'; c.beginPath(); c.arc(X(hx), Z(hz) - 44, 28, 0, 7); c.fill(); c.stroke(); c.fillStyle = ink; c.beginPath(); c.arc(X(hx) - 9, Z(hz) - 48, 4, 0, 7); c.arc(X(hx) + 9, Z(hz) - 48, 4, 0, 7); c.fill(); }
 }
 // ================================================================ the prop-insert stage: a prop close-up on a bold coloured backdrop (the references cut to these for every idea)
 makeSet('insert', (set, sc) => {
@@ -835,7 +698,7 @@ function drawShot(i, T, target) {
   { // operator layer: handheld drift and a slight roll on every shot, a slow push-in, and a snap-settle (zoom pulled back, then in) after a hard cut
     const hx = Math.sin(T * 0.9 + 1) + 0.5 * Math.sin(T * 2.3), hy = Math.sin(T * 1.1 + 2) + 0.5 * Math.sin(T * 2.9 + 1), hr = Math.sin(T * 0.7) + 0.5 * Math.sin(T * 1.9 + 2);
     camera.position.x += 0.004 * hx; camera.position.y += 0.003 * hy; camera.rotateZ(0.002 * hr); if (s.roll) camera.rotateZ(s.roll(p));
-    camera.fov *= 1 - 0.07 * smooth(p) + 0; camera.updateProjectionMatrix();
+    camera.fov *= 1 - 0.04 * smooth(p) + 0; camera.updateProjectionMatrix();
   }
   camera.updateMatrixWorld();
   { // framing rule: a head whose centre rides near or beyond the top edge is brought back (the camera rises, then the lens widens). A close-up that holds the face is left alone.
@@ -1100,7 +963,7 @@ function bottlesRoll(s, T, t0) {
 const ROOMB = { hall: [-4.6, 4.6, -7.6, 8], lot: [-20, 20, -4.2, 14] }, WALLM = {}, SETB = {};
 const SHOTS = [
   // 0-1 the car park: he loads himself up in front of the shop
-  HS(0, 'lot', 'dusk', d => CH([[0, [0, 1.5, -2.6], -14, 7.5, 1.6, 40], [1, [0, 1.6, -2.6], 8, 5.2, 1.6, 40]])(d), (s, p, t, T, c) => { stand(c.hero, 0, -2.6, t, 'smug'); load(s, c.hero, { bags: 2, T }); }, { pull: 1 }),
+  HS(0, 'lot', 'dusk', d => CH([[0, [0, 1.5, -2.6], -14, 7.5, 1.6, 40], [1, [0, 1.6, -2.6], 8, 5.2, 1.6, 40]])(d), (s, p, t, T, c) => { stand(c.hero, 0, -2.6, t, 'smug'); load(s, c.hero, { bags: 2, T }); }, { pull: 1, place: 'THE GUY WHO TRIED TO CARRY EVERYTHING IN ONE TRIP' }),
   HS(1, 'lot', 'dusk', d => CH([[0, [0, 1.5, -2.6], 10, 5.5, 1.4, 38], [0.6, [0, 1.7, -2.6], -14, 7.5, 1.7, 40], [1, [0, 1.5, -2.6], 0, 11, 2.4, 44]])(d), (s, p, t, T, c) => { stand(c.hero, 0, -2.6, t, 'determined'); load(s, c.hero, { bags: 4 + Math.floor(clamp01(p * 1.6) * 3), T }); }),
   // 2-4 hands, wrists, chest and chin
   HS(2, 'lot', 'dusk', d => RIG.push(ctr(0, -2.6, 1.0), { az: 18, d0: 6.5, d1: 4.2, h0: 1.5, h1: 1.2, fov0: 38, fov1: 34, dur: d }), (s, p, t, T, c) => { stand(c.hero, 0, -2.6, t, 'worried'); load(s, c.hero, { bags: 4 + Math.floor(p * 3), T, wob: 1.4 }); }),
