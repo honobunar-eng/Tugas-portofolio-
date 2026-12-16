@@ -139,3 +139,7 @@
 - The "pull" door rotated the wrong way (into the flat). three.js rotation.y > 0 moves a point at -x toward -z: for a hinge at the left jamb a PULL door needs a NEGATIVE angle. A contact check by AABB distance missed it because the hero stood outside the swept arc by chance: check the door arc against figures at the pose, not only the closed door.
 - Lamp halos and a door shaft add atmosphere; keep the shaft weak (k 0.32) or it washes the figure.
 - Measured: 22/24 checks, 16-17/21 patterns (P078 and P023 wobble +-1).
+
+## trips v0.7.0
+- Head size is a MEASURABLE gap: window.headFrac() gave 0.55-0.91 of the frame width in half the shots against ~0.22 (reference median). drawShot now backs the camera off along its view axis until the head is <= 0.36 of the width (clamped to the room): full-body medium shots like the references. Look at headFrac per shot BEFORE polishing details.
+- Measured: 22/24 checks, 16/21 patterns (P023 24.5/min, P031 push-in, P078), contact checker PASS.
