@@ -1,0 +1,4 @@
+# an egg carton base with twelve eggs (the lid is a separate part so it can open)
+base = box(0.7, 0.3, 0.1) | bevel(vertical, 0.015) | mat("card", color=(0.8,0.74,0.6), roughness=0.95)
+_egg = sphere(0.062, 24) | scale(1.0, 1.0, 1.28) | mat("shell", color=(0.98,0.95,0.86), roughness=0.5)
+eggs = [_egg | move(-0.27+0.108*(i%6), -0.07+0.14*(i//6), 0.1) for i in range(12)] | mat("shell", color=(0.98,0.95,0.86), roughness=0.5)

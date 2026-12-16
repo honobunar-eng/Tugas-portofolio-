@@ -540,27 +540,24 @@ function windowFrame(parent, cx, cy, w, h, z, { cols = 2, rows = 2, t = 0.1, d =
 import { LOOKS } from './looks.js';
 const mk = (sc, look, lod = 1) => { const g = figure(look, { lod }); sc.add(g); g.visible = false; return g; };
 // ================================================================ the groceries: bags, a water pack, bread, an egg carton, loose bottles, keys
+// the hard-surface props are modelled in sculta (props/*.sculta -> assets/props/*.glb); prop3 wraps a clone so its origin is where the code wants it
+const PROPS = {};
+await Promise.all(['bag', 'bottle', 'bread', 'carton', 'lid', 'keys', 'door'].map(n => gltfLoader.loadAsync(`./assets/props/${n}.glb`).then(g => { g.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); PROPS[n] = g.scene; })));
+function prop3(n, at = 'center') {   // at: 'center' | 'top' (the handle of a bag hangs from the origin) | 'base'
+  const m = PROPS[n].clone(true), bb = new THREE.Box3().setFromObject(m), c = bb.getCenter(new THREE.Vector3()), g = new THREE.Group();
+  m.position.set(-c.x, at === 'top' ? -bb.max.y : at === 'base' ? -bb.min.y : -c.y, -c.z); g.add(m); return g;
+}
 function makeCarry(sc) {
   const C = { bags: [], bottles: [], eggs: [] }, hid = g => { g.visible = false; sc.add(g); return g; };
-  const COLS2 = ['#c9a26a', '#e8e2d4', '#6bbf4a', '#d9a24a', '#b98a58', '#f0ede4'];
-  for (let i = 0; i < 8; i++) {   // a paper bag hung by its handle: the origin is the hand grip, the body hangs below
-    const g = hid(new THREE.Group()), col = COLS2[i % COLS2.length], s = i >= 6 ? 0.8 : 1;
-    block(g, 0.5, 0.62, 0.34, paint(col, { roughness: 0.9 }), [0, -0.4, 0]); block(g, 0.52, 0.06, 0.36, paint('#8a6a3a', { roughness: 0.9 }), [0, -0.1, 0]);
-    const h = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.014, 8, 24, Math.PI), paint('#5a4630')); h.position.y = -0.1; g.add(h);
-    cyl(g, 0.035, 0.5, paint('#4aa03a'), [-0.1, 0.0, 0.03], { r: [0, 0, 0.2] }); cyl(g, 0.05, 0.45, paint('#e8a03a'), [0.1, -0.02, -0.02], { r: [0, 0, -0.25] });
-    if (i % 2) cyl(g, 0.06, 0.55, paint('#c98a4a'), [0.02, 0.02, 0.06], { r: [0, 0, 0.5] });
-    g.scale.setScalar(s); C.bags.push(g);
-  }
-  { const g = C.pack = hid(new THREE.Group()); block(g, 0.8, 0.42, 0.5, paint('#bfe3ff', { roughness: 0.15, transparent: true, opacity: 0.7 }), [0, 0, 0]);   // shrink-wrapped six-pack
-    for (let i = 0; i < 6; i++) { cyl(g, 0.11, 0.38, paint('#7fc4ff', { roughness: 0.2 }), [-0.28 + (i % 3) * 0.28, 0, i < 3 ? -0.12 : 0.12], { r: [Math.PI / 2, 0, 0] }); cyl(g, 0.05, 0.06, paint('#2b7fd0'), [-0.28 + (i % 3) * 0.28, 0, (i < 3 ? -0.12 : 0.12) + 0.2], { r: [Math.PI / 2, 0, 0] }); } }
-  { const g = C.bread = hid(new THREE.Group()); ball(g, 0.2, paint('#a8702c', { roughness: 0.85 }), [0, 0, 0], [1.9, 0.75, 0.8]); for (let i = -1; i <= 1; i++) block(g, 0.05, 0.02, 0.2, paint('#e8c07a'), [i * 0.17, 0.15, 0.0], [0, 0, 0]); }
-  { const g = C.carton = hid(new THREE.Group()), cb = paint('#cdbd9a', { roughness: 0.95 }); block(g, 0.7, 0.1, 0.3, cb, [0, 0.05, 0]);
-    for (let i = 0; i < 12; i++) { const e = ball(g, 0.065, paint('#fff6e0', { roughness: 0.5 }), [-0.27 + (i % 6) * 0.108, 0.14, i < 6 ? -0.07 : 0.07], [1, 1.25, 1]); C.eggs.push(e); }
-    const lid = C.lid = new THREE.Group(); lid.position.set(0, 0.1, -0.15); g.add(lid); block(lid, 0.7, 0.04, 0.3, cb, [0, 0.0, 0.15]); }
-  for (let i = 0; i < 6; i++) { const w = hid(new THREE.Group()), b = new THREE.Group(); w.add(b); b.rotation.z = Math.PI / 2;   // a loose bottle lying on its side: w rolls about x
-    cyl(b, 0.1, 0.42, paint('#7fc4ff', { roughness: 0.2, transparent: true, opacity: 0.85 }), [0, 0, 0]); cyl(b, 0.04, 0.08, paint('#2b7fd0'), [0, 0.25, 0]); cyl(b, 0.102, 0.14, paint('#fff'), [0, 0, 0]); C.bottles.push(w); }
-  { const g = C.keys = hid(new THREE.Group()); const ring = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.018, 8, 24), paint('#c9ced4', { metalness: 0.8, roughness: 0.3 })); g.add(ring);
-    for (let i = 0; i < 3; i++) { const k = new THREE.Group(); k.rotation.z = -0.5 + i * 0.5 - Math.PI / 2; g.add(k); block(k, 0.08, 0.3, 0.02, paint(['#e8c040', '#c9ced4', '#d9a24a'][i], { metalness: 0.7, roughness: 0.3 }), [0, -0.27, 0]); block(k, 0.08, 0.04, 0.02, paint('#e8c040', { metalness: 0.7 }), [0.06, -0.38, 0]); } }
+  // thin shells: a black back-face hull would swallow them, so bags get no outline
+  for (let i = 0; i < 8; i++) { const g = hid(prop3('bag', 'top')), s = i >= 6 ? 0.8 : 1; g.scale.setScalar(s); g.traverse(o => { o.userData.noOutline = true; }); C.bags.push(g); }   // a bag hangs from its handle: the origin is the grip
+  { const g = C.pack = hid(new THREE.Group()); block(g, 0.8, 0.42, 0.5, paint('#bfe3ff', { roughness: 0.15, transparent: true, opacity: 0.35 }), [0, 0, 0]);   // six bottles under shrink wrap
+    for (let i = 0; i < 6; i++) { const b = prop3('bottle'); b.rotation.x = Math.PI / 2; b.position.set(-0.28 + (i % 3) * 0.28, 0, i < 3 ? -0.12 : 0.12); g.add(b); } }
+  C.bread = hid(prop3('bread'));
+  { const g = C.carton = hid(new THREE.Group()), body = prop3('carton', 'base'); g.add(body); const lid = C.lid = new THREE.Group(); lid.position.set(0, 0.1, -0.15); g.add(lid); const l = prop3('lid'); l.position.set(0, 0.0, 0.15); lid.add(l);
+    for (let i = 0; i < 3; i++) C.eggs.push(ball(g, 0.065, paint(i === 2 ? '#f2c230' : '#fff6e0', { roughness: 0.5 }), [0, 0.14, 0], [1, 1.25, 1])); }
+  for (let i = 0; i < 6; i++) { const w = hid(new THREE.Group()), b = prop3('bottle'); b.rotation.x = Math.PI / 2; w.add(b); b.rotation.z = Math.PI / 2; C.bottles.push(w); }   // a loose bottle on its side: w rolls about x
+  C.keys = hid(prop3('keys'));
   C.hide = () => { for (const g of [...C.bags, C.pack, C.bread, C.carton, C.keys, ...C.bottles]) g.visible = false; };
   return C;
 }
@@ -658,11 +655,9 @@ makeSet('hall', (set, sc) => {
     for (const z of [-4.2, 0.9, 5.5]) { const l = block(sc, 0.14, 0.5, 0.3, paint('#fff', { emissive: '#ffe2a0', emissiveIntensity: 2.2 }), [sx * (X1 - 0.12), 3.1, z]); plight(sc, [sx * (X1 - 0.6), 3.0, z], '#ffd9a0', 6, 7); } }
   // the pull door: hinge at the left jamb x=-0.95, the panel extends to +x, opens toward the camera
   const door = set.door = new THREE.Group(); door.position.set(-0.95, 0, Z0 + 0.12); sc.add(door);
-  block(door, 1.9, 3.1, 0.12, doorM, [0.95, 1.55, 0]); block(door, 1.5, 1.2, 0.04, paint('#7a4c2a'), [0.95, 2.2, 0.07]); block(door, 1.5, 1.2, 0.04, paint('#7a4c2a'), [0.95, 0.75, 0.07]);
-  cyl(door, 0.04, 1.1, brass, [1.62, 1.5, 0.22]); block(door, 0.06, 0.06, 0.2, brass, [1.62, 1.1, 0.14]); block(door, 0.06, 0.06, 0.2, brass, [1.62, 1.9, 0.14]);   // the handle bar
+  { const d = prop3('door', 'base'); d.position.set(0.95, 0, 0); door.add(d); }   // sculta: leaf, two raised panels, brass pull bar, lock
   plane(door, 0.5, 0.24, new THREE.MeshBasicMaterial({ map: canvasTex(200, 96, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c0281f'; c.lineWidth = 8; c.strokeRect(4, 4, w - 8, h - 8); c.fillStyle = '#c0281f'; c.font = '900 46px Arial Black, Arial'; c.textAlign = 'center'; c.fillText('PULL', w / 2, 66); }) }), [1.62, 2.4, 0.075]);
   plane(door, 0.3, 0.2, new THREE.MeshBasicMaterial({ map: canvasTex(128, 80, (c, w, h) => { c.fillStyle = '#d9b04a'; c.fillRect(0, 0, w, h); c.fillStyle = '#222'; c.font = '700 54px Arial'; c.textAlign = 'center'; c.fillText('4B', w / 2, 58); }) }), [0.95, 2.8, 0.075]);
-  cyl(door, 0.06, 0.1, paint('#222'), [1.62, 1.5, 0.08], { r: [Math.PI / 2, 0, 0] });   // the lock
   // doormat, plant, shoe rack, extinguisher, frame
   block(sc, 1.6, 0.04, 0.9, paint('#6d4a2a', { roughness: 1 }), [0, 0.02, Z0 + 1.0]); plane(sc, 1.2, 0.3, new THREE.MeshBasicMaterial({ map: canvasTex(256, 64, (c, w, h) => { c.fillStyle = '#6d4a2a'; c.fillRect(0, 0, w, h); c.fillStyle = '#f0d9a0'; c.font = '800 44px Arial'; c.textAlign = 'center'; c.fillText('WELCOME', w / 2, 48); }) }), [0, 0.045, Z0 + 1.0], [-Math.PI / 2, 0, 0]);
   cyl(sc, 0.3, 0.6, paint('#c0504a'), [-3.9, 0.3, Z0 + 0.7]); for (let i = 0; i < 7; i++) ball(sc, 0.22, paint('#3f9a4a', { roughness: 0.7 }), [-3.9 + Math.sin(i * 1.7) * 0.25, 0.9 + (i % 3) * 0.25, Z0 + 0.7 + Math.cos(i * 2.1) * 0.2], [1, 1.3, 1]);
@@ -954,7 +949,7 @@ function pileAt(s, T, t0, fallen, carton) {
   C.bags.slice(0, 6).forEach((b, i) => { b.visible = true; const ti = t0 + 0.14 * i, u = Math.max(0, T - ti), k = Math.min(1, u / 0.55), [px, pz] = PILE[i], [lx, lz, lr] = LAND[i];
     if (!fallen || u <= 0) { b.position.set(px, 0.92 + (i % 3) * 0.05, pz); b.rotation.set(0.15, 0, -0.18 - 0.05 * (i % 2)); return; }
     const bounce = k >= 1 ? 0.1 * Math.exp(-6 * (u - 0.55)) * Math.abs(Math.sin(14 * (u - 0.55))) : 0;
-    b.position.set(lerp(px, lx, smooth(k)), lerp(0.92, 0.5, k * k) + bounce, lerp(pz, lz, smooth(k))); b.rotation.set(0.15 * (1 - k), lr * k * 0.4, lerp(-0.18, lr, k)); });
+    b.position.set(lerp(px, lx, smooth(k)), lerp(0.92, 0.5, k * k) + bounce, lerp(pz, lz, smooth(k))); b.rotation.set(0.15 * (1 - k), lr * k * 0.4, lerp(-0.18, lr, k)); b.updateMatrixWorld(true); const lo = new THREE.Box3().setFromObject(b).min.y; if (lo < 0) b.position.y -= lo; });
 }
 function bottlesRoll(s, T, t0) {
   const C = s.carry; C.bottles.forEach((w, i) => { const u = T - t0 - 0.08 * i; w.visible = u > 0; if (u <= 0) return; const v = 3.4 + 0.5 * (i % 3), tstop = v / 1.5, uu = Math.min(u, tstop), d = v * uu - 0.75 * uu * uu;
@@ -997,7 +992,7 @@ const SHOTS = [
   HS(19, 'hall', 'store', d => RIG.track(ctr(-0.6, -5.4, 0.5), ctr(-0.6, -1.0, 0.5), { az: 8, d: 4.4, h: 0.7, lead: 0.4, fov: 38, dur: d }), (s, p, t, T, c) => { stand(c.hero, 0.45, -6.5, t, 'worried'); s.door.rotation.y = 1.2; pileAt(s, T, A(17, 0.12), true); bottlesRoll(s, T, A(19, 0.0)); }),
   // 20 the egg carton lands open
   insertShot(20, '#e8a03a', '#fff1d0', d => RIG.push([0, 0.35, 0], { az: 10, d0: 6.2, d1: 4.6, h0: 3.2, h1: 2.6, fov0: 38, fov1: 34, dur: d }), (s, p, t, T, C) => { const u = clamp01(t / 0.5); C.carton.visible = true; C.carton.scale.setScalar(2.0); C.carton.position.set(0, 0.35 + 0.8 * (1 - u) * (1 - u), 0); C.carton.rotation.set(0.3 * (1 - u), 0.4, 0); C.lid.rotation.x = -2.3 * smooth(u);
-    C.eggs.forEach((e, i) => { e.scale.set(1, i === 3 ? 0.25 : 1.25, 1); e.position.y = 0.14; if (i === 4 || i === 9) { const r = clamp01((t - 0.5) / 1.2); e.position.set(-0.27 + (i % 6) * 0.108 + r * (i === 4 ? 0.25 : -0.3), 0.14 - 0.06 * r, (i < 6 ? -0.07 : 0.07) + r * 0.35); } }); }),
+    C.eggs.forEach((e, i) => { const r = clamp01((t - 0.5) / 1.2); e.visible = i < 2 ? r > 0 : r > 0.25; if (i < 2) { e.scale.set(1, 1.25, 1); e.position.set((i ? -0.2 : 0.2) + r * (i ? -0.28 : 0.32), 0.14 - 0.07 * r, 0.08 + r * 0.38); } else { e.scale.set(1.7, 0.18, 1.7); e.position.set(0.05, 0.11, 0.3); } }); }),
   // 21 he stands in the middle of it
   HS(21, 'hall', 'store', d => RIG.crane(ctr(0.2, -4.4, 1.2), { az: 6, d: 7.0, h0: 1.4, h1: 3.6, fov: 42, dur: d }), (s, p, t, T, c) => { stand(c.hero, 0.1, -4.6, t, 'neutral', { tilt: 0.04 }); s.door.rotation.y = 1.2; pileAt(s, T, A(17, 0.12), true); bottlesRoll(s, T, A(19, 0.0)); const e = s.carry; e.carton.visible = true; e.carton.position.set(1.3, 0.1, -3.0); e.carton.rotation.set(0, 0.5, 0); e.carton.scale.setScalar(1.2); e.lid.rotation.x = -2.3; }),
   // 22-24 the phone rings: it is his mom

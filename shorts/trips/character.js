@@ -236,6 +236,7 @@ function drawCharacterInner(c, L, P, o) {
   bg.addColorStop(0, shade(L.body, 0.1)); bg.addColorStop(0.45, L.body); bg.addColorStop(1, shade(L.body, -0.3));
   c.fillStyle = bg; c.fill();
   c.save(); bodyPath(); c.clip();
+  { const rim = c.createLinearGradient(X(-wm), 0, X(wm), 0); rim.addColorStop(0, 'rgba(0,0,0,.16)'); rim.addColorStop(0.2, 'rgba(0,0,0,0)'); rim.addColorStop(0.8, 'rgba(0,0,0,0)'); rim.addColorStop(1, 'rgba(0,0,0,.16)'); c.fillStyle = rim; c.fillRect(0, 0, c.canvas.width, c.canvas.height); }   // the body turns away at both edges, like a cylinder
   const hg = c.createLinearGradient(0, Y(bot + 0.5), 0, Y(bot - 0.04)); hg.addColorStop(0, 'rgba(0,0,0,0)'); hg.addColorStop(1, 'rgba(0,0,0,.22)'); c.fillStyle = hg; c.fillRect(0, Y(bot + 0.5), c.canvas.width, 0.6 * px);
   { const ln = Math.hypot(lx, ly) || 1, cx0 = -lx / ln * 0.1, cy0 = bodyTop + 0.0 - ly / ln * 0.08;   // the head's shadow on the chest falls away from the light
     const hs = c.createRadialGradient(X(cx0), Y(cy0), 0.02 * px, X(cx0), Y(cy0), 0.6 * px); hs.addColorStop(0, 'rgba(0,0,0,.4)'); hs.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = hs; c.fillRect(0, Y(bodyTop + 0.7), c.canvas.width, 1.5 * px); }

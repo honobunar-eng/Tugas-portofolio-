@@ -1,0 +1,4 @@
+# a 0.5 l water bottle, axis along z
+glass = revolve([(0,0),(0.085,0),(0.1,0.02),(0.1,0.27),(0.075,0.32),(0.04,0.35),(0.04,0.38),(0,0.38)], 32) | mat("pet", color=(0.55,0.8,1.0), roughness=0.15, alpha=0.85)
+cap = cyl(0.045, 0.05) | move(0,0,0.405) | mat("cap", color=(0.17,0.5,0.82), roughness=0.5)
+label = pipe(0.103, 0.099, 0.12) | move(0,0,0.14) | mat("label", color=(0.97,0.97,0.97), roughness=0.6)

@@ -1,0 +1,5 @@
+# a crusty loaf with three scores
+loaf = sphere(0.2, 32) | scale(1.9, 0.8, 0.8) | mat("crust", color=(0.66,0.42,0.17), roughness=0.85)
+s1 = box(0.04, 0.5, 0.05) | rot(0,0,20) | move(-0.17,0,0.115) | mat("cut", color=(0.9,0.75,0.45))
+s2 = box(0.04, 0.5, 0.05) | rot(0,0,20) | move(0,0,0.125) | mat("cut", color=(0.9,0.75,0.45))
+s3 = box(0.04, 0.5, 0.05) | rot(0,0,20) | move(0.17,0,0.115) | mat("cut", color=(0.9,0.75,0.45))

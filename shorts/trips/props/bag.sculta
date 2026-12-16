@@ -1,0 +1,6 @@
+# a paper grocery bag: open top with a folded lip, a rope handle and produce poking out
+body = box(0.5, 0.34, 0.62) | bevel(vertical, 0.02) | shell(0.012) | mat("paper", color=(0.78,0.62,0.4), roughness=0.9)
+lip = box(0.52, 0.36, 0.05) | bevel(vertical, 0.02) | shell(0.01) | move(0,0,0.285) | mat("lip", color=(0.6,0.46,0.28), roughness=0.9)
+handle = torus(0.13, 0.012) | rot(90,0,0) | move(0,0,0.38) | mat("cord", color=(0.35,0.27,0.17), roughness=0.8)
+leek = cyl(0.03, 0.5) | rot(0,12,0) | move(-0.1,0,0.45) | mat("leaf", color=(0.3,0.65,0.25), roughness=0.7)
+carrot = cone(0.045, 0.01, 0.34) | rot(0,-14,0) | move(0.1,0.02,0.42) | mat("carrot", color=(0.95,0.55,0.15), roughness=0.7)

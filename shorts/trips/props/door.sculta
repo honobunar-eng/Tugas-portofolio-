@@ -1,0 +1,8 @@
+# a wooden door panel 1.9 x 3.1 with four raised panels, a brass pull bar and a lock; width x, thickness y, height z
+leaf = box(1.9, 0.12, 3.1) | bevel(vertical, 0.01) | mat("wood", color=(0.54,0.35,0.2), roughness=0.7)
+p1 = box(1.5, 0.05, 1.15) | move(0,-0.07,0.7) | mat("panel", color=(0.48,0.3,0.17), roughness=0.75)
+p2 = box(1.5, 0.05, 1.15) | move(0,-0.07,-0.75) | mat("panel", color=(0.48,0.3,0.17), roughness=0.75)
+bar = cyl(0.035, 1.1) | move(0.67,-0.2,0) | mat("brass", color=(0.85,0.69,0.29), metallic=0.8, roughness=0.3)
+s1 = cyl(0.03, 0.14, 16, axis=y) | move(0.67,-0.13,-0.5) | mat("brass", color=(0.85,0.69,0.29), metallic=0.8, roughness=0.3)
+s2 = cyl(0.03, 0.14, 16, axis=y) | move(0.67,-0.13,0.5) | mat("brass", color=(0.85,0.69,0.29), metallic=0.8, roughness=0.3)
+lockc = cyl(0.07, 0.05, 24, axis=y) | move(0.67,-0.08,0) | mat("steel", color=(0.2,0.2,0.22), metallic=0.6, roughness=0.4)
