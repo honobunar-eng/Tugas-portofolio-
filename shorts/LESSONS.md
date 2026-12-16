@@ -134,3 +134,8 @@
 ## trips v0.5.0
 - Characters: outline 0.027 -> 0.04 and limb 0.046 -> 0.055 (the reference contour is ~5% of head width); bags sit just behind the card so the drawn hand overlaps the handle.
 - Measured: 22/24 checks, 17/21 patterns, contact checker PASS.
+
+## trips v0.6.0
+- The "pull" door rotated the wrong way (into the flat). three.js rotation.y > 0 moves a point at -x toward -z: for a hinge at the left jamb a PULL door needs a NEGATIVE angle. A contact check by AABB distance missed it because the hero stood outside the swept arc by chance: check the door arc against figures at the pose, not only the closed door.
+- Lamp halos and a door shaft add atmosphere; keep the shaft weak (k 0.32) or it washes the figure.
+- Measured: 22/24 checks, 16-17/21 patterns (P078 and P023 wobble +-1).
