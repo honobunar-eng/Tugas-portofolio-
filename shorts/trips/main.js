@@ -545,7 +545,7 @@ const PROPS = {};
 await Promise.all(['bag', 'bottle', 'bread', 'carton', 'lid', 'keys', 'door'].map(n => gltfLoader.loadAsync(`./assets/props/${n}.glb`).then(g => { g.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); PROPS[n] = g.scene; })));
 function prop3(n, at = 'center') {   // at: 'center' | 'top' (the handle of a bag hangs from the origin) | 'base'
   const m = PROPS[n].clone(true), bb = new THREE.Box3().setFromObject(m), c = bb.getCenter(new THREE.Vector3()), g = new THREE.Group();
-  m.position.set(-c.x, at === 'top' ? -bb.max.y : at === 'base' ? -bb.min.y : -c.y, -c.z); g.add(m); return g;
+  m.position.set(-c.x, at === 'top' ? -0.5 : at === 'base' ? -bb.min.y : -c.y, -c.z); g.add(m); return g;   // 'top': a bag's origin is its handle apex (the model is centred, the handle peaks 0.5 above)
 }
 function makeCarry(sc) {
   const C = { bags: [], bottles: [], eggs: [] }, hid = g => { g.visible = false; sc.add(g); return g; };

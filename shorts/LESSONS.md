@@ -114,3 +114,8 @@
 - New Short from f1002d58-trips.mp3: carry props (bags, pack, bread, carton, keys, bottles) are procedural groups attached to the hero hands via reach(); the fall of the pile and rolling bottles are analytic (pileAt/bottlesRoll).
 - Measured draft: 22/24 checks, 17/21 patterns (P023 density 23.6/min, P078 35%, audio 96 kHz draft).
 - Tools tried: sculta-3d (npm, --ignore-scripts, in a scratch dir) writes watertight GLB props; cartoon-shorts-kit (MIT) read only, not installed.
+
+## trips v0.2.0
+- sculta (npm sculta-3d, installed with --ignore-scripts in a scratch dir) models the hard-surface props: props/*.sculta -> assets/props/*.glb. box() is CENTRED: place parts relative to the centre. Thin shells (bag) must not get the black back-face outline.
+- checks.mjs (contact checker): flags props through floor/walls, camera outside the room, figures off the floor/overlapping. Use setFromObject(g, true) (precise) or rotated cylinders give false hits; skip 0.2 s around joins (dissolves read the next shot camera).
+- Measured draft: 22/24 checks, 17/21 patterns.
