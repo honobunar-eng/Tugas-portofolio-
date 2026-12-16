@@ -729,6 +729,11 @@ function drawShot(i, T, target) {
     camera.fov *= 1 - 0.04 * smooth(p) + 0; camera.updateProjectionMatrix();
   }
   camera.updateMatrixWorld();
+  { // head size: the references keep a head near 22% of the frame width (close-ups reach ~45%); a camera that fills the frame with a face backs off along its view axis
+    const box = ROOMB[s.set]; let guard = 0, hf;
+    while (guard++ < 16 && (hf = window.headFrac(set.scene)).w > 0.36) { camera.getWorldDirection(_h); camera.position.addScaledVector(_h, -(0.2 + hf.w * 0.5));
+      if (box) { camera.position.x = Math.max(box[0] + 0.5, Math.min(box[1] - 0.5, camera.position.x)); camera.position.z = Math.max(box[2] + 0.5, Math.min(box[3] - 0.5, camera.position.z)); } camera.updateMatrixWorld(); }
+  }
   { // framing rule: a head whose centre rides near or beyond the top edge is brought back (the camera rises, then the lens widens). A close-up that holds the face is left alone.
     const hv = new THREE.Vector3(), ws = new THREE.Vector3(); let guard = 0, worst;
     do { worst = -9; for (const g of live) { if (!g.visible) continue; const u = g.userData; u.head.getWorldPosition(hv); hv.project(camera); if (hv.z < 1 && Math.abs(hv.x) < 1.2) worst = Math.max(worst, hv.y); }
@@ -1204,8 +1209,8 @@ window.masterAudio = async function (voice) {
 };
 window.drawInfo = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles });
 // tuning aid: largest on-screen head (fraction of frame width) and its centre, for the last drawn shot
-window.headFrac = () => {
-  const sc = SETS[SHOTS[shotAt(window.lastT ?? 0)].set].scene, c = new THREE.Vector3(), e = new THREE.Vector3(), ws = new THREE.Vector3();
+window.headFrac = scene => {
+  const sc = scene ?? SETS[SHOTS[shotAt(window.lastT ?? 0)].set].scene, c = new THREE.Vector3(), e = new THREE.Vector3(), ws = new THREE.Vector3();
   let best = { w: 0 };
   for (const g of PEOPLE) {
     let v = g.visible, o = g; while (o.parent) { o = o.parent; v &&= o.visible; }
