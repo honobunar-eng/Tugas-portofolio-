@@ -109,3 +109,8 @@
 ## v0.8.0
 - Biggest visible gains: hero in frame from t=0 (opening was 7 s of empty storefront), store camera pull 1.6 (head 40-60% of width -> medium shots), hard cuts around insert/plan (dissolve mid-frames were double exposures).
 - Measured v0.8.0 draft before the last opening tweak: 22/24 checks, 14/21 patterns (P025/P141 opening camera speed 8%, P030 rest at end because of end stills, P038 dissolve 0.19 s, audio 96 kHz draft).
+
+## trips v0.1.0
+- New Short from f1002d58-trips.mp3: carry props (bags, pack, bread, carton, keys, bottles) are procedural groups attached to the hero hands via reach(); the fall of the pile and rolling bottles are analytic (pileAt/bottlesRoll).
+- Measured draft: 22/24 checks, 17/21 patterns (P023 density 23.6/min, P078 35%, audio 96 kHz draft).
+- Tools tried: sculta-3d (npm, --ignore-scripts, in a scratch dir) writes watertight GLB props; cartoon-shorts-kit (MIT) read only, not installed.
