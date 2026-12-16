@@ -554,7 +554,7 @@ function makeCarry(sc) {
   }
   { const g = C.pack = hid(new THREE.Group()); block(g, 0.8, 0.42, 0.5, paint('#bfe3ff', { roughness: 0.15, transparent: true, opacity: 0.7 }), [0, 0, 0]);   // shrink-wrapped six-pack
     for (let i = 0; i < 6; i++) { cyl(g, 0.11, 0.38, paint('#7fc4ff', { roughness: 0.2 }), [-0.28 + (i % 3) * 0.28, 0, i < 3 ? -0.12 : 0.12], { r: [Math.PI / 2, 0, 0] }); cyl(g, 0.05, 0.06, paint('#2b7fd0'), [-0.28 + (i % 3) * 0.28, 0, (i < 3 ? -0.12 : 0.12) + 0.2], { r: [Math.PI / 2, 0, 0] }); } }
-  { const g = C.bread = hid(new THREE.Group()); ball(g, 0.2, paint('#c98a3a', { roughness: 0.8 }), [0, 0, 0], [1.9, 0.75, 0.8]); for (let i = -1; i <= 1; i++) block(g, 0.05, 0.02, 0.2, paint('#e8c07a'), [i * 0.17, 0.15, 0.0], [0, 0, 0]); }
+  { const g = C.bread = hid(new THREE.Group()); ball(g, 0.2, paint('#a8702c', { roughness: 0.85 }), [0, 0, 0], [1.9, 0.75, 0.8]); for (let i = -1; i <= 1; i++) block(g, 0.05, 0.02, 0.2, paint('#e8c07a'), [i * 0.17, 0.15, 0.0], [0, 0, 0]); }
   { const g = C.carton = hid(new THREE.Group()), cb = paint('#cdbd9a', { roughness: 0.95 }); block(g, 0.7, 0.1, 0.3, cb, [0, 0.05, 0]);
     for (let i = 0; i < 12; i++) { const e = ball(g, 0.065, paint('#fff6e0', { roughness: 0.5 }), [-0.27 + (i % 6) * 0.108, 0.14, i < 6 ? -0.07 : 0.07], [1, 1.25, 1]); C.eggs.push(e); }
     const lid = C.lid = new THREE.Group(); lid.position.set(0, 0.1, -0.15); g.add(lid); block(lid, 0.7, 0.04, 0.3, cb, [0, 0.0, 0.15]); }
@@ -1072,7 +1072,7 @@ const stand = (g, x, z, t, face, o = {}) => act(put(g, x, z), t, [[0, FACE(face,
 const ctr = (x, z, y = 1.5) => [x, y, z];
 const onp = (p, az, d, h) => [p[0] + Math.sin(az * Math.PI / 180) * d, h, p[2] + Math.cos(az * Math.PI / 180) * d];
 const CH = pts => dur => pts.map(([f, p, az, d, h, fov = 36]) => [f * dur, onp(p, az, d, h), p, fov]);
-const HS = (line, set, mood, cam, fn, ex = {}) => S(line, 0, set, mood, cam, fn, { pull: 1, ...ex });
+const HS = (line, set, mood, cam, fn, ex = {}) => S(line, 0, set, mood, cam, fn, { pull: 1.4, ...ex });
 const insertShot = (line, bg, floor, cam, fn, ex = {}) => S(line, 0, 'insert', 'store', cam, (s, p, t, T) => { s.show('none', bg, floor); fn(s, p, t, T, s.carry); }, { pull: 1, ...ex });
 const sway = (T, k = 1) => 0.05 * k * Math.sin(T * 3.1);
 // the load: n bags in the hands and on the wrists, the water pack on the chest, the bread under the chin (the hands are held where the bags hang)
@@ -1097,7 +1097,7 @@ function bottlesRoll(s, T, t0) {
   const C = s.carry; C.bottles.forEach((w, i) => { const u = T - t0 - 0.08 * i; w.visible = u > 0; if (u <= 0) return; const v = 3.4 + 0.5 * (i % 3), tstop = v / 1.5, uu = Math.min(u, tstop), d = v * uu - 0.75 * uu * uu;
     w.position.set(-1.6 + i * 0.62, 0.1, -6.4 + d); w.rotation.set(-d / 0.1, 0, 0); });
 }
-const HERO = c => c.hero;
+const ROOMB = { hall: [-4.6, 4.6, -7.6, 8], lot: [-20, 20, -4.2, 14] }, WALLM = {}, SETB = {};
 const SHOTS = [
   // 0-1 the car park: he loads himself up in front of the shop
   HS(0, 'lot', 'dusk', d => CH([[0, [0, 1.5, -2.6], -14, 7.5, 1.6, 40], [1, [0, 1.6, -2.6], 8, 5.2, 1.6, 40]])(d), (s, p, t, T, c) => { stand(c.hero, 0, -2.6, t, 'smug'); load(s, c.hero, { bags: 2, T }); }, { pull: 1 }),
@@ -1110,14 +1110,14 @@ const SHOTS = [
   HS(5, 'hall', 'store', d => RIG.track(ctr(0, 3.5), ctr(0, -4.6), { az: 12, d: 6.5, h: 1.8, lead: 0.5, fov: 40, dur: d }), (s, p, t, T, c) => { const k = ramp(t, 0, 2.0), zz = lerp(4, -4.6, k); walkTo(put(c.hero, 0.3 * Math.sin(T * 1.4), zz), t, FACE('worried', { lean: 0.06 * Math.sin(T * 2.6) }), 0.9); load(s, c.hero, { bags: 8, pack: true, bread: true, T, wob: 2.2, free: true }); c.hero.userData.pose.arms = [{ a: 0.5, e: 0.5 }, { a: 0.5, e: 0.5 }]; }),
   HS(6, 'hall', 'store', d => CH([[0, [0, 1.6, -5.0], 14, 6.5, 1.8, 40], [1, [0, 1.8, -5.0], -12, 4.6, 1.7, 36]])(d), (s, p, t, T, c) => { stand(c.hero, 0, -5.0, t, 'worried'); load(s, c.hero, { bags: 8, pack: true, bread: true, T, wob: 1.4 }); }),
   // 7 the keys
-  insertShot(7, '#7ba58c', '#e8d9b8', d => RIG.orbit([0, 0.5, 0], { az0: -25, az1: 20, d: 2.4, h: 1.4, fov: 38, dur: d }), (s, p, t, T, C) => { C.keys.visible = true; C.keys.position.set(0, 0.7 + 0.05 * Math.sin(T * 3), 0); C.keys.rotation.set(0.5, T * 1.5, 0.2); C.keys.scale.setScalar(2.4); }),
+  insertShot(7, '#7ba58c', '#e8d9b8', d => RIG.orbit([0, 0.7, 0], { az0: -25, az1: 20, d: 4.4, h: 1.8, fov: 38, dur: d }), (s, p, t, T, C) => { C.keys.visible = true; C.keys.position.set(0, 0.7 + 0.05 * Math.sin(T * 3), 0); C.keys.rotation.set(0.5, T * 1.5, 0.2); C.keys.scale.setScalar(2.4); }),
   // 8 the elbow, 9-11 nothing / teeth / still nothing
   HS(8, 'hall', 'store', d => CH([[0, [0, 1.5, -5.0], 20, 4.8, 1.7, 36], [1, [0.2, 1.4, -5.0], -8, 3.6, 1.6, 32]])(d), (s, p, t, T, c) => { stand(c.hero, 0, -5.0, t, 'determined', { lean: 0.07 * Math.sin(T * 7) }); load(s, c.hero, { bags: 8, pack: true, bread: true, T, wob: 2.4 }); }),
   HS(9, 'hall', 'store', d => RIG.push(ctr(0, -5.0, 1.7), { az: 10, d0: 5.2, d1: 2.8, h0: 1.7, h1: 1.6, fov0: 36, fov1: 28, dur: d }), (s, p, t, T, c) => { stand(c.hero, 0, -5.0, t, 'lidded'); load(s, c.hero, { bags: 8, pack: true, bread: true, T, wob: 1.0 }); }),
   HS(10, 'hall', 'store', d => CH([[0, [0, 1.5, -5.0], -22, 4.6, 1.6, 34], [1, [0, 1.2, -5.0], 8, 3.4, 1.2, 30]])(d), (s, p, t, T, c) => { act(put(c.hero, 0, -5.0), t, [[0, FACE('determined')], [0.6, FACE('worried', { lean: 0.1, tilt: 0.12, squash: 0.06 })], [1.4, FACE('worried', { lean: -0.12, tilt: -0.14 })], [2.4, FACE('worried', { lean: 0.1, tilt: 0.1 })]]); load(s, c.hero, { bags: 8, pack: true, bread: true, T, wob: 1.6 }); }),
   HS(11, 'hall', 'store', d => RIG.hold(ctr(0, -5.0, 1.7), { az: -6, d: 3.6, h: 1.7, fov: 30, dur: d }), (s, p, t, T, c) => { stand(c.hero, 0, -5.0, t, 'lidded'); load(s, c.hero, { bags: 8, pack: true, bread: true, T, wob: 0.8 }); }),
   // 12 he leans it all against the wall and unlocks the door (one long take)
-  HS(12, 'hall', 'store', d => CH([[0, [-0.8, 1.5, -5.6], 24, 6.0, 1.9, 38], [0.5, [-1.2, 1.3, -6.3], -12, 5.2, 1.7, 36], [1, [0.2, 1.7, -6.9], 10, 3.6, 1.8, 32]])(d), (s, p, t, T, c) => {
+  HS(12, 'hall', 'store', d => CH([[0, [-0.2, 1.5, -5.6], 24, 6.0, 1.9, 38], [0.5, [-0.3, 1.3, -6.3], -12, 5.2, 1.7, 36], [1, [0.2, 1.7, -6.9], 10, 3.6, 1.8, 32]])(d), (s, p, t, T, c) => {
     const k = ramp(t, 0.2, 1.8), hx = lerp(0, 0.45, k), nb = Math.round(8 * (1 - ramp(t, 0.3, 2.0))); stand(c.hero, hx, lerp(-5.0, -6.5, k), t, 'determined');
     const C = s.carry; load(s, c.hero, { bags: nb, pack: t < 1.6, bread: t < 1.2, T, free: t > 1.8 }); pileAt(s, T, 0, false); C.bags.forEach((b, i) => { if (i < 6 && t > 0.3 + 0.2 * i) b.visible = true; else if (i < 6) b.visible = i < nb; });
     C.keys.visible = t > 2.1; C.keys.scale.setScalar(0.75); C.keys.position.set(0.62, 1.5, -7.6 + 0.0); C.keys.rotation.set(0, 0, 0.3 * Math.sin(T * 9)); if (t > 2.0) reach(c.hero, 1, [0.62, 1.45]); }),
@@ -1133,17 +1133,17 @@ const SHOTS = [
   // 19 the bottles roll toward the camera
   HS(19, 'hall', 'store', d => RIG.track(ctr(-0.6, -5.4, 0.5), ctr(-0.6, -1.0, 0.5), { az: 8, d: 4.4, h: 0.7, lead: 0.4, fov: 38, dur: d }), (s, p, t, T, c) => { stand(c.hero, 0.45, -6.5, t, 'worried'); s.door.rotation.y = 1.2; pileAt(s, T, A(17, 0.12), true); bottlesRoll(s, T, A(19, 0.0)); }),
   // 20 the egg carton lands open
-  insertShot(20, '#e8a03a', '#fff1d0', d => RIG.push([0, 0.35, 0], { az: 10, d0: 3.2, d1: 2.0, h0: 1.8, h1: 1.3, fov0: 38, fov1: 34, dur: d }), (s, p, t, T, C) => { const u = clamp01(t / 0.5); C.carton.visible = true; C.carton.scale.setScalar(2.0); C.carton.position.set(0, 0.35 + 0.8 * (1 - u) * (1 - u), 0); C.carton.rotation.set(0.3 * (1 - u), 0.4, 0); C.lid.rotation.x = -2.3 * smooth(u);
+  insertShot(20, '#e8a03a', '#fff1d0', d => RIG.push([0, 0.35, 0], { az: 10, d0: 6.2, d1: 4.6, h0: 3.2, h1: 2.6, fov0: 38, fov1: 34, dur: d }), (s, p, t, T, C) => { const u = clamp01(t / 0.5); C.carton.visible = true; C.carton.scale.setScalar(2.0); C.carton.position.set(0, 0.35 + 0.8 * (1 - u) * (1 - u), 0); C.carton.rotation.set(0.3 * (1 - u), 0.4, 0); C.lid.rotation.x = -2.3 * smooth(u);
     C.eggs.forEach((e, i) => { e.scale.set(1, i === 3 ? 0.25 : 1.25, 1); e.position.y = 0.14; if (i === 4 || i === 9) { const r = clamp01((t - 0.5) / 1.2); e.position.set(-0.27 + (i % 6) * 0.108 + r * (i === 4 ? 0.25 : -0.3), 0.14 - 0.06 * r, (i < 6 ? -0.07 : 0.07) + r * 0.35); } }); }),
   // 21 he stands in the middle of it
   HS(21, 'hall', 'store', d => RIG.crane(ctr(0.2, -4.4, 1.2), { az: 6, d: 7.0, h0: 1.4, h1: 3.6, fov: 42, dur: d }), (s, p, t, T, c) => { stand(c.hero, 0.1, -4.6, t, 'neutral', { tilt: 0.04 }); s.door.rotation.y = 1.2; pileAt(s, T, A(17, 0.12), true); bottlesRoll(s, T, A(19, 0.0)); const e = s.carry; e.carton.visible = true; e.carton.position.set(1.3, 0.1, -3.0); e.carton.rotation.set(0, 0.5, 0); e.carton.scale.setScalar(1.2); e.lid.rotation.x = -2.3; }),
   // 22-24 the phone rings: it is his mom
   HS(22, 'hall', 'store', d => RIG.push(ctr(0.1, -4.6, 1.6), { az: -10, d0: 5.2, d1: 3.2, h0: 1.6, h1: 1.5, fov0: 38, fov1: 30, dur: d }), (s, p, t, T, c) => { stand(c.hero, 0.1, -4.6, t, 'shock', { tilt: 0.04 }); s.door.rotation.y = 1.2; pileAt(s, T, A(17, 0.12), true); bottlesRoll(s, T, A(19, 0.0));
-    PH(s, { pos: [lerp(0.9, 0.85, 0) + Math.sin(T * 40) * 0.012, 2.05 + 0.04 * Math.sin(T * 45), -4.3], rot: [0, -0.2, Math.sin(T * 38) * 0.08], sc: 1.4, glow: 1.5 }, { screen: 'call', name: 'Mom', col: '#e8873a', T }); }),
-  HS(23, 'hall', 'store', d => RIG.push([0.9, 2.0, -4.3], { az: -14, d0: 3.6, d1: 2.2, h0: 2.0, h1: 2.0, fov0: 34, fov1: 28, dur: d }), (s, p, t, T, c) => { stand(c.hero, 0.1, -4.6, t, 'lidded'); s.door.rotation.y = 1.2; pileAt(s, T, A(17, 0.12), true);
-    PH(s, { pos: [0.9, 2.05, -4.3], rot: [0, -0.2, 0], sc: 1.5, glow: 1.2 }, { screen: 'call', name: 'Mom', col: '#e8873a', active: t > 0.5, timer: '00:02', T }); }),
+    PH(s, { pos: [lerp(0.9, 0.85, 0) + Math.sin(T * 40) * 0.012, 2.05 + 0.04 * Math.sin(T * 45), -4.3], rot: [0, -0.2, Math.sin(T * 38) * 0.08], sc: 1.0, glow: 1.5 }, { screen: 'call', name: 'Mom', col: '#e8873a', T }); }),
+  HS(23, 'hall', 'store', d => RIG.push([0.9, 2.0, -4.3], { az: -14, d0: 5.4, d1: 3.6, h0: 2.0, h1: 2.0, fov0: 34, fov1: 28, dur: d }), (s, p, t, T, c) => { stand(c.hero, 0.1, -4.6, t, 'lidded'); s.door.rotation.y = 1.2; pileAt(s, T, A(17, 0.12), true);
+    PH(s, { pos: [0.9, 2.05, -4.3], rot: [0, -0.2, 0], sc: 1.0, glow: 1.2 }, { screen: 'call', name: 'Mom', col: '#e8873a', active: t > 0.5, timer: '00:02', T }); }),
   HS(24, 'hall', 'store', d => RIG.hold(ctr(0.3, -4.6, 1.8), { az: -6, d: 3.8, h: 1.8, fov: 30, dur: d }), (s, p, t, T, c) => { stand(c.hero, 0.1, -4.6, t, 'neutral'); s.door.rotation.y = 1.2; pileAt(s, T, A(17, 0.12), true); reach(c.hero, 1, [0.55, 1.9]);
-    PH(s, { pos: [0.62, 2.0, -4.45], rot: [0, -0.3, 0.1], sc: 1.3, glow: 1 }, { screen: 'call', name: 'Mom', col: '#e8873a', active: true, timer: '00:03', T }); }),
+    PH(s, { pos: [0.62, 2.0, -4.45], rot: [0, -0.3, 0.1], sc: 0.9, glow: 1 }, { screen: 'call', name: 'Mom', col: '#e8873a', active: true, timer: '00:03', T }); }),
   // 25 the empty hand, 26 the milk, 27 the store downstairs
   HS(25, 'hall', 'store', d => CH([[0, [0.1, 1.5, -4.6], 12, 4.4, 1.6, 34], [0.5, [0.6, 1.2, -4.6], -14, 2.8, 1.2, 28], [1, [0.5, 1.1, -4.6], -6, 2.4, 1.1, 26]])(d), (s, p, t, T, c) => { act(put(c.hero, 0.1, -4.6), t, [[0, FACE('neutral')], [1.0, P('idle', { face: 'neutral', arms: [{ a: 0.3, e: 0.3 }, { a: 0.9, e: 1.8 }], dir: -0.2 })], [2.6, P('idle', { face: 'lidded', arms: [{ a: 0.3, e: 0.3 }, { a: 0.9, e: 1.8 }], dir: -0.2 })]]); s.door.rotation.y = 1.2; pileAt(s, T, A(17, 0.12), true); }),
   HS(26, 'hall', 'store', d => RIG.push(ctr(0.1, -4.6, 1.8), { az: 6, d0: 4.4, d1: 2.0, h0: 1.8, h1: 1.8, fov0: 36, fov1: 26, dur: d }), (s, p, t, T, c) => { stand(c.hero, 0.1, -4.6, t, 'shock'); s.door.rotation.y = 1.2; pileAt(s, T, A(17, 0.12), true); }),
