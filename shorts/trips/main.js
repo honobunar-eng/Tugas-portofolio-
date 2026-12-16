@@ -1140,19 +1140,19 @@ const SHOTS = [
   // 22-24 the phone rings: it is his mom
   HS(22, 'hall', 'store', d => RIG.push(ctr(0.1, -4.6, 1.6), { az: -10, d0: 5.2, d1: 3.2, h0: 1.6, h1: 1.5, fov0: 38, fov1: 30, dur: d }), (s, p, t, T, c) => { stand(c.hero, 0.1, -4.6, t, 'shock', { tilt: 0.04 }); s.door.rotation.y = 1.2; pileAt(s, T, A(17, 0.12), true); bottlesRoll(s, T, A(19, 0.0));
     PH(s, { pos: [lerp(0.9, 0.85, 0) + Math.sin(T * 40) * 0.012, 2.05 + 0.04 * Math.sin(T * 45), -4.3], rot: [0, -0.2, Math.sin(T * 38) * 0.08], sc: 1.0, glow: 1.5 }, { screen: 'call', name: 'Mom', col: '#e8873a', T }); }),
-  HS(23, 'hall', 'store', d => RIG.push([0.9, 2.0, -4.3], { az: -14, d0: 5.4, d1: 3.6, h0: 2.0, h1: 2.0, fov0: 34, fov1: 28, dur: d }), (s, p, t, T, c) => { stand(c.hero, 0.1, -4.6, t, 'lidded'); s.door.rotation.y = 1.2; pileAt(s, T, A(17, 0.12), true);
+  HS(23, 'hall', 'store', d => RIG.push([0.9, 2.0, -4.3], { az: -14, d0: 5.0, d1: 4.2, h0: 2.0, h1: 2.0, fov0: 34, fov1: 28, dur: d }), (s, p, t, T, c) => { stand(c.hero, 0.1, -4.6, t, 'lidded'); s.door.rotation.y = 1.2; pileAt(s, T, A(17, 0.12), true);
     PH(s, { pos: [0.9, 2.05, -4.3], rot: [0, -0.2, 0], sc: 1.0, glow: 1.2 }, { screen: 'call', name: 'Mom', col: '#e8873a', active: t > 0.5, timer: '00:02', T }); }),
   HS(24, 'hall', 'store', d => RIG.hold(ctr(0.3, -4.6, 1.8), { az: -6, d: 3.8, h: 1.8, fov: 30, dur: d }), (s, p, t, T, c) => { stand(c.hero, 0.1, -4.6, t, 'neutral'); s.door.rotation.y = 1.2; pileAt(s, T, A(17, 0.12), true); reach(c.hero, 1, [0.55, 1.9]);
     PH(s, { pos: [0.62, 2.0, -4.45], rot: [0, -0.3, 0.1], sc: 0.9, glow: 1 }, { screen: 'call', name: 'Mom', col: '#e8873a', active: true, timer: '00:03', T }); }),
   // 25 the empty hand, 26 the milk, 27 the store downstairs
   HS(25, 'hall', 'store', d => CH([[0, [0.1, 1.5, -4.6], 12, 4.4, 1.6, 34], [0.5, [0.6, 1.2, -4.6], -14, 2.8, 1.2, 28], [1, [0.5, 1.1, -4.6], -6, 2.4, 1.1, 26]])(d), (s, p, t, T, c) => { act(put(c.hero, 0.1, -4.6), t, [[0, FACE('neutral')], [1.0, P('idle', { face: 'neutral', arms: [{ a: 0.3, e: 0.3 }, { a: 0.9, e: 1.8 }], dir: -0.2 })], [2.6, P('idle', { face: 'lidded', arms: [{ a: 0.3, e: 0.3 }, { a: 0.9, e: 1.8 }], dir: -0.2 })]]); s.door.rotation.y = 1.2; pileAt(s, T, A(17, 0.12), true); }),
   HS(26, 'hall', 'store', d => RIG.push(ctr(0.1, -4.6, 1.8), { az: 6, d0: 4.4, d1: 2.0, h0: 1.8, h1: 1.8, fov0: 36, fov1: 26, dur: d }), (s, p, t, T, c) => { stand(c.hero, 0.1, -4.6, t, 'shock'); s.door.rotation.y = 1.2; pileAt(s, T, A(17, 0.12), true); }),
-  HS(27, 'lot', 'dusk', d => RIG.crane(ctr(0, -6.0, 3.0), { az: -8, d: 15, h0: 9.0, h1: 2.4, fov: 44, dur: d }), (s, p, t, T, c) => { c.hero.visible = false; }),
+  HS(27, 'lot', 'dim', d => RIG.crane(ctr(0, -6.0, 3.0), { az: -8, d: 15, h0: 9.0, h1: 2.4, fov: 44, dur: d }), (s, p, t, T, c) => { c.hero.visible = false; }),
 ];
 SHOTS.forEach(s => { s.tight = true; });
 SHOTS.sort((a, b) => a.at - b.at);
 // long takes: the reference holds 10-22 shots a minute and lets the camera travel through several framings. Neighbouring sentence shots are fused: the camera of the first runs on, a slow glide carries it to the framing of the next, the acting of each part stays its own.
-for (const grp of [[0, 1], [2, 3], [9, 10, 11], [13, 14], [15, 16], [17, 18], [22, 23, 24], [25, 26]]) {
+for (const grp of [[0, 1], [2, 3], [8, 9, 10, 11], [12, 13, 14], [15, 16], [17, 18], [21, 22, 23, 24], [25, 26]]) {
   const i0 = SHOTS.findIndex(s => Math.abs(s.at - A(grp[0], 0)) < 1e-6); if (i0 < 0 || grp.length < 2) continue;
   const parts = grp.map((l, k) => SHOTS[i0 + k]); if (parts.some((p, k) => !p || Math.abs(p.at - A(grp[k], 0)) > 1e-6)) continue;
   const end = SHOTS[i0 + grp.length]?.at ?? DURATION, a1 = parts[0], GLIDE = 2.2, starts = parts.map(p => p.at), durs = parts.map((p, k) => (parts[k + 1]?.at ?? end) - p.at);
@@ -1205,7 +1205,7 @@ function drawCaption(T) {
 function holdT(T) {
   const i = shotAt(T), s = SHOTS[i], t = T - s.start;
   if (T > DURATION - 0.55) return DURATION - 0.55;   // the last picture settles and stays
-  if (i > 0 && i % 5 < 2 && s.dur > 1.6 && T > s.start + s.dur - 0.5) return s.start + s.dur - 0.5;   // late stills: camera and figures rest for a moment before the join
+  if (i > 0 && i % 5 < 3 && s.dur > 1.6 && T > s.start + s.dur - 0.5) return s.start + s.dur - 0.5;   // late stills: camera and figures rest for a moment before the join
   // 24 new pictures a second in the 30 fps file, like the references: every fifth frame repeats the one before
   // (the repeat sits on the frame a 24 fps resampling skips, so the motion stays continuous on that grid)
   const f = Math.round(T * 30);
