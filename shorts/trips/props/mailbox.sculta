@@ -1,0 +1,4 @@
+# a wall of 2x3 metal mailboxes with slots and brass number plates
+frame = box(0.9, 0.12, 0.7) | mat("steel", color=(0.55,0.6,0.66), metallic=0.7, roughness=0.4)
+doors = [box(0.26, 0.02, 0.3) | move(-0.3+0.3*(i%3), -0.07, -0.18+0.36*(i//3)) for i in range(6)] | mat("door", color=(0.3,0.5,0.75), metallic=0.5, roughness=0.4)
+slots = [box(0.16, 0.025, 0.02) | move(-0.3+0.3*(i%3), -0.08, -0.07+0.36*(i//3)) for i in range(6)] | mat("slot", color=(0.05,0.05,0.06))

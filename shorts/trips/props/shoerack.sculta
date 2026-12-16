@@ -1,0 +1,9 @@
+# a three-shelf shoe rack with side panels
+side1 = box(0.04, 0.35, 0.8) | move(-0.5,0,0.4) | mat("pine", color=(0.8,0.62,0.38), roughness=0.8)
+side2 = box(0.04, 0.35, 0.8) | move(0.5,0,0.4) | mat("pine", color=(0.8,0.62,0.38), roughness=0.8)
+s1 = box(1.0, 0.35, 0.03) | move(0,0,0.1) | mat("pine", color=(0.8,0.62,0.38), roughness=0.8)
+s2 = box(1.0, 0.35, 0.03) | move(0,0,0.4) | mat("pine", color=(0.8,0.62,0.38), roughness=0.8)
+s3 = box(1.0, 0.35, 0.03) | move(0,0,0.78) | mat("pine", color=(0.8,0.62,0.38), roughness=0.8)
+shoe1 = box(0.14, 0.3, 0.1) | bevel(vertical, 0.04) | move(-0.3,0,0.17) | mat("sneaker", color=(0.2,0.45,0.85), roughness=0.7)
+shoe2 = box(0.14, 0.3, 0.1) | bevel(vertical, 0.04) | move(0.0,0,0.17) | mat("sneaker2", color=(0.9,0.3,0.25), roughness=0.7)
+shoe3 = box(0.14, 0.3, 0.1) | bevel(vertical, 0.04) | move(0.3,0,0.47) | mat("boot", color=(0.3,0.2,0.12), roughness=0.7)
