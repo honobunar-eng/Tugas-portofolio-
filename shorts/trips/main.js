@@ -689,7 +689,12 @@ makeSet('hall', (set, sc) => {
   { const m = prop3('mailbox'); m.position.set(-X1 + 0.35, 2.5, -5.5); m.rotation.y = Math.PI / 2; m.scale.setScalar(1.5); sc.add(m); }
   { const b = prop3('bench', 'base'); b.position.set(3.7, 0, 1.2); b.rotation.y = -Math.PI / 2; b.scale.setScalar(1.3); sc.add(b); const s = prop3('shoerack', 'base'); s.position.set(-4.1, 0, 5.6); s.rotation.y = Math.PI / 2; s.scale.setScalar(1.5); sc.add(s); }
   cyl(sc, 0.22, 0.7, paint('#2b7fd0'), [4.0, 0.35, 3.9]); for (const k of [-0.07, 0.06]) cyl(sc, 0.02, 1.0, paint('#222'), [4.0 + k, 0.95, 3.9 + k], { r: [0.1 * k * 6, 0, 0.2 * k * 6] });
-  set.frame = T => { set.sec.rotation.z = -T * Math.PI * 2 / 60 * 9; };
+  // glow around every lamp, and a warm shaft of light from the room behind the door that grows as the door opens
+  for (const z of [-5.2, -1.4, 2.4, 6.2]) halo(sc, [z % 2 ? 2.3 : -2.3, 2.9, z], 2.2, '#ffe2a8', 0.55);
+  for (const sx of [-1, 1]) for (const z of [-4.2, 0.9, 5.5]) halo(sc, [sx * (X1 - 0.5), 3.1, z], 1.3, '#ffd9a0', 0.5);
+  set.shaft = lightShaft(set, sc, [0, 2.2, Z0 + 0.3], [0, 0.2, Z0 + 4.5], 2.4, 6);
+  set.frame = T => { set.sec.rotation.z = -T * Math.PI * 2 / 60 * 9; set.door.rotation.y = -Math.abs(set.door.rotation.y); const open = clamp01(-set.door.rotation.y / 1.0);   // a PULL door: it swings toward the camera (the shots set a positive angle)
+    set.shaft.set('#ffcf8a', 0.32 * open); set.shaft.frame(T); };
   set.carry = makeCarry(sc); set.cast = { hero: mk(sc, { ...LOOKS.guy, shape: 'bean' }) };
   set.reset = ((r0) => () => { r0(); set.cast.hero.visible = false; set.carry.hide(); set.door.rotation.y = 0; })(set.reset);
 });
@@ -1049,13 +1054,14 @@ const SHOTS = [
   HS(13, 'hall', 'hall', d => RIG.push(ctr(0.4, -6.5, 1.75), { az: 12, d0: 4.6, d1: 2.9, h0: 1.7, h1: 1.7, fov0: 34, fov1: 28, dur: d }), (s, p, t, T, c) => { stand(c.hero, 0.45, -6.5, t, 'happy'); pileAt(s, T, 0, false); }),
   HS(14, 'hall', 'hall', d => CH([[0, [0.4, 1.7, -6.5], -16, 4.0, 1.5, 34], [1, [0.4, 1.8, -6.5], 12, 5.6, 1.9, 38]])(d), (s, p, t, T, c) => { act(put(c.hero, 0.45, -6.5), t, [[0, FACE('happy')], [0.5, P('cheer')], [1.4, P('cheer', { bob: 0.06 })]]); pileAt(s, T, 0, false); }),
   // 15-16 he pulls the handle: the pull door swings out
-  HS(15, 'hall', 'hall', d => CH([[0, [0.3, 1.5, -6.7], 28, 4.2, 1.7, 34], [1, [0.5, 1.5, -6.8], 6, 3.4, 1.6, 30]])(d), (s, p, t, T, c) => { stand(c.hero, 0.45, -6.5, t, 'determined'); reach(c.hero, 1, [0.67, 1.5]); pileAt(s, T, 0, false); s.door.rotation.y = 0.9 * ramp(t, 0.9, 1.7); }),
-  HS(16, 'hall', 'hall', d => RIG.hold(ctr(0.2, -6.4, 1.6), { az: 20, d: 6.0, h: 1.9, fov: 38, dur: d }), (s, p, t, T, c) => { stand(c.hero, 0.45, -6.5, t, 'shock'); pileAt(s, T, 0, false); s.door.rotation.y = 0.9 + 0.3 * ramp(t, 0, 0.8); }),
+  HS(15, 'hall', 'hall', d => CH([[0, [0.3, 1.5, -6.7], 28, 4.2, 1.7, 34], [1, [0.5, 1.5, -6.8], 6, 3.4, 1.6, 30]])(d), (s, p, t, T, c) => { const kk = ramp(t, 0, 0.8); stand(c.hero, lerp(0.45, 1.15, kk), lerp(-6.5, -5.6, kk), t, 'determined'); reach(c.hero, 1, [0.67, 1.5]);   // he steps back as he pulls: the door swings out through where he stood
+ pileAt(s, T, 0, false); s.door.rotation.y = 0.9 * ramp(t, 0.9, 1.7); }),
+  HS(16, 'hall', 'hall', d => RIG.hold(ctr(0.2, -6.4, 1.6), { az: 20, d: 6.0, h: 1.9, fov: 38, dur: d }), (s, p, t, T, c) => { stand(c.hero, 1.15, -5.6, t, 'shock'); pileAt(s, T, 0, false); s.door.rotation.y = 0.9 + 0.3 * ramp(t, 0, 0.8); }),
   // 17 everything slides off the wall, 18 bags hit the floor
-  HS(17, 'hall', 'hall', d => CH([[0, [-1.6, 1.3, -6.6], 20, 5.4, 1.7, 36], [1, [-1.4, 0.9, -5.4], -8, 4.4, 1.5, 34]])(d), (s, p, t, T, c) => { stand(c.hero, 0.45, -6.5, t, 'shock'); s.door.rotation.y = 1.2; pileAt(s, T, A(17, 0.12), true); }),
-  HS(18, 'hall', 'hall', d => RIG.push(ctr(-0.8, -4.8, 0.8), { az: 14, d0: 6.0, d1: 4.2, h0: 1.4, h1: 0.8, fov0: 38, fov1: 34, dur: d }), (s, p, t, T, c) => { stand(c.hero, 0.45, -6.5, t, 'shock'); s.door.rotation.y = 1.2; pileAt(s, T, A(17, 0.12), true); }),
+  HS(17, 'hall', 'hall', d => CH([[0, [-1.6, 1.3, -6.6], 20, 5.4, 1.7, 36], [1, [-1.4, 0.9, -5.4], -8, 4.4, 1.5, 34]])(d), (s, p, t, T, c) => { stand(c.hero, 1.15, -5.6, t, 'shock'); s.door.rotation.y = 1.2; pileAt(s, T, A(17, 0.12), true); }),
+  HS(18, 'hall', 'hall', d => RIG.push(ctr(-0.8, -4.8, 0.8), { az: 14, d0: 6.0, d1: 4.2, h0: 1.4, h1: 0.8, fov0: 38, fov1: 34, dur: d }), (s, p, t, T, c) => { stand(c.hero, 1.15, -5.6, t, 'shock'); s.door.rotation.y = 1.2; pileAt(s, T, A(17, 0.12), true); }),
   // 19 the bottles roll toward the camera
-  HS(19, 'hall', 'hall', d => RIG.track(ctr(-0.6, -5.4, 0.5), ctr(-0.6, -1.0, 0.5), { az: 8, d: 4.4, h: 0.7, lead: 0.4, fov: 38, dur: d }), (s, p, t, T, c) => { stand(c.hero, 0.45, -6.5, t, 'worried'); s.door.rotation.y = 1.2; pileAt(s, T, A(17, 0.12), true); bottlesRoll(s, T, A(19, 0.0)); }),
+  HS(19, 'hall', 'hall', d => RIG.track(ctr(-0.6, -5.4, 0.5), ctr(-0.6, -1.0, 0.5), { az: 8, d: 4.4, h: 0.7, lead: 0.4, fov: 38, dur: d }), (s, p, t, T, c) => { stand(c.hero, 1.15, -5.6, t, 'worried'); s.door.rotation.y = 1.2; pileAt(s, T, A(17, 0.12), true); bottlesRoll(s, T, A(19, 0.0)); }),
   // 20 the egg carton lands open
   insertShot(20, '#e8a03a', '#fff1d0', d => RIG.push([0, 0.35, 0], { az: 10, d0: 6.2, d1: 4.6, h0: 3.2, h1: 2.6, fov0: 38, fov1: 34, dur: d }), (s, p, t, T, C) => { const u = clamp01(t / 0.5); C.carton.visible = true; C.carton.scale.setScalar(2.0); C.carton.position.set(0, 0.35 + 0.8 * (1 - u) * (1 - u), 0); C.carton.rotation.set(0.3 * (1 - u), 0.4, 0); C.lid.rotation.x = -2.3 * smooth(u);
     C.eggs.forEach((e, i) => { const r = clamp01((t - 0.5) / 1.2); e.visible = i < 2 ? r > 0 : r > 0.25; if (i < 2) { e.scale.set(1, 1.25, 1); e.position.set((i ? -0.2 : 0.2) + r * (i ? -0.28 : 0.32), 0.14 - 0.07 * r, 0.08 + r * 0.38); } else { e.scale.set(1.7, 0.18, 1.7); e.position.set(0.05, 0.11, 0.3); } }); }),

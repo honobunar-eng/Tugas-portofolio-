@@ -13,6 +13,7 @@ const out = await pg.evaluate(step => {
     const room = BOX[s.set]; if (room && (camera.position.x < room[0] || camera.position.x > room[1] || camera.position.z < room[2] || camera.position.z > room[3] || camera.position.y > 4.3 && s.set === 'hall')) add('camera outside the room', tag);
     const fig = []; for (const [k, g] of Object.entries(set.cast || {})) if (g.visible) { const p = new THREE.Vector3(); g.getWorldPosition(p); if (Math.abs(p.y) > 0.02) add('figure off the floor', `${tag} ${k} y=${p.y.toFixed(2)}`); fig.push([k, p]); }
     for (let a = 0; a < fig.length; a++) for (let c = a + 1; c < fig.length; c++) if (fig[a][1].distanceTo(fig[c][1]) < 0.75) add('figures overlap', `${tag} ${fig[a][0]}-${fig[c][0]}`);
+    if (set.door) { const dp = new THREE.Box3().setFromObject(set.door, true); for (const [k, p] of fig) if (k === 'hero' && dp.min.y < 0.5 && dp.distanceToPoint(new THREE.Vector3(p.x, 1.0, p.z)) < 0.35) add('door through a figure', `${tag} ${k}`); }
     const C = set.carry; if (C) for (const [gi, g] of [...C.bags, C.pack, C.bread, C.carton, C.keys, ...C.bottles].entries()) if (g.visible) { const bb = new THREE.Box3().setFromObject(g, true); if (bb.min.y < -0.04) add('prop through the floor', `${tag} item${gi} y=${bb.min.y.toFixed(2)}`); if (room && (bb.min.x < room[0] - 0.1 || bb.max.x > room[1] + 0.1 || bb.min.z < room[2] - 0.1)) add('prop through a wall', tag); }
   }
   return res;
