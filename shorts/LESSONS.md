@@ -119,3 +119,7 @@
 - sculta (npm sculta-3d, installed with --ignore-scripts in a scratch dir) models the hard-surface props: props/*.sculta -> assets/props/*.glb. box() is CENTRED: place parts relative to the centre. Thin shells (bag) must not get the black back-face outline.
 - checks.mjs (contact checker): flags props through floor/walls, camera outside the room, figures off the floor/overlapping. Use setFromObject(g, true) (precise) or rotated cylinders give false hits; skip 0.2 s around joins (dissolves read the next shot camera).
 - Measured draft: 22/24 checks, 17/21 patterns.
+
+## trips v0.3.0
+- Revamped set (terrazzo, teal blocks, pendants, clock, notice board, sculta dressing). First pass was too saturated/warm/busy: 17/24 checks and 29.9 shots/min (busy floor makes the detector split shots). Calmer palette + a dedicated hall mood (sat 0.9, exp 0.72) brought it back to 22/24, 17/21.
+- A figure shadow only shows if the key light comes from the side/back: from the camera side the shadow falls behind the body.
