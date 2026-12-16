@@ -708,7 +708,7 @@ const inScene = (g, sc) => { let o = g; while (o) { if (!o.visible) return false
 function drawShot(i, T, target) {
   const s = SHOTS[i], set = SETS[s.set];
   const t = T - s.start, p = t / s.dur;
-  set.reset();
+  set.reset(); set.loadSpec = null;
   s.update(set, p, t, T);
   const live = PEOPLE.filter(g => inScene(g, set.scene));
   for (const g of live) { const P = g.userData.pose; g.userData.head.position.set(0, headY(g.userData.look, P), 0); g.userData.blob.visible = !P.sit; }
@@ -746,7 +746,9 @@ function drawShot(i, T, target) {
       const ang = Math.atan2(camera.position.x - _wp.x, camera.position.z - _wp.z), P = g.userData.pose;
       if (Math.abs(ang) < 1.9) P.dir = Math.max(-1, Math.min(1, (P.dir || 0) - ang * 0.75));
     }
-    if (g.userData.reach) { _h.set(1, 0, 0).applyQuaternion(camera.quaternion); _h.y = 0; applyReach(g, _h.normalize()); }
+    _h.set(1, 0, 0).applyQuaternion(camera.quaternion); _h.y = 0; _h.normalize();
+    if (g.userData.reach) applyReach(g, _h);
+    followLoad(set, g, _h);
     drawFigure(g, T);
   }
   for (const g of GLINTS) g.scale.setScalar(g.userData.size * (0.55 + 0.45 * Math.abs(Math.sin(T * 3.1 + g.userData.phase))));
@@ -962,20 +964,55 @@ const CH = pts => dur => pts.map(([f, p, az, d, h, fov = 36]) => [f * dur, onp(p
 const HS = (line, set, mood, cam, fn, ex = {}) => S(line, 0, set, mood, cam, fn, { pull: 1.4, ...ex });
 const insertShot = (line, bg, floor, cam, fn, ex = {}) => S(line, 0, 'insert', 'store', cam, (s, p, t, T) => { s.show('none', bg, floor); fn(s, p, t, T, s.carry); }, { pull: 1, ...ex });
 const sway = (T, k = 1) => 0.05 * k * Math.sin(T * 3.1);
-// the load: n bags in the hands and on the wrists, the water pack on the chest, the bread under the chin (the hands are held where the bags hang)
+// the load. Before the story reaches a bag it stands on the floor around the hero; when the voice gets there he BENDS, the hand goes down to the handle and the bag rises
+// with the hand and settles in its slot (hands, wrists, chest). followLoad reads the drawn hand points after the IK, so nothing floats beside the hand.
+const BAGSPOT = [[-1.0, 0.35], [1.0, 0.35], [-1.5, -0.1], [1.5, -0.1], [-0.7, 0.75], [0.7, 0.75], [-1.95, 0.45], [1.95, 0.45]];   // floor spots: [along the camera's right, toward the camera]
+const PICK_DUR = 0.7, PICK_DOWN = 0.25;
+const pickT = i => i < 6 ? A(2, 0.03) + i * (A(2, 0.85) - A(2, 0.03)) / 5 : i === 6 ? A(3, 0.08) : i === 7 ? A(3, 0.5) : i === 8 ? A(4, 0.04) : A(4, 0.5);   // 0-7 bags, 8 the water pack, 9 the bread
+const pickK = (T, i) => (T - pickT(i)) / PICK_DUR;   // <0 not yet, 0..1 in the lift, >1 carried
 function load(s, g, o = {}) {
-  const C = s.carry, x = g.position.x, y = g.position.y, z = g.position.z, n = o.bags ?? 0, T = o.T ?? 0, w = sway(T, o.wob ?? 1), hy = o.hy ?? 0.95;
-  if (!o.free) { reach(g, 0, [x - 0.6, y + hy + w]); reach(g, 1, [x + 0.6, y + hy - w]); }
-  const slots = [[-0.6, 0, 0.0], [0.6, 0, 0.0], [-0.82, 0.05, 0.06], [0.82, 0.05, 0.06], [-1.02, 0.1, 0.12], [1.02, 0.1, 0.12], [-0.5, 0.28, 0.1], [0.5, 0.28, 0.1]];
-  C.bags.forEach((b, i) => { b.visible = i < n; if (i < n) { const [ox, oy, oz] = slots[i]; b.position.set(x + ox, y + hy + oy + (ox < 0 ? w : -w), z + 0.2 + oz); b.rotation.set(0, 0, sway(T + i, 1.2) * (ox < 0 ? 1 : -1)); } });
-  C.pack.visible = !!o.pack; if (o.pack) { C.pack.position.set(x, y + 1.18 + w * 0.3, z + 0.34); C.pack.rotation.set(0.1, 0, sway(T, 0.8)); }
-  C.bread.visible = !!o.bread; if (o.bread) { C.bread.position.set(x, y + 1.52 + w * 0.2, z + 0.34); C.bread.rotation.set(0, 0, 0.12 + sway(T, 0.7)); }
+  const C = s.carry, x = g.position.x, y = g.position.y, T = o.T ?? 0, w = sway(T, o.wob ?? 1) * 0.5, pick = !!o.pick;
+  s.loadSpec = { g, o, T };
+  const n = pick ? 8 : (o.bags ?? 0), packOn = pick ? true : !!o.pack, breadOn = pick ? true : !!o.bread;
+  C.bags.forEach((b, i) => { b.visible = i < n; b.userData.piled = false; });
+  C.pack.visible = packOn; C.bread.visible = breadOn;
+  const packHeld = pick ? pickK(T, 8) > 0.55 : !!o.pack, hug = packHeld ? [0.36, 1.12] : [0.6, 0.95];
+  // the hand targets: the carrying pose, or down at the thing being picked up
+  const tgt = [[x - hug[0], y + hug[1] + w], [x + hug[0], y + hug[1] - w]];
+  let bend = 0;
+  if (pick) {
+    const items = [...Array(8).keys()].map(i => ({ i, side: i % 2, fx: BAGSPOT[i][0], fy: 0.8 })).concat([{ i: 8, side: 2, fx: 0.32, fy: 0.3 }, { i: 9, side: 1, fx: 0.55, fy: 0.3 }]);
+    for (const it of items) { const u = pickK(T, it.i); if (u < 0 || u > 1) continue; bend = Math.max(bend, Math.sin(Math.PI * u));
+      const down = u * PICK_DUR < PICK_DOWN ? smooth(u * PICK_DUR / PICK_DOWN) : 1 - smooth((u * PICK_DUR - PICK_DOWN) / (PICK_DUR - PICK_DOWN));
+      for (const sd of it.side === 2 ? [0, 1] : [it.side]) { const fx = it.side === 2 ? (sd ? 0.32 : -0.32) : it.fx * 0.35, base = tgt[sd]; tgt[sd] = [lerp(base[0], x + fx, down), lerp(base[1], y + it.fy, down)]; } }
+  }
+  if (!o.free) { reach(g, 0, tgt[0]); reach(g, 1, tgt[1]); }
+  if (bend) { const P = g.userData.pose; P.squash = (P.squash || 0) + 0.1 * bend; P.lean = (P.lean || 0) + 0.07 * bend; }
+}
+const _hl = new THREE.Vector3(), _hr = new THREE.Vector3(), _tc = new THREE.Vector3(), _fp = new THREE.Vector3();
+function followLoad(s, g, right) {
+  const sp = s.loadSpec; if (!sp || sp.g !== g || !g.visible) return;
+  const C = s.carry, o = sp.o, T = sp.T, pick = !!o.pick, rp = rigPoints(g.userData.look, g.userData.pose), wp = g.position, yaw = -Math.atan2(right.z, right.x);
+  _tc.set(-right.z, 0, right.x);   // toward the camera, flat
+  const hand = (i, v) => v.copy(wp).addScaledVector(right, rp.arms[i].h[0]).addScaledVector(_tc, 0.1).setY(wp.y + rp.arms[i].h[1]);
+  hand(0, _hl); hand(1, _hr);
+  const floor = (fx, fz, fy) => _fp.copy(wp).addScaledVector(right, fx).addScaledVector(_tc, fz).setY(wp.y + fy);
+  C.bags.forEach((b, i) => { if (!b.visible || b.userData.piled) return; const side = i % 2, k = i >> 1, h = side ? _hr : _hl, dir = side ? 1 : -1, u = pick ? pickK(T, i) : 9;
+    b.rotation.set(0, yaw, 0.05 * Math.sin(T * 2.4 + i) * (side ? -1 : 1) + 0.07 * dir * k);
+    if (u * PICK_DUR < PICK_DOWN) { floor(BAGSPOT[i][0], BAGSPOT[i][1], 0.81); b.position.copy(_fp); b.rotation.z = 0; return; }
+    const wgt = smooth((u * PICK_DUR - PICK_DOWN) / (PICK_DUR - PICK_DOWN));
+    b.position.copy(h).addScaledVector(right, dir * (0.16 * k + 0.03) * wgt).addScaledVector(_tc, 0.05 * k * wgt).y += -0.03 * k * wgt; });
+  const packU = pick ? pickK(T, 8) : 9, mid = _hl.clone().add(_hr).multiplyScalar(0.5);
+  if (C.pack.visible) { C.pack.rotation.set(0, yaw, 0); if (packU * PICK_DUR < PICK_DOWN) { floor(0, 0.5, 0.22); C.pack.position.copy(_fp); } else { const wgt = smooth((packU * PICK_DUR - PICK_DOWN) / (PICK_DUR - PICK_DOWN)); C.pack.position.copy(mid).addScaledVector(_tc, 0.3).y += 0.05; C.pack.position.lerp(floor(0, 0.5, 0.22), 1 - wgt); } }
+  const breadU = pick ? pickK(T, 9) : 9;
+  if (C.bread.visible) { C.bread.rotation.set(0, yaw, 0.1); const top = C.pack.visible && packU * PICK_DUR >= PICK_DOWN ? C.pack.position.clone().add(new THREE.Vector3(0, 0.3, 0)) : null;
+    if (breadU * PICK_DUR < PICK_DOWN || !top) { floor(0.6, 0.5, 0.2); C.bread.position.copy(_fp); } else { const wgt = smooth((breadU * PICK_DUR - PICK_DOWN) / (PICK_DUR - PICK_DOWN)); C.bread.position.copy(_fp.set(wp.x, wp.y, wp.z).addScaledVector(right, 0.6).addScaledVector(_tc, 0.5).setY(wp.y + 0.2)).lerp(top, wgt); C.bread.position.y += 0.35 * Math.sin(Math.PI * wgt); } }
 }
 // the pile falls: items start leaning on the wall beside the door and drop, bounce and settle spread across the floor
 const PILE = [[-2.2, -7.35], [-1.7, -7.4], [-1.3, -7.35], [-2.0, -7.3], [-1.5, -7.3], [-2.4, -7.2]], LAND = [[-1.2, -4.3, 1.4], [0.9, -3.6, -1.1], [-0.2, -5.3, 0.6], [1.9, -5.0, 2.0], [-2.4, -4.0, -0.5], [0.5, -2.7, 1.2]];
 function pileAt(s, T, t0, fallen, carton) {
   const C = s.carry; for (const g of [...C.bags]) g.visible = false;
-  C.bags.slice(0, 6).forEach((b, i) => { b.visible = true; const ti = t0 + 0.14 * i, u = Math.max(0, T - ti), k = Math.min(1, u / 0.55), [px, pz] = PILE[i], [lx, lz, lr] = LAND[i];
+  C.bags.slice(0, 6).forEach((b, i) => { b.visible = true; b.userData.piled = true; const ti = t0 + 0.14 * i, u = Math.max(0, T - ti), k = Math.min(1, u / 0.55), [px, pz] = PILE[i], [lx, lz, lr] = LAND[i];
     if (!fallen || u <= 0) { b.position.set(px, 0.92 + (i % 3) * 0.05, pz); b.rotation.set(0.15, 0, -0.18 - 0.05 * (i % 2)); return; }
     const bounce = k >= 1 ? 0.1 * Math.exp(-6 * (u - 0.55)) * Math.abs(Math.sin(14 * (u - 0.55))) : 0;
     b.position.set(lerp(px, lx, smooth(k)), lerp(0.92, 0.5, k * k) + bounce, lerp(pz, lz, smooth(k))); b.rotation.set(0.15 * (1 - k), lr * k * 0.4, lerp(-0.18, lr, k)); b.updateMatrixWorld(true); const lo = new THREE.Box3().setFromObject(b).min.y; if (lo < 0) b.position.y -= lo; });
@@ -987,12 +1024,12 @@ function bottlesRoll(s, T, t0) {
 const ROOMB = { hall: [-4.6, 4.6, -7.6, 8], lot: [-20, 20, -4.2, 14] }, WALLM = {}, SETB = {};
 const SHOTS = [
   // 0-1 the car park: he loads himself up in front of the shop
-  HS(0, 'lot', 'dusk', d => CH([[0, [0, 1.5, -2.6], -14, 7.5, 1.6, 40], [1, [0, 1.6, -2.6], 8, 5.2, 1.6, 40]])(d), (s, p, t, T, c) => { stand(c.hero, 0, -2.6, t, 'smug'); load(s, c.hero, { bags: 2, T }); }, { pull: 1, place: 'THE GUY WHO TRIED TO CARRY EVERYTHING IN ONE TRIP' }),
-  HS(1, 'lot', 'dusk', d => CH([[0, [0, 1.5, -2.6], 10, 5.5, 1.4, 38], [0.6, [0, 1.7, -2.6], -14, 7.5, 1.7, 40], [1, [0, 1.5, -2.6], 0, 11, 2.4, 44]])(d), (s, p, t, T, c) => { stand(c.hero, 0, -2.6, t, 'determined'); load(s, c.hero, { bags: 4 + Math.floor(clamp01(p * 1.6) * 3), T }); }),
+  HS(0, 'lot', 'dusk', d => CH([[0, [0, 1.5, -2.6], -14, 7.5, 1.6, 40], [1, [0, 1.6, -2.6], 8, 5.2, 1.6, 40]])(d), (s, p, t, T, c) => { stand(c.hero, 0, -2.6, t, 'smug'); load(s, c.hero, { pick: true, T }); }, { pull: 1, place: 'THE GUY WHO TRIED TO CARRY EVERYTHING IN ONE TRIP' }),
+  HS(1, 'lot', 'dusk', d => CH([[0, [0, 1.5, -2.6], 10, 5.5, 1.4, 38], [0.6, [0, 1.7, -2.6], -14, 7.5, 1.7, 40], [1, [0, 1.5, -2.6], 0, 11, 2.4, 44]])(d), (s, p, t, T, c) => { stand(c.hero, 0, -2.6, t, 'determined'); load(s, c.hero, { pick: true, T }); }),
   // 2-4 hands, wrists, chest and chin
-  HS(2, 'lot', 'dusk', d => RIG.push(ctr(0, -2.6, 1.0), { az: 18, d0: 6.5, d1: 4.2, h0: 1.5, h1: 1.2, fov0: 38, fov1: 34, dur: d }), (s, p, t, T, c) => { stand(c.hero, 0, -2.6, t, 'worried'); load(s, c.hero, { bags: 4 + Math.floor(p * 3), T, wob: 1.4 }); }),
-  HS(3, 'lot', 'dusk', d => RIG.orbit(ctr(0, -2.6, 1.1), { az0: -35, az1: 15, d: 4.8, h: 1.3, fov: 34, dur: d }), (s, p, t, T, c) => { stand(c.hero, 0, -2.6, t, 'worried'); load(s, c.hero, { bags: 8, T, wob: 1.7 }); }),
-  HS(4, 'lot', 'dusk', d => CH([[0, [0, 1.3, -2.6], 15, 6.5, 1.5, 38], [0.45, [0, 1.5, -2.6], -10, 4.0, 1.6, 34], [1, [0, 1.7, -2.6], 0, 3.0, 1.8, 30]])(d), (s, p, t, T, c) => { stand(c.hero, 0, -2.6, t, p > 0.55 ? 'worried' : 'determined'); load(s, c.hero, { bags: 8, pack: p > 0.12, bread: p > 0.45, T, wob: 2 }); }),
+  HS(2, 'lot', 'dusk', d => RIG.push(ctr(0, -2.6, 1.0), { az: 18, d0: 6.5, d1: 4.2, h0: 1.5, h1: 1.2, fov0: 38, fov1: 34, dur: d }), (s, p, t, T, c) => { stand(c.hero, 0, -2.6, t, 'worried'); load(s, c.hero, { pick: true, T }); }),
+  HS(3, 'lot', 'dusk', d => RIG.orbit(ctr(0, -2.6, 1.1), { az0: -35, az1: 15, d: 4.8, h: 1.3, fov: 34, dur: d }), (s, p, t, T, c) => { stand(c.hero, 0, -2.6, t, 'worried'); load(s, c.hero, { pick: true, T }); }),
+  HS(4, 'lot', 'dusk', d => CH([[0, [0, 1.3, -2.6], 15, 6.5, 1.5, 38], [0.45, [0, 1.5, -2.6], -10, 4.0, 1.6, 34], [1, [0, 1.7, -2.6], 0, 3.0, 1.8, 30]])(d), (s, p, t, T, c) => { stand(c.hero, 0, -2.6, t, p > 0.55 ? 'worried' : 'determined'); load(s, c.hero, { pick: true, T }); }),
   // 5 the corridor: he staggers to the door
   HS(5, 'hall', 'hall', d => RIG.track(ctr(0, 3.5), ctr(0, -4.6), { az: 12, d: 6.5, h: 1.8, lead: 0.5, fov: 40, dur: d }), (s, p, t, T, c) => { const k = ramp(t, 0, 2.0), zz = lerp(4, -4.6, k); walkTo(put(c.hero, 0.3 * Math.sin(T * 1.4), zz), t, FACE('worried', { lean: 0.06 * Math.sin(T * 2.6) }), 0.9); load(s, c.hero, { bags: 8, pack: true, bread: true, T, wob: 2.2, free: true }); c.hero.userData.pose.arms = [{ a: 0.5, e: 0.5 }, { a: 0.5, e: 0.5 }]; }),
   HS(6, 'hall', 'hall', d => CH([[0, [0, 1.6, -5.0], 14, 6.5, 1.8, 40], [1, [0, 1.8, -5.0], -12, 4.6, 1.7, 36]])(d), (s, p, t, T, c) => { stand(c.hero, 0, -5.0, t, 'worried'); load(s, c.hero, { bags: 8, pack: true, bread: true, T, wob: 1.4 }); }),
@@ -1006,7 +1043,7 @@ const SHOTS = [
   // 12 he leans it all against the wall and unlocks the door (one long take)
   HS(12, 'hall', 'hall', d => CH([[0, [-0.2, 1.5, -5.6], 24, 6.0, 1.9, 38], [0.5, [-0.3, 1.3, -6.3], -12, 5.2, 1.7, 36], [1, [0.2, 1.7, -6.9], 10, 3.6, 1.8, 32]])(d), (s, p, t, T, c) => {
     const k = ramp(t, 0.2, 1.8), hx = lerp(0, 0.45, k), nb = Math.round(8 * (1 - ramp(t, 0.3, 2.0))); stand(c.hero, hx, lerp(-5.0, -6.5, k), t, 'determined');
-    const C = s.carry; load(s, c.hero, { bags: nb, pack: t < 1.6, bread: t < 1.2, T, free: t > 1.8 }); pileAt(s, T, 0, false); C.bags.forEach((b, i) => { if (i < 6 && t > 0.3 + 0.2 * i) b.visible = true; else if (i < 6) b.visible = i < nb; });
+    const C = s.carry; load(s, c.hero, { bags: nb, pack: t < 1.6, bread: t < 1.2, T, free: t > 1.8 }); pileAt(s, T, 0, false); C.bags.forEach((b, i) => { b.userData.piled = i < 6 && t > 0.3 + 0.2 * i; if (b.userData.piled) b.visible = true; else if (i < 6) b.visible = i < nb; });
     C.keys.visible = t > 2.1; C.keys.scale.setScalar(0.75); C.keys.position.set(0.62, 1.5, -7.6 + 0.0); C.keys.rotation.set(0, 0, 0.3 * Math.sin(T * 9)); if (t > 2.0) reach(c.hero, 1, [0.62, 1.45]); }),
   // 13 smile, 14 victory
   HS(13, 'hall', 'hall', d => RIG.push(ctr(0.4, -6.5, 1.75), { az: 12, d0: 4.6, d1: 2.9, h0: 1.7, h1: 1.7, fov0: 34, fov1: 28, dur: d }), (s, p, t, T, c) => { stand(c.hero, 0.45, -6.5, t, 'happy'); pileAt(s, T, 0, false); }),
