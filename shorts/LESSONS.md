@@ -126,3 +126,7 @@
 
 ## trips v0.3.1
 - sfx.mjs was still the wrong-line cue list (A(36) crashed on a 28-line script). Every project needs its own cue list: check `node sfx.mjs` runs before packing.
+
+## trips v0.4.0
+- Carrying must be physical: items start on the floor, the hero bends (squash/lean), the hand IK goes to the handle, the item rises with the hand (pickT/pickK timeline in main.js). Items are placed from the DRAWN hand points after IK (followLoad), never from world coordinates (the card is parallel to the camera, not to the world axes).
+- Measured: 22/24 checks, 18/21 patterns; contact checker PASS.
