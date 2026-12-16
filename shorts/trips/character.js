@@ -8,8 +8,8 @@
 export const W = 0.96;
 export const SPEC = {
   RX: 0.48, RY: 0.43,          // head radii
-  OL: 0.027, OL_SHADOW: 0.026,                  // outline width (the 40-frame head-outline measure puts theirs at ~0.05 W)
-  LIMB: 0.046,                 // arm and leg line width (one dark line, no fill)
+  OL: 0.04, OL_SHADOW: 0.038,                  // outline width (the 40-frame head-outline measure puts theirs at ~0.05 W)
+  LIMB: 0.055,                 // arm and leg line width (one dark line, no fill)
   HAND: 0.058,                 // hand dot radius
   HIP: 1.1, SIT_HIP: 0.62,     // hip height standing / seated
   THIGH: 0.55, SHIN: 0.55,

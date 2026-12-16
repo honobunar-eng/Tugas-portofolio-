@@ -1001,7 +1001,7 @@ function followLoad(s, g, right) {
     b.rotation.set(0, yaw, 0.05 * Math.sin(T * 2.4 + i) * (side ? -1 : 1) + 0.07 * dir * k);
     if (u * PICK_DUR < PICK_DOWN) { floor(BAGSPOT[i][0], BAGSPOT[i][1], 0.81); b.position.copy(_fp); b.rotation.z = 0; return; }
     const wgt = smooth((u * PICK_DUR - PICK_DOWN) / (PICK_DUR - PICK_DOWN));
-    b.position.copy(h).addScaledVector(right, dir * (0.16 * k + 0.03) * wgt).addScaledVector(_tc, 0.05 * k * wgt).y += -0.03 * k * wgt; });
+    b.position.copy(h).addScaledVector(right, dir * (0.16 * k + 0.03) * wgt).addScaledVector(_tc, (-0.15 + 0.05 * k) * wgt).y += -0.03 * k * wgt; });
   const packU = pick ? pickK(T, 8) : 9, mid = _hl.clone().add(_hr).multiplyScalar(0.5);
   if (C.pack.visible) { C.pack.rotation.set(0, yaw, 0); if (packU * PICK_DUR < PICK_DOWN) { floor(0, 0.5, 0.22); C.pack.position.copy(_fp); } else { const wgt = smooth((packU * PICK_DUR - PICK_DOWN) / (PICK_DUR - PICK_DOWN)); C.pack.position.copy(mid).addScaledVector(_tc, 0.3).y += 0.05; C.pack.position.lerp(floor(0, 0.5, 0.22), 1 - wgt); } }
   const breadU = pick ? pickK(T, 9) : 9;
