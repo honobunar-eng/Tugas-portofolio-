@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>five-minutes character sheet</title>
+<style>html,body{margin:0;background:#2b2d33}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+// Character sheet: front / three-quarter / side, five faces, a prop each — the cast of the film, drawn by the film's own engine.
+import { drawCharacter, lerpPose, POSES } from './character.js';
+import { LOOKS } from './looks.js';
+const cv = document.getElementById('c'), c = cv.getContext('2d');
+const P = (base, o = {}) => { const p = lerpPose(POSES[base] || POSES.idle, POSES[base] || POSES.idle, 0); const { arms, legs, ...r } = o; Object.assign(p, r); arms?.forEach((x, i) => x && (p.arms[i] = { ...p.arms[i], ...x })); return p; };
+const names = { guy: 'BEN (street)', pj: 'BEN (home)', f1: 'DAN', f2: 'MIA', f3: 'LEO', w1: 'DINER', w2: 'MANAGER', w3: 'PASSERBY' };
+const ids = Object.keys(names), colW = 330, W = colW * ids.length + 60, H = 1860;
+cv.width = W; cv.height = H; c.fillStyle = '#c9d3dd'; c.fillRect(0, 0, W, H);
+const label = (t, x, y, s = 22, col = '#1b2230') => { c.fillStyle = col; c.font = `700 ${s}px system-ui`; c.textAlign = 'center'; c.fillText(t, x, y); };
+const draw = (L, p, x, y, px) => drawCharacter(c, L, p, { x, y, px, T: 0.5, phase: 0 });
+label('FIVE MINUTES — CHARACTER SHEET   (one construction: round pale head, bean body, stick limbs; told apart by shape, headwear/hair, garment colour, face marks)', W / 2, 50, 30);
+ids.forEach((id, i) => {
+  const x = 30 + colW * (i + 0.5), L = LOOKS[id];
+  label(names[id], x, 110, 28); label(`${L.shape || 'bean'} · ${L.hat || L.hair || '-'} · ${L.garment}${L.beard ? ' · beard' : ''}${L.stache ? ' · moustache' : ''}${L.glasses ? ' · glasses' : ''}`, x, 138, 15, '#46506a');
+  draw(L, P('idle', { face: 'neutral' }), x, 520, 110);
+  label('front', x, 548, 16, '#46506a');
+  draw(L, P('idle', { face: 'smile', dir: 0.55 }), x - 70, 900, 95); draw(L, P('idle', { face: 'neutral', dir: 1 }), x + 70, 900, 95);
+  label('three-quarter · side', x, 928, 16, '#46506a');
+  ['smile', 'shock', 'worried', 'angry', 'laugh'].forEach((f, k) => { const fx = x - 124 + k * 62; c.save(); c.beginPath(); c.rect(fx - 31, 975, 62, 66); c.clip(); draw(L, P('idle', { face: f }), fx, 1140, 62); c.restore(); });
+  label('smile · shock · worried · angry · laugh', x, 1068, 14, '#46506a');
+  draw(L, P('present', { face: 'smile', hold: [null, 'mobile'], arms: [{ a: 0.3, e: 0.3 }, { a: 1.3, e: 1.4 }] }), x - 70, 1440, 95); draw(L, P('sit', { face: 'neutral' }), x + 80, 1440, 95);
+  label('with phone · sitting', x, 1468, 16, '#46506a');
+  draw(L, P('cheer', { face: 'happy' }), x - 70, 1800, 95); draw(L, P('shrug'), x + 70, 1800, 95);
+  label('cheer · shrug', x, 1828, 16, '#46506a');
+});
+window.READY = true;
+</script></body></html>
