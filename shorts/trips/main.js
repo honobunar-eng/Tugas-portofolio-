@@ -713,6 +713,15 @@ const inScene = (g, sc) => { let o = g; while (o) { if (!o.visible) return false
 function drawShot(i, T, target) {
   const s = SHOTS[i], set = SETS[s.set];
   const t = T - s.start, p = t / s.dur;
+  if (s._bo === undefined) {   // once per shot: how far must the camera back off so no head fills more than 36% of the width at 10/50/90% of the shot
+    let need = 0; const i0 = SHOTS.indexOf(s);
+    for (const f of [0.1, 0.5, 0.9]) { const tt = s.dur * f, TT = s.start + tt; set.reset(); set.loadSpec = null; s.update(set, f, tt, TT);
+      for (const g of PEOPLE) if (inScene(g, set.scene)) g.userData.head.position.set(0, headY(g.userData.look, g.userData.pose), 0);
+      set.scene.updateMatrixWorld(true); if (s.aim) aimCamera(s, set, f, TT); else if (s.keys) keyCamera(s, tt, TT); else pathCamera(s, i0, f, TT); camera.updateMatrixWorld();
+      let d = 0, hf; for (let k = 0; k < 16 && (hf = window.headFrac(set.scene)).w > 0.3; k++) { camera.getWorldDirection(_h); const st = 0.2 + hf.w * 0.5; camera.position.addScaledVector(_h, -st); d += st; camera.updateMatrixWorld(); }
+      need = Math.max(need, d); }
+    s._bo = need;
+  }
   set.reset(); set.loadSpec = null;
   s.update(set, p, t, T);
   const live = PEOPLE.filter(g => inScene(g, set.scene));
@@ -729,9 +738,8 @@ function drawShot(i, T, target) {
     camera.fov *= 1 - 0.04 * smooth(p) + 0; camera.updateProjectionMatrix();
   }
   camera.updateMatrixWorld();
-  { // head size: the references keep a head near 22% of the frame width (close-ups reach ~45%); a camera that fills the frame with a face backs off along its view axis
-    const box = ROOMB[s.set]; let guard = 0, hf;
-    while (guard++ < 16 && (hf = window.headFrac(set.scene)).w > 0.36) { camera.getWorldDirection(_h); camera.position.addScaledVector(_h, -(0.2 + hf.w * 0.5));
+  { // head size: the references keep a head near 22% of the frame width (close-ups reach ~45%). One back-off per shot, measured at three moments, so the move stays smooth
+    const bo = s._bo ?? 0, box = ROOMB[s.set]; if (bo > 0) { camera.getWorldDirection(_h); camera.position.addScaledVector(_h, -bo);
       if (box) { camera.position.x = Math.max(box[0] + 0.5, Math.min(box[1] - 0.5, camera.position.x)); camera.position.z = Math.max(box[2] + 0.5, Math.min(box[3] - 0.5, camera.position.z)); } camera.updateMatrixWorld(); }
   }
   { // framing rule: a head whose centre rides near or beyond the top edge is brought back (the camera rises, then the lens widens). A close-up that holds the face is left alone.
