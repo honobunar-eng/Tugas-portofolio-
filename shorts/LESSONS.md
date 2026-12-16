@@ -123,3 +123,6 @@
 ## trips v0.3.0
 - Revamped set (terrazzo, teal blocks, pendants, clock, notice board, sculta dressing). First pass was too saturated/warm/busy: 17/24 checks and 29.9 shots/min (busy floor makes the detector split shots). Calmer palette + a dedicated hall mood (sat 0.9, exp 0.72) brought it back to 22/24, 17/21.
 - A figure shadow only shows if the key light comes from the side/back: from the camera side the shadow falls behind the body.
+
+## trips v0.3.1
+- sfx.mjs was still the wrong-line cue list (A(36) crashed on a 28-line script). Every project needs its own cue list: check `node sfx.mjs` runs before packing.
