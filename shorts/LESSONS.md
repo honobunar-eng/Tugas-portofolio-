@@ -143,3 +143,8 @@
 ## trips v0.7.0
 - Head size is a MEASURABLE gap: window.headFrac() gave 0.55-0.91 of the frame width in half the shots against ~0.22 (reference median). drawShot now backs the camera off along its view axis until the head is <= 0.36 of the width (clamped to the room): full-body medium shots like the references. Look at headFrac per shot BEFORE polishing details.
 - Measured: 22/24 checks, 16/21 patterns (P023 24.5/min, P031 push-in, P078), contact checker PASS.
+
+## trips v0.8.0 + studio
+- shorts/studio: new_short.sh (template film from script.txt + mp3, aligned), gate.sh (syntax, sfx, contacts, head size; nothing ships before GATE PASS), headsize.mjs, README.md (the pipeline).
+- Head-size back-off once per shot (measured at 10/50/90%) instead of per frame: per-frame back-off made tiny jumps the detector cut on. Hall camera clamped below the ceiling (y <= 3.4); pendants raised to the ceiling.
+- Measured: 21/24 checks, 17/21 patterns, median head width 0.32 (ref 0.22).
