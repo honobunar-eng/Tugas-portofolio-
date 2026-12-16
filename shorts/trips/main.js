@@ -669,7 +669,7 @@ makeSet('hall', (set, sc) => {
       cyl(sc, 0.05, 0.3, brass, [sx * (X1 - 0.16), 1.5, z - 0.6], { r: [0, 0, Math.PI / 2] }); }
     for (const z of [-4.2, 0.9, 5.5]) { block(sc, 0.14, 0.5, 0.3, paint('#fff', { emissive: '#ffe2a0', emissiveIntensity: 2.2 }), [sx * (X1 - 0.12), 3.1, z]); plight(sc, [sx * (X1 - 0.6), 3.0, z], '#ffd9a0', 6, 7); } }
   // pendant lamps down the middle of the ceiling
-  for (const z of [-5.2, -1.4, 2.4, 6.2]) { const p = prop3('pendant', 'base'); p.position.set(z % 2 ? 2.3 : -2.3, 2.75, z); sc.add(p); plight(sc, [z % 2 ? 2.3 : -2.3, 2.6, z], '#fff1cf', 2.2, 9); block(p, 0.4, 0.02, 0.4, paint('#fff', { emissive: '#fff3d0', emissiveIntensity: 1.1 }), [0, 0.02, 0]); }
+  for (const z of [-5.2, -1.4, 2.4, 6.2]) { const p = prop3('pendant', 'base'); p.position.set(z % 2 ? 2.3 : -2.3, 3.45, z); sc.add(p); plight(sc, [z % 2 ? 2.3 : -2.3, 3.3, z], '#fff1cf', 2.2, 9); block(p, 0.4, 0.02, 0.4, paint('#fff', { emissive: '#fff3d0', emissiveIntensity: 1.1 }), [0, 0.02, 0]); }
   // the pull door: hinge at the left jamb x=-0.95, the panel extends to +x, opens toward the camera
   const door = set.door = new THREE.Group(); door.position.set(-0.95, 0, Z0 + 0.12); sc.add(door);
   { const d = prop3('door', 'base'); d.position.set(0.95, 0, 0); door.add(d); }   // sculta: leaf, two raised panels, brass pull bar, lock
@@ -690,7 +690,7 @@ makeSet('hall', (set, sc) => {
   { const b = prop3('bench', 'base'); b.position.set(3.7, 0, 1.2); b.rotation.y = -Math.PI / 2; b.scale.setScalar(1.3); sc.add(b); const s = prop3('shoerack', 'base'); s.position.set(-4.1, 0, 5.6); s.rotation.y = Math.PI / 2; s.scale.setScalar(1.5); sc.add(s); }
   cyl(sc, 0.22, 0.7, paint('#2b7fd0'), [4.0, 0.35, 3.9]); for (const k of [-0.07, 0.06]) cyl(sc, 0.02, 1.0, paint('#222'), [4.0 + k, 0.95, 3.9 + k], { r: [0.1 * k * 6, 0, 0.2 * k * 6] });
   // glow around every lamp, and a warm shaft of light from the room behind the door that grows as the door opens
-  for (const z of [-5.2, -1.4, 2.4, 6.2]) halo(sc, [z % 2 ? 2.3 : -2.3, 2.9, z], 2.2, '#ffe2a8', 0.55);
+  for (const z of [-5.2, -1.4, 2.4, 6.2]) halo(sc, [z % 2 ? 2.3 : -2.3, 3.55, z], 2.0, '#ffe2a8', 0.5);
   for (const sx of [-1, 1]) for (const z of [-4.2, 0.9, 5.5]) halo(sc, [sx * (X1 - 0.5), 3.1, z], 1.3, '#ffd9a0', 0.5);
   set.shaft = lightShaft(set, sc, [0, 2.2, Z0 + 0.3], [0, 0.2, Z0 + 4.5], 2.4, 6);
   set.frame = T => { set.sec.rotation.z = -T * Math.PI * 2 / 60 * 9; set.door.rotation.y = -Math.abs(set.door.rotation.y); const open = clamp01(-set.door.rotation.y / 1.0);   // a PULL door: it swings toward the camera (the shots set a positive angle)
@@ -718,7 +718,7 @@ function drawShot(i, T, target) {
     for (const f of [0.1, 0.5, 0.9]) { const tt = s.dur * f, TT = s.start + tt; set.reset(); set.loadSpec = null; s.update(set, f, tt, TT);
       for (const g of PEOPLE) if (inScene(g, set.scene)) g.userData.head.position.set(0, headY(g.userData.look, g.userData.pose), 0);
       set.scene.updateMatrixWorld(true); if (s.aim) aimCamera(s, set, f, TT); else if (s.keys) keyCamera(s, tt, TT); else pathCamera(s, i0, f, TT); camera.updateMatrixWorld();
-      let d = 0, hf; for (let k = 0; k < 16 && (hf = window.headFrac(set.scene)).w > 0.3; k++) { camera.getWorldDirection(_h); const st = 0.2 + hf.w * 0.5; camera.position.addScaledVector(_h, -st); d += st; camera.updateMatrixWorld(); }
+      let d = 0, hf; for (let k = 0; k < 16 && (hf = window.headFrac(set.scene)).w > 0.33; k++) { camera.getWorldDirection(_h); const st = 0.2 + hf.w * 0.5; camera.position.addScaledVector(_h, -st); d += st; camera.updateMatrixWorld(); }
       need = Math.max(need, d); }
     s._bo = need;
   }
@@ -740,7 +740,7 @@ function drawShot(i, T, target) {
   camera.updateMatrixWorld();
   { // head size: the references keep a head near 22% of the frame width (close-ups reach ~45%). One back-off per shot, measured at three moments, so the move stays smooth
     const bo = s._bo ?? 0, box = ROOMB[s.set]; if (bo > 0) { camera.getWorldDirection(_h); camera.position.addScaledVector(_h, -bo);
-      if (box) { camera.position.x = Math.max(box[0] + 0.5, Math.min(box[1] - 0.5, camera.position.x)); camera.position.z = Math.max(box[2] + 0.5, Math.min(box[3] - 0.5, camera.position.z)); } camera.updateMatrixWorld(); }
+      if (box) { camera.position.x = Math.max(box[0] + 0.5, Math.min(box[1] - 0.5, camera.position.x)); camera.position.z = Math.max(box[2] + 0.5, Math.min(box[3] - 0.5, camera.position.z)); if (s.set === 'hall') camera.position.y = Math.min(camera.position.y, 3.4); } camera.updateMatrixWorld(); }
   }
   { // framing rule: a head whose centre rides near or beyond the top edge is brought back (the camera rises, then the lens widens). A close-up that holds the face is left alone.
     const hv = new THREE.Vector3(), ws = new THREE.Vector3(); let guard = 0, worst;
