@@ -148,3 +148,8 @@
 - shorts/studio: new_short.sh (template film from script.txt + mp3, aligned), gate.sh (syntax, sfx, contacts, head size; nothing ships before GATE PASS), headsize.mjs, README.md (the pipeline).
 - Head-size back-off once per shot (measured at 10/50/90%) instead of per frame: per-frame back-off made tiny jumps the detector cut on. Hall camera clamped below the ceiling (y <= 3.4); pendants raised to the ceiling.
 - Measured: 21/24 checks, 17/21 patterns, median head width 0.32 (ref 0.22).
+
+## trips v0.9.0
+- Strain faces use the tooth-grid mouth (grit), as in the reference vocabulary (P064). Corridor walk fused with the door shot.
+- The gate failed a shot at 0.52 head width: a long lens fills the frame even after backing off. Back-off is now horizontal, and the lens widens until the head is <= 0.4.
+- Measured: 23/24 checks, 18/21 patterns (only P030 and the two draft-audio patterns fail). GATE PASS.
