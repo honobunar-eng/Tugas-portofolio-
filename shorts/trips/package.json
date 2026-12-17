@@ -1,7 +1,7 @@
 {
   "name": "trips",
-  "version": "0.9.0",
-  "serial": "FM261217-5ad9df",
+  "version": "0.10.0",
+  "serial": "FM261217-8fc606",
   "description": "The Guy Who Tried to Carry Everything in One Trip, a vertical Short in three.js",
   "scripts": {
     "preview": "npx http-server -c-1 -o /index.html",

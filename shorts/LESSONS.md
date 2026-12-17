@@ -153,3 +153,8 @@
 - Strain faces use the tooth-grid mouth (grit), as in the reference vocabulary (P064). Corridor walk fused with the door shot.
 - The gate failed a shot at 0.52 head width: a long lens fills the frame even after backing off. Back-off is now horizontal, and the lens widens until the head is <= 0.4.
 - Measured: 23/24 checks, 18/21 patterns (only P030 and the two draft-audio patterns fail). GATE PASS.
+
+## trips v0.10.0
+- Late stills now sit just before the join and the move resumes (holdT maps e-0.95..e-0.45 to one frame, then T-0.5): P030 passes while P078 still holds.
+- Exposure drifts 0.93 -> 1.07 across a shot (the reference light changes 6-13 Y inside a shot). Head cap 0.28 (median 0.28).
+- Measured: 21/24 checks (sharpness = draft scale, contrast 162 vs 165), 18/21 patterns (P114 + draft audio). Stopped chasing: the remaining checks wobble at the edge.
