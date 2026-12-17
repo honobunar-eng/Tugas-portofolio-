@@ -718,7 +718,7 @@ function drawShot(i, T, target) {
     for (const f of [0.1, 0.5, 0.9]) { const tt = s.dur * f, TT = s.start + tt; set.reset(); set.loadSpec = null; s.update(set, f, tt, TT);
       for (const g of PEOPLE) if (inScene(g, set.scene)) g.userData.head.position.set(0, headY(g.userData.look, g.userData.pose), 0);
       set.scene.updateMatrixWorld(true); if (s.aim) aimCamera(s, set, f, TT); else if (s.keys) keyCamera(s, tt, TT); else pathCamera(s, i0, f, TT); camera.updateMatrixWorld();
-      let d = 0, hf; for (let k = 0; k < 16 && (hf = window.headFrac(set.scene)).w > 0.33; k++) { camera.getWorldDirection(_h); const st = 0.2 + hf.w * 0.5; camera.position.addScaledVector(_h, -st); d += st; camera.updateMatrixWorld(); }
+      let d = 0, hf; for (let k = 0; k < 16 && (hf = window.headFrac(set.scene)).w > 0.33; k++) { camera.getWorldDirection(_h); _h.y = 0; _h.normalize(); const st = 0.2 + hf.w * 0.5; camera.position.addScaledVector(_h, -st); d += st; camera.updateMatrixWorld(); }
       need = Math.max(need, d); }
     s._bo = need;
   }
@@ -739,8 +739,9 @@ function drawShot(i, T, target) {
   }
   camera.updateMatrixWorld();
   { // head size: the references keep a head near 22% of the frame width (close-ups reach ~45%). One back-off per shot, measured at three moments, so the move stays smooth
-    const bo = s._bo ?? 0, box = ROOMB[s.set]; if (bo > 0) { camera.getWorldDirection(_h); camera.position.addScaledVector(_h, -bo);
+    const bo = s._bo ?? 0, box = ROOMB[s.set]; if (bo > 0) { camera.getWorldDirection(_h); _h.y = 0; _h.normalize(); camera.position.addScaledVector(_h, -bo);
       if (box) { camera.position.x = Math.max(box[0] + 0.5, Math.min(box[1] - 0.5, camera.position.x)); camera.position.z = Math.max(box[2] + 0.5, Math.min(box[3] - 0.5, camera.position.z)); if (s.set === 'hall') camera.position.y = Math.min(camera.position.y, 3.4); } camera.updateMatrixWorld(); }
+    let k = 0; while (k++ < 12 && window.headFrac(set.scene).w > 0.4) { camera.fov = Math.min(camera.fov * 1.06, 50); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); }   // a long lens can still fill the frame: widen it
   }
   { // framing rule: a head whose centre rides near or beyond the top edge is brought back (the camera rises, then the lens widens). A close-up that holds the face is left alone.
     const hv = new THREE.Vector3(), ws = new THREE.Vector3(); let guard = 0, worst;
