@@ -1045,12 +1045,12 @@ const SHOTS = [
   HS(0, 'lot', 'dusk', d => CH([[0, [0, 1.5, -2.6], -14, 7.5, 1.6, 40], [1, [0, 1.6, -2.6], 8, 5.2, 1.6, 40]])(d), (s, p, t, T, c) => { stand(c.hero, 0, -2.6, t, 'smug'); load(s, c.hero, { pick: true, T }); }, { pull: 1, place: 'THE GUY WHO TRIED TO CARRY EVERYTHING IN ONE TRIP' }),
   HS(1, 'lot', 'dusk', d => CH([[0, [0, 1.5, -2.6], 10, 5.5, 1.4, 38], [0.6, [0, 1.7, -2.6], -14, 7.5, 1.7, 40], [1, [0, 1.5, -2.6], 0, 11, 2.4, 44]])(d), (s, p, t, T, c) => { stand(c.hero, 0, -2.6, t, 'determined'); load(s, c.hero, { pick: true, T }); }),
   // 2-4 hands, wrists, chest and chin
-  HS(2, 'lot', 'dusk', d => RIG.push(ctr(0, -2.6, 1.0), { az: 18, d0: 6.5, d1: 4.2, h0: 1.5, h1: 1.2, fov0: 38, fov1: 34, dur: d }), (s, p, t, T, c) => { stand(c.hero, 0, -2.6, t, 'worried'); load(s, c.hero, { pick: true, T }); }),
-  HS(3, 'lot', 'dusk', d => RIG.orbit(ctr(0, -2.6, 1.1), { az0: -35, az1: 15, d: 4.8, h: 1.3, fov: 34, dur: d }), (s, p, t, T, c) => { stand(c.hero, 0, -2.6, t, 'worried'); load(s, c.hero, { pick: true, T }); }),
-  HS(4, 'lot', 'dusk', d => CH([[0, [0, 1.3, -2.6], 15, 6.5, 1.5, 38], [0.45, [0, 1.5, -2.6], -10, 4.0, 1.6, 34], [1, [0, 1.7, -2.6], 0, 3.0, 1.8, 30]])(d), (s, p, t, T, c) => { stand(c.hero, 0, -2.6, t, p > 0.55 ? 'worried' : 'determined'); load(s, c.hero, { pick: true, T }); }),
+  HS(2, 'lot', 'dusk', d => RIG.push(ctr(0, -2.6, 1.0), { az: 18, d0: 6.5, d1: 4.2, h0: 1.5, h1: 1.2, fov0: 38, fov1: 34, dur: d }), (s, p, t, T, c) => { stand(c.hero, 0, -2.6, t, 'grit'); load(s, c.hero, { pick: true, T }); }),
+  HS(3, 'lot', 'dusk', d => RIG.orbit(ctr(0, -2.6, 1.1), { az0: -35, az1: 15, d: 4.8, h: 1.3, fov: 34, dur: d }), (s, p, t, T, c) => { stand(c.hero, 0, -2.6, t, 'grit'); load(s, c.hero, { pick: true, T }); }),
+  HS(4, 'lot', 'dusk', d => CH([[0, [0, 1.3, -2.6], 15, 6.5, 1.5, 38], [0.45, [0, 1.5, -2.6], -10, 4.0, 1.6, 34], [1, [0, 1.7, -2.6], 0, 3.0, 1.8, 30]])(d), (s, p, t, T, c) => { stand(c.hero, 0, -2.6, t, p > 0.55 ? 'grit' : 'determined'); load(s, c.hero, { pick: true, T }); }),
   // 5 the corridor: he staggers to the door
-  HS(5, 'hall', 'hall', d => RIG.track(ctr(0, 3.5), ctr(0, -4.6), { az: 12, d: 6.5, h: 1.8, lead: 0.5, fov: 40, dur: d }), (s, p, t, T, c) => { const k = ramp(t, 0, 2.0), zz = lerp(4, -4.6, k); walkTo(put(c.hero, 0.3 * Math.sin(T * 1.4), zz), t, FACE('worried', { lean: 0.06 * Math.sin(T * 2.6) }), 0.9); load(s, c.hero, { bags: 8, pack: true, bread: true, T, wob: 2.2, free: true }); c.hero.userData.pose.arms = [{ a: 0.5, e: 0.5 }, { a: 0.5, e: 0.5 }]; }),
-  HS(6, 'hall', 'hall', d => CH([[0, [0, 1.6, -5.0], 14, 6.5, 1.8, 40], [1, [0, 1.8, -5.0], -12, 4.6, 1.7, 36]])(d), (s, p, t, T, c) => { stand(c.hero, 0, -5.0, t, 'worried'); load(s, c.hero, { bags: 8, pack: true, bread: true, T, wob: 1.4 }); }),
+  HS(5, 'hall', 'hall', d => RIG.track(ctr(0, 3.5), ctr(0, -4.6), { az: 12, d: 6.5, h: 1.8, lead: 0.5, fov: 40, dur: d }), (s, p, t, T, c) => { const k = ramp(t, 0, 2.0), zz = lerp(4, -4.6, k); walkTo(put(c.hero, 0.3 * Math.sin(T * 1.4), zz), t, FACE('grit', { lean: 0.06 * Math.sin(T * 2.6) }), 0.9); load(s, c.hero, { bags: 8, pack: true, bread: true, T, wob: 2.2, free: true }); c.hero.userData.pose.arms = [{ a: 0.5, e: 0.5 }, { a: 0.5, e: 0.5 }]; }),
+  HS(6, 'hall', 'hall', d => CH([[0, [0, 1.6, -5.0], 14, 6.5, 1.8, 40], [1, [0, 1.8, -5.0], -12, 4.6, 1.7, 36]])(d), (s, p, t, T, c) => { stand(c.hero, 0, -5.0, t, 'grit'); load(s, c.hero, { bags: 8, pack: true, bread: true, T, wob: 1.4 }); }),
   // 7 the keys
   insertShot(7, '#7ba58c', '#e8d9b8', d => RIG.orbit([0, 0.7, 0], { az0: -25, az1: 20, d: 4.4, h: 1.8, fov: 38, dur: d }), (s, p, t, T, C) => { C.keys.visible = true; C.keys.position.set(0, 0.7 + 0.05 * Math.sin(T * 3), 0); C.keys.rotation.set(0.5, T * 1.5, 0.2); C.keys.scale.setScalar(2.4); }),
   // 8 the elbow, 9-11 nothing / teeth / still nothing
@@ -1095,7 +1095,7 @@ const SHOTS = [
 SHOTS.forEach(s => { s.tight = true; });
 SHOTS.sort((a, b) => a.at - b.at);
 // long takes: the reference holds 10-22 shots a minute and lets the camera travel through several framings. Neighbouring sentence shots are fused: the camera of the first runs on, a slow glide carries it to the framing of the next, the acting of each part stays its own.
-for (const grp of [[0, 1], [2, 3], [8, 9, 10, 11], [12, 13, 14], [15, 16], [17, 18], [21, 22, 23, 24], [25, 26]]) {
+for (const grp of [[0, 1], [2, 3], [5, 6], [8, 9, 10, 11], [12, 13, 14], [15, 16], [17, 18], [21, 22, 23, 24], [25, 26]]) {
   const i0 = SHOTS.findIndex(s => Math.abs(s.at - A(grp[0], 0)) < 1e-6); if (i0 < 0 || grp.length < 2) continue;
   const parts = grp.map((l, k) => SHOTS[i0 + k]); if (parts.some((p, k) => !p || Math.abs(p.at - A(grp[k], 0)) > 1e-6)) continue;
   const end = SHOTS[i0 + grp.length]?.at ?? DURATION, a1 = parts[0], GLIDE = 2.2, starts = parts.map(p => p.at), durs = parts.map((p, k) => (parts[k + 1]?.at ?? end) - p.at);
