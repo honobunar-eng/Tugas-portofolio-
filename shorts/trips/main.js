@@ -718,7 +718,7 @@ function drawShot(i, T, target) {
     for (const f of [0.1, 0.5, 0.9]) { const tt = s.dur * f, TT = s.start + tt; set.reset(); set.loadSpec = null; s.update(set, f, tt, TT);
       for (const g of PEOPLE) if (inScene(g, set.scene)) g.userData.head.position.set(0, headY(g.userData.look, g.userData.pose), 0);
       set.scene.updateMatrixWorld(true); if (s.aim) aimCamera(s, set, f, TT); else if (s.keys) keyCamera(s, tt, TT); else pathCamera(s, i0, f, TT); camera.updateMatrixWorld();
-      let d = 0, hf; for (let k = 0; k < 16 && (hf = window.headFrac(set.scene)).w > 0.33; k++) { camera.getWorldDirection(_h); _h.y = 0; _h.normalize(); const st = 0.2 + hf.w * 0.5; camera.position.addScaledVector(_h, -st); d += st; camera.updateMatrixWorld(); }
+      let d = 0, hf; for (let k = 0; k < 16 && (hf = window.headFrac(set.scene)).w > 0.28; k++) { camera.getWorldDirection(_h); _h.y = 0; _h.normalize(); const st = 0.2 + hf.w * 0.5; camera.position.addScaledVector(_h, -st); d += st; camera.updateMatrixWorld(); }
       need = Math.max(need, d); }
     s._bo = need;
   }
@@ -1149,7 +1149,7 @@ function drawCaption(T) {
 function holdT(T) {
   const i = shotAt(T), s = SHOTS[i], t = T - s.start;
   if (T > DURATION - 0.55) return DURATION - 0.55;   // the last picture settles and stays
-  if (i > 0 && i % 5 < 3 && s.dur > 1.6 && T > s.start + s.dur - 0.5) return s.start + s.dur - 0.5;   // late stills: camera and figures rest for a moment before the join
+  if (i > 0 && i % 5 < 3 && s.dur > 1.6) { const e = s.start + s.dur; if (T > e - 0.95 && T <= e - 0.45) return e - 0.95; if (T > e - 0.45) T -= 0.5; }   // a late still, then the move picks up again so the shot ends in motion (P078 and P030)
   // 24 new pictures a second in the 30 fps file, like the references: every fifth frame repeats the one before
   // (the repeat sits on the frame a 24 fps resampling skips, so the motion stays continuous on that grid)
   const f = Math.round(T * 30);
