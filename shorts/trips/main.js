@@ -1176,7 +1176,7 @@ function seek(T) {
     mixMat.uniforms.tilt.value = 0;
   }
   // the light drifts through each shot (the references' brightness changes inside a shot)
-  { const m = SETS[SHOTS[i].set].mood; renderer.toneMappingExposure = (m?.exp ?? 1.3) * (0.97 + 0.06 * clamp01((T - s.start) / s.dur));
+  { const m = SETS[SHOTS[i].set].mood; renderer.toneMappingExposure = (m?.exp ?? 1.3) * (0.93 + 0.14 * clamp01((T - s.start) / s.dur));
     for (const c of [rtA, rtB]) c.bloom.threshold = m?.bloomT ?? 1.6; mixMat.uniforms.sat.value = m?.sat ?? 0.98; mixMat.uniforms.gain.value.set(...(m?.gain ?? [1, 1, 1])); mixMat.uniforms.lift.value = m?.lift ?? 0.07; mixMat.uniforms.cctv.value = s.cctv ? 1 : 0; mixMat.uniforms.time.value = (T * 7.3) % 50;
     mixMat.uniforms.dof.value = s.dof ?? 0; mixMat.uniforms.dofY.value = s.dofY ?? 0.5; }
   renderer.setRenderTarget(null);
