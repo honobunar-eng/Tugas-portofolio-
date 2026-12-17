@@ -974,7 +974,7 @@ const wiggle = (g, T, k = 1) => { const q = g.userData.pose; q.tilt = (q.tilt ||
 const S = (line, fr, set, mood, cam, fn, ex = {}) => ({ at: A(line, fr), set, keysF: cam, cut: false, usesPhone: /PH\(s|HP\(/.test(fn.toString()), dof: 0, dofY: 0.5, ...ex, update(s, p, t, T) { s.setMood(this.mood ?? mood); fn(s, p, t, T, s.cast); lipsync(s, T); for (const g of Object.values(s.cast)) if (g.visible && g.userData.pose.dir !== 0.9) wiggle(g, T, 1.9); } });
 const HOLD = (g, a, b = null) => { g.userData.pose.hold = [a, b]; };
 // ---------------------------------------------------------------- the story: a man carries every grocery bag in one trip
-MOOD.hall = { ...MOOD.store, sun: ['#fff1d6', 3.6, [-8, 7, -1]], hemi: 0.7, env: 0.25, sat: 0.9, exp: 0.72 };   // a strong key from the front-left: the figures and props throw readable shadows
+MOOD.hall = { ...MOOD.store, sun: ['#fff1d6', 3.8, [-8, 7, -1]], hemi: 0.55, env: 0.2, sat: 0.9, exp: 0.76 };   // a strong key from the front-left: the figures and props throw readable shadows
 const FACE = (face, o = {}) => P('idle', { face, ...o });
 const stand = (g, x, z, t, face, o = {}) => act(put(g, x, z), t, [[0, FACE(face, o)], [1.5, FACE(face, { ...o, tilt: (o.tilt || 0) + 0.05 })]]);
 const ctr = (x, z, y = 1.5) => [x, y, z];
